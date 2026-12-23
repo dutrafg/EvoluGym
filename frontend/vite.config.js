@@ -77,7 +77,7 @@ const swStamp = {
     if (!existsSync(html) || !existsSync(sw)) return
     lazy = lazy.filter(u => existsSync(join(outDir, u)))
     const stamp = createHash('sha256').update(readFileSync(html)).digest('hex').slice(0, 10)
-    writeFileSync(sw, stampSw(readFileSync(sw, 'utf8'), { stamp, lazy }))
+    writeFileSync(sw, stampSw(readFileSync(sw, 'utf8'), { stamp, lazy }).replace('__EVOLUGYM_LOCAL__', process.env.VITE_EVOLUGYM_LOCAL === '1' ? '1' : '0'))
   }
 }
 

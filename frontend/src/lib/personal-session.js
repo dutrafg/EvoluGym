@@ -91,3 +91,6 @@ export function validReportPeriod(from, to, today) {
     throw new Error('Selecione um período válido de até 367 dias.')
   return { from, to }
 }
+
+/** Concluir somente quando há ao menos uma série confirmada nestes dados. */
+export function canFinishWorkout(active){return !!active?.entries?.some(e=>e.sets?.some(row=>row.done===true))}

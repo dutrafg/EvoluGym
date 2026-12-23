@@ -39,6 +39,9 @@ const isMediaPath = p => p.includes('/exercise-media/') || p.includes('/img/') |
 // listed by the build (vite.config.js, scripts/sw-stamp.mjs). Without it the first photo added
 // offline after an update had no ingest to run. Unstamped (a dev server, a test) it is empty.
 const LAZY = '__LAZY__'
+const PERSONAL_BUILD = '__EVOLUGYM_LOCAL__' === '1'
+// Resposta HTML em uma URL JavaScript/CSS não é um arquivo de código válido.
+const validCode = (r,u) => r?.ok && !r.redirected && (/\.css(?:\?|$)/.test(u) ? /text\/css/i : /(?:javascript|ecmascript)/i).test(r.headers.get('content-type') || '')
 const lazyAssets = () => { try { const a = JSON.parse(LAZY); return Array.isArray(a) ? a : [] } catch { return [] } }
 
 // What the shell needs to boot without a network: index.html plus every script/style/icon it
@@ -70,7 +73,7 @@ async function precache() {
   // the install would report success and then sweep the build that still worked.
   await Promise.all(code.map(async u => {
     const r = await fetch(u, { cache: 'no-cache' }).catch(e => { throw new Error('precache: ' + u + ' — ' + (e?.message || e)) })
-    if (!r.ok || r.redirected) throw new Error('precache: ' + u + ' ' + r.status + (r.redirected ? ' redirected' : ''))
+    if (!validCode(r,u)) throw new Error('precache: código indisponível')
     await c.put(u, r)
   }))
   await Promise.all(refs.filter(u => !code.includes(u)).map(u => c.add(u).catch(() => {})))
@@ -79,8 +82,9 @@ async function precache() {
   await Promise.all(lazyAssets().filter(u => !code.includes(u)).map(async u => {
     try {
       const r = await fetch(u, { cache: 'no-cache' })
-      if (r.ok && !r.redirected) await c.put(u, r)
-    } catch { /* fetched on demand instead */ }
+      if (!validCode(r,u)) throw new Error('precache: recurso inválido')
+      await c.put(u, r)
+    } catch (error) { if(PERSONAL_BUILD) throw error /* legacy: fetched on demand instead */ }
   }))
   // The shell goes in last, so activate's guard — an index.html in THIS build's cache — means the
   // whole shell is there rather than just its first file.
@@ -100,7 +104,9 @@ self.addEventListener('activate', e => {
     if (await c.match('index.html')) {
       // DEVICE_CACHE holds this browser's device id (the push re-register below needs it): not a
       // build, so an update never sweeps it.
-      const old = (await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
+      // Mantém uma geração anterior para abas ainda abertas durante a atualização.
+      const builds=(await caches.keys()).filter(k=>k!==CACHE&&k.startsWith('opengym-rt-'))
+      const old=PERSONAL_BUILD?builds.slice(0,-1):(await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
       // A build from before MEDIA existed kept its media in its own cache: move it across first,
       // so the first update to this worker does not cost what the device already had offline.
       await Promise.all(old.map(k => adoptMedia(k).catch(() => {})))
@@ -257,11 +263,11 @@ const NET_WAIT_MS = 3000
 // the content does, so a copy in this build's cache is the file, and a start serves them from
 // here instead of asking the network about each of them again (40-odd round trips before Home).
 const isHashedAsset = p => /\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/.test(p)
-const cacheFirst = e => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
+const cacheFirst = e => caches.match(e.request, { ignoreSearch: true }).then(hit => validCode(hit,e.request.url) ? hit : fetch(e.request).then(res => {
   // Only a real answer is kept: an auth proxy's login page would otherwise stand in for the chunk
   // for the rest of this build.
-  if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
-  return res
+  if (validCode(res,e.request.url)) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); return res }
+  return Response.error()
 }))
 
 self.addEventListener('fetch', e => {
@@ -290,8 +296,11 @@ self.addEventListener('fetch', e => {
   // abort used, does not exist before iOS 16: the handler threw before it answered at all, the
   // cache fallback with it). A request the cache cannot answer keeps waiting for the network, as
   // it always did; and the network's answer, whenever it comes, still refreshes the cache.
-  const fromCache = () => caches.match(e.request, { ignoreSearch: true }).then(hit =>
-    hit || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined))
+  const fromCache = async () => {
+    const current=await caches.open(CACHE)
+    if(e.request.mode==='navigate') return (await current.match('index.html')) || caches.match('index.html')
+    return (await current.match(e.request,{ignoreSearch:true})) || caches.match(e.request,{ignoreSearch:true})
+  }
   e.respondWith(new Promise(resolve => {
     const slow = setTimeout(() => fromCache().then(hit => { if (hit) resolve(hit) }, () => {}), NET_WAIT_MS)
     fetch(e.request).then(res => {

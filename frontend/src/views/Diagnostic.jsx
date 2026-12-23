@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { REVISION, readEvents, clearEvents } from '../lib/evolugym-log.js'
+import { REVISION, readEvents, clearEvents, eventSummary } from '../lib/evolugym-log.js'
 import { CHECKS, runDiagnostics, diagnosticReport } from '../lib/evolugym-diagnostic.js'
 
 const labels={PASS:'Aprovado',FAIL:'Falhou',MANUAL:'Verificar manualmente'}
@@ -11,6 +11,7 @@ export default function Diagnostic() {
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [events,setEvents]=useState(()=>readEvents())
+  const stats=eventSummary(events)
   async function run() {
     setBusy(true); setError('')
     try { setResults(await runDiagnostics()) }
@@ -27,7 +28,7 @@ export default function Diagnostic() {
     } catch { setError('Não foi possível solicitar o download.') }
   }
   return <main className="narrow eg-personal">
-    <div className="eg-section-head"><div><h1>Diagnóstico</h1><small>EvoluGym {REVISION}</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={()=>nav('/personal-local')}>Voltar</button></div>
+    <div className="eg-section-head"><div><h1>Diagnóstico</h1><small>EvoluGym {REVISION}</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={()=>nav('/settings')}>Voltar</button></div>
     <section className="eg-panel">
       <p>Os testes usam dados fictícios e não alteram seus alunos. Nenhum relatório é enviado automaticamente.</p>
       {error && <p role="alert" className="eg-error">{error}</p>}
@@ -39,7 +40,7 @@ export default function Diagnostic() {
       <p className="eg-muted">Service Worker ativo não prova reabertura offline. Instalação e impressão precisam de teste manual.</p>
     </section>
     <section className="eg-panel">
-      <h2>Registros técnicos</h2><p>{events.length} eventos · {events.filter(e=>e.status==='ERROR').length} falhas</p>
+      <h2>Registros técnicos</h2><p>R25: {stats.current} eventos · {stats.currentErrors} falhas</p><p className="eg-muted">Outras revisões: {stats.older} eventos · {stats.olderErrors} falhas. Sem versão: {stats.legacy} eventos · {stats.legacyErrors} falhas.</p>
       <div className="eg-actions"><button className="eg-primary" type="button" disabled={busy} onClick={download}>Exportar JSON</button>
       <button className="eg-secondary" type="button" disabled={busy} onClick={()=>setEvents(readEvents())}>Atualizar</button>
       <button className="eg-secondary" type="button" disabled={busy} onClick={()=>{if(confirm('Limpar apenas os registros técnicos?')){clearEvents();setEvents(readEvents())}}}>Limpar registros</button></div>

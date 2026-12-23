@@ -60,3 +60,9 @@ Preservar LICENSE, NOTICE e créditos AGPL. As mídias GymVisual têm licença s
 - Resumo da sessão, progresso, descanso automático, gráficos por exercício e frequência de 30 dias.
 - Modo aluno local simplificado: não é autenticação, segregação de segurança nem compartilhamento remoto.
 - Homologação de instalação, impressão física/PDF e reabertura offline no dispositivo real permanece manual.
+
+## R21–R25
+- Logs versionados por evento, categoria fixa de rota e erro, sem dados pessoais. Registros antigos ficam como legacy, não atribuídos retroativamente à versão atual.
+- Bloqueio de conclusão sem séries; verificação no formulário e no motor.
+- Atualização manual sem recarga automática; SW local exige código válido ao pré-cachear, conserva cache anterior e prefere cache atual na navegação offline.
+- Homologação real de instalação, reabertura offline, PDF salvo e atualização no Android ainda depende do aparelho.

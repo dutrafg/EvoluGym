@@ -4,13 +4,14 @@ import PersonalLocal from './PersonalLocal.jsx'
 import Diagnostic from './Diagnostic.jsx'
 import { TrainingHub, EvolutionHub, StudentRoute, useOverview } from './PersonalHubs.jsx'
 import { CATALOGUE_GROUPS, searchCatalogue } from '../lib/evolugym-catalogue.js'
+import { checkPersonalUpdate } from '../lib/pwa-update.js'
 import { REVISION, logEvent } from '../lib/evolugym-log.js'
 
 // Protege a tela sem tocar no histórico individual nem oferecer descarte de treino alheio.
 class PersonalBoundary extends Component {
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}
-  componentDidCatch(){logEvent('render-error','ERROR')}
+  componentDidCatch(error){logEvent('render-error','ERROR',0,{type:error?.name})}
   render(){return this.state.failed ? <section className="eg-panel"><h2>Não foi possível abrir a tela</h2><button className="eg-primary" onClick={()=>location.reload()}>Recarregar</button></section> : this.props.children}
 }
 
@@ -39,7 +40,11 @@ function Library() {
     {!items.length&&<p className="eg-muted">Nenhum exercício encontrado.</p>}
   </main>
 }
-function Settings(){return <main className="eg-personal"><h1>Ajustes</h1><section className="eg-panel"><h2>Central de diagnóstico</h2><p>Executar testes e exportar registros técnicos.</p><Link className="eg-primary" to="/diagnostic">Abrir diagnóstico</Link></section><section className="eg-panel"><h2>Armazenamento local</h2><p>Os dados ficam neste navegador. O backup individual está disponível na tela de cada aluno.</p><Link className="eg-secondary" to="/personal-local">Gerenciar alunos e backups</Link></section><section className="eg-panel"><h2>Sobre</h2><p>EvoluGym {REVISION}</p><p>Motor derivado de openGym (AGPL). <a href="https://github.com/dutrafg/EvoluGym" target="_blank" rel="noreferrer">Código-fonte e licença</a>.</p></section></main>}
+/** Atualização explícita: nunca interrompe uma sessão por recarga automática. */
+function Settings(){
+  const [busy,setBusy]=useState(false),[status,setStatus]=useState('')
+  async function update(){setBusy(true);setStatus('');try{const result=await checkPersonalUpdate();setStatus(({offline:'Sem internet. Tente novamente quando estiver conectado.',unsupported:'Atualização pelo navegador indisponível.',pending:'Nova versão em preparação. Aguarde antes de reabrir.',checked:'Verificação concluída. Reabra o aplicativo para carregar a versão disponível.'})[result])}catch{setStatus('Não foi possível verificar a atualização. Tente novamente.')}finally{setBusy(false)}}
+  return <main className="eg-personal"><h1>Ajustes</h1><section className="eg-panel"><h2>Central de diagnóstico</h2><p>Executar testes e exportar registros técnicos.</p><Link className="eg-primary" to="/diagnostic">Abrir diagnóstico</Link></section><section className="eg-panel"><h2>Armazenamento local</h2><p>Os dados ficam neste navegador. O backup individual está disponível na tela de cada aluno.</p><Link className="eg-secondary" to="/personal-local">Gerenciar alunos e backups</Link></section><section className="eg-panel"><h2>Sobre</h2><p>EvoluGym {REVISION}</p><div className="eg-actions"><button className="eg-secondary" disabled={busy} onClick={update}>{busy?'Verificando…':'Verificar atualização'}</button><button className="eg-secondary" disabled={busy} onClick={()=>location.reload()}>Reabrir aplicativo</button></div>{status&&<p role="status">{status}</p>}<p>Motor derivado de openGym (AGPL). <a href="https://github.com/dutrafg/EvoluGym" target="_blank" rel="noreferrer">Código-fonte e licença</a>.</p></section></main>}
 
 const tabs=[['/home','Início','home'],['/personal-local','Alunos','users'],['/treinos','Treinos','weight'],['/evolucao','Evolução','chart'],['/settings','Ajustes','gear']]
 function Glyph({name}) {

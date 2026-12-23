@@ -1,8 +1,8 @@
 import { copyRoutine, exerciseLoads, studentOverview, workoutSummary } from './personal-overview.js'
 import { withDiagnosticRepository } from './personal-local.js'
 import { runProbe, storageProbe, restProbe } from './diagnostic-probes.js'
-import { REVISION, readEvents, logEvent, logPersistent } from './evolugym-log.js'
-import { emptyPersonalState, recordPersonalSet } from './personal-session.js'
+import { REVISION, readEvents, logEvent, logPersistent, eventSummary, classifyBrowserError, cleanEvent } from './evolugym-log.js'
+import { emptyPersonalState, recordPersonalSet, canFinishWorkout } from './personal-session.js'
 import { personalExerciseAllowed, personalSlot, startPersonalWorkout, finishPersonalWorkout, personalReport, personalReportHTML } from './personal-engine.js'
 import { PERSONAL_CATALOGUE, normalizeExercise } from './evolugym-catalogue.js'
 import { builtinById, isBodyweightEq } from './exercises.ts'
@@ -10,7 +10,7 @@ import { todayISO } from './format.ts'
 import { validatePersonalBackup } from './personal-backup.js'
 
 export const CHECKS = [
-  ['catalogue','Catálogo de 500 exercícios'], ['storage','Banco de dados e isolamento'], ['rest','Cronômetro e registro'],
+  ['logging','Classificação de erros e revisões'], ['completion','Proteção ao concluir treino'], ['catalogue','Catálogo de 500 exercícios'], ['storage','Banco de dados e isolamento'], ['rest','Cronômetro e registro'],
   ['overview','Painéis, modelos e cargas'], ['methods','Drop-set e Back-off'], ['report','Treino e cálculos de evolução'],
   ['pdf','Conteúdo do relatório PDF'], ['backup','Validação de backup'],
   ['offline','Service Worker ativo (não prova offline)'], ['device','Instalação e impressão no aparelho']
@@ -34,6 +34,19 @@ function completed() {
 /** Resultados são explícitos: PASS não é atribuído a impressão ou instalação manual. */
 export async function runDiagnostics() {
   const out=[]
+  out.push(await runProbe('logging',()=>{
+    const legacy=cleanEvent({event:'js-error',status:'ERROR',at:1,ms:0,private:'secret'})
+    ensure(legacy.revision==='legacy'&&!('private' in legacy))
+    ensure(classifyBrowserError({target:{tagName:'IMG'}}).event==='resource-error')
+    ensure(classifyBrowserError({error:new TypeError('private')}).type==='TypeError')
+  }))
+  out.push(await runProbe('completion',()=>{
+    const state=fixture()
+    ensure(!canFinishWorkout(state.active))
+    let rejected=false;try{finishPersonalWorkout(state)}catch{rejected=true}ensure(rejected)
+    state.active=recordPersonalSet(state.active,0,0,{w:50,r:10})
+    ensure(canFinishWorkout(state.active)&&finishPersonalWorkout(state).workouts.length===1)
+  }))
   out.push(await runProbe('catalogue',()=>{ensure(PERSONAL_CATALOGUE.length===500 && new Set(PERSONAL_CATALOGUE.map(x=>x.id)).size===500 && new Set(PERSONAL_CATALOGUE.map(x=>normalizeExercise(x.name))).size===500 && PERSONAL_CATALOGUE.every(x=>personalExerciseAllowed(x.id))) }))
   out.push(await runProbe('storage',storageProbe))
   out.push(await runProbe('rest',restProbe))
@@ -80,8 +93,8 @@ export function diagnosticReport(results) {
   const ua=navigator.userAgent
   const platform=/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'macOS':'Outro'
   const browser=/Edg/i.test(ua)?'Edge':/Chrome|CriOS/i.test(ua)?'Chrome':/Firefox|FxiOS/i.test(ua)?'Firefox':/Safari/i.test(ua)?'Safari':'Outro'
-  return {format:'evolugym-diagnostic',version:1,revision:REVISION,exportedAt:new Date().toISOString(),
+  return {format:'evolugym-diagnostic',version:2,revision:REVISION,exportedAt:new Date().toISOString(),
     environment:{platform,browser,online:navigator.onLine,secure:globalThis.isSecureContext===true,standalone:matchMedia('(display-mode: standalone)').matches,logPersistent:logPersistent()},
     checks:results.filter(x=>CHECKS.some(([id])=>id===x.id)&&['PASS','FAIL','MANUAL'].includes(x.status)).map(({id,status,ms})=>({id,status,ms})),
-    events:readEvents()}
+    eventSummary:eventSummary(),events:readEvents()}
 }

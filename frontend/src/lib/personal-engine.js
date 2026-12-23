@@ -10,7 +10,7 @@ import { reportData } from './report.js'
 import { reportPrintHTML } from './report-print.js'
 import { printDocument, esc, LOGO_SVG } from './print-doc.js'
 import { freshState } from '../store/useStore.js'
-import { planFields, endPersonalRest, validReportPeriod } from './personal-session.js'
+import { planFields, endPersonalRest, validReportPeriod , canFinishWorkout } from './personal-session.js'
 
 /** MVP de musculação bilateral por repetições; nunca trata cardio ou unilateral como série comum. */
 export function personalExerciseAllowed(id) {
@@ -59,6 +59,7 @@ export function startPersonalWorkout(state, routine, now = Date.now()) {
 /** Finaliza somente o treino do aluno, usando PRs e volume calculados pelo motor original. */
 export function finishPersonalWorkout(state, now = Date.now()) {
   if (!state.active) throw new Error('Nenhum treino em andamento.')
+  if (!canFinishWorkout(state.active)) throw new Error('Registre ao menos uma série antes de concluir.')
   const active = endPersonalRest(state.active, now)
   const S = engineState(state)
   const { prs } = sessionPrs(S, active.entries)

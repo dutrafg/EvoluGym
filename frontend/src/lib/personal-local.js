@@ -87,10 +87,14 @@ export function editStudent(id, input) {
 
 /** Arquiva sem apagar registros nem liberar o identificador para reutilização. */
 export function archiveStudent(id) {
-  return transaction(['students'], 'readwrite', (tx, done, fail) =>
+  return transaction(['students', 'training'], 'readwrite', (tx, done, fail) =>
     withActive(tx, id, fail, row => {
-      tx.objectStore('students').put({ ...row, archivedAt: new Date().toISOString() })
-      done(true)
+      const req = tx.objectStore('training').get(id)
+      req.onsuccess = () => {
+        if (!req.result || req.result.state?.active) return fail(new Error('Finalize ou descarte o treino antes de arquivar.'))
+        tx.objectStore('students').put({ ...row, archivedAt: new Date().toISOString() })
+        done(true)
+      }
     }))
 }
 
@@ -107,6 +111,7 @@ export function readStudentTraining(id) {
 export function saveStudentTraining(id, revision, state) {
   if (!Number.isSafeInteger(revision) || revision < 0 || !state || typeof state !== 'object' || Array.isArray(state))
     throw new Error('Snapshot inválido.')
+  if (state.studentId !== id) throw new Error('Snapshot de outro aluno.')
   return transaction(['students', 'training'], 'readwrite', (tx, done, fail) =>
     withActive(tx, id, fail, () => {
       const store = tx.objectStore('training')
@@ -120,4 +125,17 @@ export function saveStudentTraining(id, revision, state) {
         } catch (error) { fail(error) }
       }
     }))
+}
+
+/** Restaura uma cópia validada em novo UUID, sem sobrescrever um cadastro ou histórico. */
+export function restoreStudentCopy(input, state) {
+  const fields = studentFields(input)
+  if (state?.schema !== 1 || state.active !== null || !Array.isArray(state.routines) || !Array.isArray(state.workouts)) throw new Error('Backup inválido.')
+  const id = globalThis.crypto.randomUUID()
+  const student = { ...fields, id, createdAt: new Date().toISOString(), archivedAt: null }
+  return transaction(['students', 'training'], 'readwrite', (tx, done) => {
+    tx.objectStore('students').add(student)
+    tx.objectStore('training').add({id, revision: 0, state: {...structuredClone(state), studentId:id}})
+    done(student)
+  })
 }

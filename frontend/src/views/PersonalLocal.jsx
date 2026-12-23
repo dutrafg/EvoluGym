@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { archiveStudent, createStudent, editStudent, listStudents } from '../lib/personal-local.js'
+import { archiveStudent, createStudent, editStudent, listStudents, restoreStudentCopy } from '../lib/personal-local.js'
 import { useStore } from '../store/useStore.js'
 import Icon from '../components/Icon.jsx'
+import PersonalStudent from './PersonalStudent.jsx'
+import { validatePersonalBackup } from '../lib/personal-backup.js'
 
 /** Cadastro presencial independente, sem conta de aluno ou servidor. */
 export default function PersonalLocal() {
   const nav = useNavigate()
   const active = useStore(s => s.S.active)
   const [rows, setRows] = useState([])
+  const [selected, setSelected] = useState(null)
+  const [backupFile, setBackupFile] = useState(null)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({ name: '', notes: '' })
   const [error, setError] = useState('')
@@ -56,6 +60,21 @@ export default function PersonalLocal() {
     finally { setBusy(false) }
   }
 
+  /** Importa apenas um arquivo validado, com nova identidade e sem alterar alunos existentes. */
+  async function restoreBackup() {
+    if (!backupFile || busy || active) return
+    setBusy(true); setError('')
+    try {
+      if (backupFile.size > 20 * 1024 * 1024) throw new Error('Backup acima de 20 MB.')
+      const parsed = validatePersonalBackup(JSON.parse(await backupFile.text()))
+      await restoreStudentCopy(parsed.student, parsed.state)
+      setBackupFile(null); await refresh()
+    } catch (e) { setError(e.message) }
+    finally { setBusy(false) }
+  }
+  // Remonta o atendimento a cada UUID, descartando seleção, formulário e parecer anteriores.
+  if (selected && !active) return <main className="narrow eg-personal"><PersonalStudent key={selected.id} student={selected} onBack={() => { setSelected(null); refresh().catch(e => setError(e.message)) }} /></main>
+
   return <main className="narrow eg-personal">
     <header className="eg-header">
       <div><h1>Evolu<span>Gym</span></h1><p>Personal Trainer</p></div>
@@ -80,6 +99,7 @@ export default function PersonalLocal() {
       <ul className="eg-roster">{rows.map(row => <li key={row.id}>
         <div className="eg-avatar" aria-hidden="true">{row.name.slice(0, 1).toUpperCase()}</div>
         <div className="eg-name"><strong>{row.name}</strong><small>ID: {row.id.slice(0, 8)}</small></div>
+        <button type="button" className="eg-primary" disabled={busy || !!active} onClick={() => { setEditing(null); setSelected(row) }}>Abrir</button>
         <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => openForm(row)}>Editar</button>
         <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => { setEditing(null); setConfirmArchive(row) }}>Arquivar</button>
       </li>)}</ul>
@@ -88,7 +108,10 @@ export default function PersonalLocal() {
         <div className="eg-actions"><button type="button" className="eg-primary" disabled={busy || !!active} onClick={archive}>Confirmar</button><button type="button" className="eg-secondary" disabled={busy} onClick={() => setConfirmArchive(null)}>Cancelar</button></div>
       </div>}
     </section>
-    <p className="eg-muted">Prescrição e evolução por aluno serão ativadas após validar o isolamento dos treinos.</p>
+    <details className="eg-panel"><summary>Restaurar backup de aluno</summary><p>Cria um novo cadastro a partir de um JSON do EvoluGym, sem substituir dados existentes.</p>
+      <input type="file" accept=".json,application/json" disabled={busy || !!active} onChange={e=>setBackupFile(e.target.files?.[0] || null)} />
+      <button type="button" className="eg-primary" disabled={busy || !!active || !backupFile} onClick={restoreBackup}>Restaurar como cópia</button>
+    </details>
     <button type="button" className="eg-secondary eg-back" onClick={() => nav('/home')}>Voltar ao modo individual</button>
   </main>
 }

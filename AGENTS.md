@@ -34,3 +34,10 @@ Preservar LICENSE, NOTICE e créditos AGPL. As mídias GymVisual têm licença s
 - R03 parcial: cadastro, edição, arquivamento, UUID, banco IndexedDB independente e snapshots com controle de revisão. A UI não conecta o motor de treino ao aluno; impedir mistura com o perfil individual antes de prosseguir.
 - Verificações: Node validou sintaxe do módulo local e 13 casos de entrada/erro. Build/Vitest não executados (Git direto falhou TLS); teste de IndexedDB real bloqueado (executável Chromium ausente). Nenhum teste de integração ou offline homologado.
 - Próximo: obter checkout e browser funcional; testar IndexedDB real, integrar modo Personal ao motor existente somente com identificação e persistência comprovadas.
+
+## Checkpoint R04/R05 — 2026-12-23
+- R04 implementada (MVP): fichas múltiplas por aluno, catálogo bilateral, prescrição de séries/cargas/repetições/aquecimento/descanso, drop-set e back-off em percentual. Cronômetro com prazo persistido, intervalo registrado e correção de séries; conclusão reutiliza construtores, PRs e volume do openGym sem escrever no store individual.
+- R05 implementada (MVP): histórico e indicadores por período, impressão/PDF do motor original com identificação do aluno, profissional/CREF, estabelecimento e parecer; backup JSON individual sem criptografia e restauração como novo cadastro, sem sobrescrita. Limite: musculação bilateral por repetições; não cobre cardio, unilateral, métodos adicionais nem sincronização. Exportação apenas com sessão encerrada.
+- Testes executados: `node --check` nos módulos JS novos/modificados e `node --test frontend/src/lib/personal-session.node-test.js` (19/19 regras puras, em cópia local). R01/R02/R03 ainda com pendências de homologação.
+- Bloqueios: sem build Vite/Vitest integral, teste real de IndexedDB, impressão PDF, PWA offline ou validação visual em dispositivo. Código candidato, não homologado. Nenhuma publicação/merge na main.
+- Próximo: executar build/testes em checkout integral, ensaiar cadastro/treino/troca de aluno/reabertura offline/backup restaurado e conferir PDF no Android; congelar funcionalidades até validar.

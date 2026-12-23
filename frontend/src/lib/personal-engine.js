@@ -1,0 +1,85 @@
+// Adaptador fino: os cálculos, formatos e PDF continuam sendo os originais do openGym.
+import { CATALOGUE, builtinById, isCardio, isHold, isDistanceEx, isOneLimb, isAssisted, isBodyweightEq, defaultIncrement, matchExercise } from './exercises.ts'
+import { exerciseNameText, todayISO, localTZ } from './format.ts'
+import { buildSets, applyIntensifierPlan, sessionVolume } from './history.ts'
+import { applyBackoff, applyBackoffReps } from './backoff.js'
+import { buildCompletedWorkout, sessionPrs } from './finish-workout.ts'
+import { reportData } from './report.js'
+import { reportPrintHTML } from './report-print.js'
+import { printDocument, esc, LOGO_SVG } from './print-doc.js'
+import { freshState } from '../store/useStore.js'
+import { planFields, endPersonalRest, validReportPeriod } from './personal-session.js'
+
+/** MVP de musculação bilateral por repetições; nunca trata cardio ou unilateral como série comum. */
+export function personalExerciseAllowed(id) {
+  const e = builtinById(id)
+  return !!e && !isCardio(e) && !isHold(e) && !isDistanceEx(e) && !isOneLimb(e) && !isAssisted(e)
+}
+
+/** Pesquisa somente o catálogo original, sem mídias licenciadas nem exercícios de outros perfis. */
+export function personalSearch(query) {
+  if (!query.trim()) return []
+  return CATALOGUE.filter(e => personalExerciseAllowed(e.id) && matchExercise(e, query)).slice(0, 30)
+}
+export const personalExerciseName = id => exerciseNameText(builtinById(id)) || id
+
+/** Converte a prescrição da tela em um slot original, sem duplicar algoritmos. */
+export function personalSlot(input) {
+  if (!personalExerciseAllowed(input.id)) throw new Error('Selecione um exercício compatível.')
+  const cfg = planFields(input)
+  return { ...cfg, id: input.id, ...(isBodyweightEq(input.id) ? { bodyweight: true } : {}) }
+}
+
+/** Parte dos defaults vazios do motor e injeta exclusivamente o histórico do aluno. */
+function engineState(state) {
+  return { ...freshState(), unit: 'kg', routines: state.routines, workouts: state.workouts,
+    active: state.active, bodyweight: [], customEx: [], exWeights: {}, volumeWarmups: false }
+}
+
+/** Inicia uma sessão real com os construtores de séries do openGym. */
+export function startPersonalWorkout(state, routine, now = Date.now()) {
+  if (state.active || !routine?.ex?.length || !state.routines.some(r => r.id === routine.id))
+    throw new Error('Finalize o treino atual ou escolha uma ficha válida.')
+  const S = engineState(state)
+  const entries = routine.ex.map(cfg => {
+    if (!personalExerciseAllowed(cfg.id)) throw new Error('A ficha contém um exercício incompatível.')
+    const step = defaultIncrement(cfg.id, 'kg') || 1
+    let sets = buildSets(S, cfg, { rid: routine.id, useTarget: true, planReps: true, step })
+    if (cfg.backoff) sets = applyBackoffReps(applyBackoff(sets, step, cfg.backoffPct), cfg.backoffReps)
+    sets = applyIntensifierPlan(sets, cfg)
+    return { id: cfg.id, rid: routine.id, target: { ...cfg }, sets }
+  })
+  return { ...state, active: { id: crypto.randomUUID(), d: todayISO(), name: routine.name,
+    start: now, routineIds: [routine.id], entries, tz: localTZ(), personalRest: null } }
+}
+
+/** Finaliza somente o treino do aluno, usando PRs e volume calculados pelo motor original. */
+export function finishPersonalWorkout(state, now = Date.now()) {
+  if (!state.active) throw new Error('Nenhum treino em andamento.')
+  const active = endPersonalRest(state.active, now)
+  const S = engineState(state)
+  const { prs } = sessionPrs(S, active.entries)
+  const workout = buildCompletedWorkout(active, { end: now, prs })
+  if (!workout.entries.length) throw new Error('Registre ao menos uma série antes de concluir.')
+  workout.vol = sessionVolume(workout, S)
+  return { ...state, workouts: [...state.workouts, workout], active: null }
+}
+
+/** Calcula os indicadores do período usando o mesmo relatório do modo individual. */
+export function personalReport(state, from, to) {
+  validReportPeriod(from, to, todayISO())
+  return reportData(engineState(state), { range: 'custom', from, to })
+}
+
+/** Gera o PDF pelo fluxo original de impressão, adicionando identificação e parecer escapados. */
+export function printPersonalReport(state, student, fields) {
+  if (state.studentId !== student.id) throw new Error('Identidade do relatório divergente.')
+  const { from, to } = validReportPeriod(fields.from, fields.to, todayISO())
+  const html = reportPrintHTML(engineState(state), { range: 'custom', from, to, owner: student.name })
+  const details = '<section class="keep panel"><h3>Identificação profissional</h3><p>Personal: ' +
+    esc(fields.trainer || '—') + ' · CREF: ' + esc(fields.cref || '—') + '</p><p>Estabelecimento: ' +
+    esc(fields.place || '—') + '</p><h3>Parecer técnico</h3><p style="white-space:pre-wrap">' +
+    esc(fields.note || '—') + '</p></section>'
+  const brand = '<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h14M6 8v16h13M6 16h10M20 17l6-6v13" fill="none" stroke="#426d10" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  return printDocument(html.replace(LOGO_SVG, brand).replace('<span>open<span class="g">Gym</span></span>', '<span>Evolu<span class="g">Gym</span></span>').replace('</header>', '</header>' + details), 'EvoluGym - evolução - ' + student.name)
+}

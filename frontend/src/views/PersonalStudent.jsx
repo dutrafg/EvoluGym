@@ -16,6 +16,7 @@ function RoutineForm({ routine, onSave, onCancel, busy }) {
   const [slotIndex, setSlotIndex] = useState(null)
   const [error, setError] = useState('')
   const change = (k, v) => setSlot(s => ({ ...s, [k]: v }))
+  const results = personalSearch(query)
   const reset = () => { setSlot(initialSlot()); setSlotIndex(null); setQuery('') }
   /** Reabre a prescrição existente para individualizar carga, descanso e séries. */
   function editSlot(cfg, index) {
@@ -50,7 +51,7 @@ function RoutineForm({ routine, onSave, onCancel, busy }) {
       <button type="button" className="eg-secondary" onClick={() => { setEx(old => old.filter((_, j) => i !== j)); reset() }}>Remover</button>
     </li>)}</ul>
     <label>Buscar exercício<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Nome do exercício" /></label>
-    {query.trim() && <div className="eg-search-results">{personalSearch(query).map(e => <button type="button" className="eg-secondary" key={e.id} onClick={() => { change('id', e.id); setQuery('') }}>{personalExerciseName(e.id)}</button>)}</div>}
+    {query.trim() && <div className="eg-search-results">{!results.length && <p className="eg-muted">Nenhum exercício encontrado.</p>}{results.map(e => <button type="button" className="eg-secondary" key={e.id} onClick={() => { change('id', e.id); setQuery('') }}>{personalExerciseName(e.id)}<small>{e.group} · {e.equipment}</small></button>)}</div>}
     {slot.id && <>
       <strong>{personalExerciseName(slot.id)}</strong>
       <div className="eg-fields">{numeric('sets', 'Séries', 1,20)}{numeric('reps','Repetições',1,100)}
@@ -123,8 +124,8 @@ function Evolution({ state, student }) {
 }
 
 /** Perfil individualizado com gravação por revisão. Nunca usa update() do store individual. */
-export default function PersonalStudent({ student, onBack }) {
-  const [view, setView] = useState('train')
+export default function PersonalStudent({ student, onBack, initialView='train' }) {
+  const [view, setView] = useState(initialView)
   const [snapshot, setSnapshot] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -174,7 +175,7 @@ export default function PersonalStudent({ student, onBack }) {
   const state = snapshot?.state
   const active = state?.active
   return <section className="eg-personal">
-    <div className="eg-section-head"><div><h1>{student.name}</h1><small>ID: {student.id.slice(0,8)}</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={onBack}>Alunos</button></div>
+    <div className="eg-section-head"><div><h1>{student.name}</h1><small>Acompanhamento individual</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={onBack}>Alunos</button></div>
     {error && <div role="alert" className="eg-message eg-error">{error} <button type="button" className="eg-secondary" disabled={busy} onClick={reload}>Recarregar</button></div>}
     {!state ? <p role="status">{busy ? 'Carregando…' : 'Não foi possível abrir o aluno.'}</p> : <>
       <div className="eg-actions"><button type="button" className={view==='train'?'eg-primary':'eg-secondary'} onClick={()=>setView('train')}>Treinos</button><button type="button" className={view==='evo'?'eg-primary':'eg-secondary'} onClick={()=>setView('evo')}>Evolução</button></div>

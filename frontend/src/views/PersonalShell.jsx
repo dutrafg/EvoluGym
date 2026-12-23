@@ -1,0 +1,55 @@
+import { useEffect, useState, Component } from 'react'
+import { Routes, Route, Navigate, NavLink, Link } from 'react-router-dom'
+import PersonalLocal from './PersonalLocal.jsx'
+import Diagnostic from './Diagnostic.jsx'
+import { listStudents } from '../lib/personal-local.js'
+import { PERSONAL_CATALOGUE, CATALOGUE_GROUPS, searchCatalogue } from '../lib/evolugym-catalogue.js'
+import { REVISION, logEvent } from '../lib/evolugym-log.js'
+
+// Protege a tela sem tocar no histórico individual nem oferecer descarte de treino alheio.
+class PersonalBoundary extends Component {
+  state={failed:false}
+  static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(){logEvent('render-error','ERROR')}
+  render(){return this.state.failed ? <section className="eg-panel"><h2>Não foi possível abrir a tela</h2><button className="eg-primary" onClick={()=>location.reload()}>Recarregar</button></section> : this.props.children}
+}
+
+/** Painel de entrada com dados reais do banco local, sem indicadores fictícios. */
+function Home() {
+  const [count,setCount]=useState(null)
+  const [error,setError]=useState(false)
+  useEffect(()=>{let alive=true;listStudents().then(rows=>{if(alive)setCount(rows.length)}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[])
+  return <main className="eg-personal">
+    <div className="eg-title"><h1>Visão geral</h1><p>Seu espaço de atendimento.</p></div>
+    {error&&<p role="alert">Não foi possível consultar os alunos.</p>}
+    <div className="eg-summary"><div><span>Alunos ativos</span><strong>{count??'—'}</strong></div><div><span>Exercícios da biblioteca</span><strong>{PERSONAL_CATALOGUE.length}</strong></div></div>
+    <section className="eg-panel eg-start"><h2>Atendimento</h2><p>Escolha um aluno, abra a ficha e registre o treino.</p><Link className="eg-primary" to="/personal-local">Meus alunos</Link></section>
+    <section className="eg-panel"><h2>Biblioteca</h2><p>Exercícios por grupo muscular e equipamento.</p><Link className="eg-secondary" to="/biblioteca">Consultar exercícios</Link></section>
+  </main>
+}
+
+/** Catálogo navegável mesmo sem internet. Paginação evita renderizar os 500 itens de uma vez. */
+function Library() {
+  const [query,setQuery]=useState(''), [group,setGroup]=useState(''), [page,setPage]=useState(1)
+  const items=searchCatalogue(query,group), size=40
+  return <main className="eg-personal"><div className="eg-title"><h1>Biblioteca</h1><p>{items.length} exercícios encontrados</p></div>
+    <section className="eg-panel eg-form"><label>Pesquisar exercício<input value={query} placeholder="Ex.: supino, remada, cadeira flexora" onChange={e=>{setQuery(e.target.value);setPage(1)}} /></label>
+      <label>Grupo muscular<select value={group} onChange={e=>{setGroup(e.target.value);setPage(1)}}><option value="">Todos</option>{CATALOGUE_GROUPS.map(g=><option key={g}>{g}</option>)}</select></label></section>
+    <ul className="eg-roster eg-catalog-list">{items.slice(0,page*size).map(e=><li key={e.id} className="eg-panel"><div className="eg-name"><strong>{e.name}</strong><small>{e.group} · {e.equipment}</small>{e.secondary.length>0&&<small>Secundários: {e.secondary.join(', ')}</small>}</div></li>)}</ul>
+    {items.length>page*size&&<button className="eg-secondary" onClick={()=>setPage(p=>p+1)}>Mostrar mais</button>}
+    {!items.length&&<p className="eg-muted">Nenhum exercício encontrado.</p>}
+  </main>
+}
+function Settings(){return <main className="eg-personal"><h1>Ajustes</h1><section className="eg-panel"><h2>Central de diagnóstico</h2><p>Executar testes e exportar registros técnicos.</p><Link className="eg-primary" to="/diagnostic">Abrir diagnóstico</Link></section><section className="eg-panel"><h2>Armazenamento local</h2><p>Os dados ficam neste navegador. O backup individual está disponível na tela de cada aluno.</p><Link className="eg-secondary" to="/personal-local">Gerenciar alunos e backups</Link></section><section className="eg-panel"><h2>Sobre</h2><p>EvoluGym {REVISION}</p><p>Motor derivado de openGym (AGPL). <a href="https://github.com/dutrafg/EvoluGym" target="_blank" rel="noreferrer">Código-fonte e licença</a>.</p></section></main>}
+
+const tabs=[['/home','Início','home'],['/personal-local','Alunos','users'],['/treinos','Treinos','weight'],['/evolucao','Evolução','chart'],['/settings','Ajustes','gear']]
+function Glyph({name}) {
+  const paths={home:'M3 10 12 3l9 7v10H3z M9 20v-6h6v6',users:'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M19 21v-2a4 4 0 0 0-3-4 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M18 4a3 3 0 0 1 0 6',weight:'M3 10v4 M7 7v10 M17 7v10 M21 10v4 M7 12h10',chart:'M3 3v18h18 M7 16l4-5 4 2 5-6',gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2'}
+  return <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>
+}
+/** Navegação exclusiva do EvoluGym: nenhuma rota, tutorial ou menu legado no build local. */
+export default function PersonalShell(){
+  return <div className="eg-shell"><header className="eg-brand"><Link to="/home" aria-label="EvoluGym início">Evolu<span>Gym</span></Link><Link className="eg-brand-settings" to="/settings" aria-label="Ajustes"><Glyph name="gear"/></Link></header>
+    <PersonalBoundary><Routes><Route path="/home" element={<Home/>}/><Route path="/personal-local" element={<PersonalLocal key="alunos" standalone/>}/><Route path="/treinos" element={<PersonalLocal key="treinos" standalone/>}/><Route path="/evolucao" element={<PersonalLocal key="evolucao" standalone initialView="evo"/>}/><Route path="/biblioteca" element={<Library/>}/><Route path="/settings" element={<Settings/>}/><Route path="/diagnostic" element={<Diagnostic/>}/><Route path="*" element={<Navigate to="/home" replace/>}/></Routes></PersonalBoundary>
+    <nav className="eg-tabs" aria-label="Navegação principal">{tabs.map(([path,label,icon])=><NavLink key={path} to={path}><Glyph name={icon}/><span>{label}</span></NavLink>)}</nav></div>
+}

@@ -405,7 +405,7 @@ function Shell() {
   const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
-      <Route path="/personal-local" element={<PersonalLocal />} />
+      <Route path="/personal-local" element={<PersonalLocal individualActive={!!S.active} />} />
       <Route path="/diagnostic" element={<Diagnostic />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}

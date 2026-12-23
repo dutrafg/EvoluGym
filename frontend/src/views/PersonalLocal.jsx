@@ -2,15 +2,13 @@ import { logEvent } from '../lib/evolugym-log.js'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { archiveStudent, createStudent, editStudent, listStudents, restoreStudentCopy } from '../lib/personal-local.js'
-import { useStore } from '../store/useStore.js'
-import Icon from '../components/Icon.jsx'
 import PersonalStudent from './PersonalStudent.jsx'
 import { validatePersonalBackup } from '../lib/personal-backup.js'
 
 /** Cadastro presencial independente, sem conta de aluno ou servidor. */
-export default function PersonalLocal() {
+export default function PersonalLocal({ individualActive=false, standalone=false, initialView='train' }) {
   const nav = useNavigate()
-  const active = useStore(s => s.S.active)
+  const active = individualActive
   const [rows, setRows] = useState([])
   const [selected, setSelected] = useState(null)
   const [backupFile, setBackupFile] = useState(null)
@@ -76,12 +74,12 @@ export default function PersonalLocal() {
     finally { setBusy(false) }
   }
   // Remonta o atendimento a cada UUID, descartando seleção, formulário e parecer anteriores.
-  if (selected && !active) return <main className="narrow eg-personal"><PersonalStudent key={selected.id} student={selected} onBack={() => { setSelected(null); refresh().catch(e => setError(e.message)) }} /></main>
+  if (selected && !active) return <main className="narrow eg-personal"><PersonalStudent key={selected.id} initialView={initialView} student={selected} onBack={() => { setSelected(null); refresh().catch(e => setError(e.message)) }} /></main>
 
   return <main className="narrow eg-personal">
     <header className="eg-header">
-      <div><h1>Evolu<span>Gym</span></h1><p>Personal Trainer</p></div>
-      <button type="button" className="eg-icon" onClick={() => nav('/settings')} aria-label="Configurações"><Icon name="gear" /></button>
+      <div><h1>{standalone ? (initialView==='evo'?'Evolução':'Alunos') : <>Evolu<span>Gym</span></>}</h1><p>{initialView==='evo'?'Selecione o aluno para consultar sua evolução.':'Atendimento individualizado'}</p></div>
+      {!standalone && <button type="button" className="eg-icon" onClick={() => nav('/settings')}>Configurações</button>}
     </header>
     <div className="eg-summary">
       <div><span>Alunos ativos</span><strong>{rows.length}</strong></div>
@@ -101,7 +99,7 @@ export default function PersonalLocal() {
       {!busy && !rows.length && <p className="eg-muted">Nenhum aluno cadastrado.</p>}
       <ul className="eg-roster">{rows.map(row => <li key={row.id}>
         <div className="eg-avatar" aria-hidden="true">{row.name.slice(0, 1).toUpperCase()}</div>
-        <div className="eg-name"><strong>{row.name}</strong><small>ID: {row.id.slice(0, 8)}</small></div>
+        <div className="eg-name"><strong>{row.name}</strong><small>Aluno cadastrado</small></div>
         <button type="button" className="eg-primary" disabled={busy || !!active} onClick={() => { setEditing(null); setSelected(row) }}>Abrir</button>
         <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => openForm(row)}>Editar</button>
         <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => { setEditing(null); setConfirmArchive(row) }}>Arquivar</button>
@@ -115,7 +113,6 @@ export default function PersonalLocal() {
       <input type="file" accept=".json,application/json" disabled={busy || !!active} onChange={e=>setBackupFile(e.target.files?.[0] || null)} />
       <button type="button" className="eg-primary" disabled={busy || !!active || !backupFile} onClick={restoreBackup}>Restaurar como cópia</button>
     </details>
-    <button type="button" className="eg-secondary eg-back" onClick={() => nav('/diagnostic')}>Central de diagnóstico</button>
-    <button type="button" className="eg-secondary eg-back" onClick={() => nav('/home')}>Voltar ao modo individual</button>
+    {!standalone && <><button type="button" className="eg-secondary eg-back" onClick={() => nav('/diagnostic')}>Central de diagnóstico</button><button type="button" className="eg-secondary eg-back" onClick={() => nav('/home')}>Voltar ao modo individual</button></>}
   </main>
 }

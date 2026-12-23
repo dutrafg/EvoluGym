@@ -1,5 +1,7 @@
 // Adaptador fino: os cálculos, formatos e PDF continuam sendo os originais do openGym.
-import { CATALOGUE, builtinById, isCardio, isHold, isDistanceEx, isOneLimb, isAssisted, isBodyweightEq, defaultIncrement, matchExercise } from './exercises.ts'
+import { searchCatalogue, catalogueEntry } from './evolugym-catalogue.js'
+import ptNames from '../exercise-names/pt-BR.js'
+import { builtinById, isCardio, isHold, isDistanceEx, isOneLimb, isAssisted, isBodyweightEq, defaultIncrement } from './exercises.ts'
 import { exerciseNameText, todayISO, localTZ } from './format.ts'
 import { buildSets, applyIntensifierPlan, sessionVolume } from './history.ts'
 import { applyBackoff, applyBackoffReps } from './backoff.js'
@@ -16,12 +18,13 @@ export function personalExerciseAllowed(id) {
   return !!e && !isCardio(e) && !isHold(e) && !isDistanceEx(e) && !isOneLimb(e) && !isAssisted(e)
 }
 
-/** Pesquisa somente o catálogo original, sem mídias licenciadas nem exercícios de outros perfis. */
+/** Pesquisa somente os 500 itens escolhidos, sem mídias ou exercícios de outros perfis. */
 export function personalSearch(query) {
   if (!query.trim()) return []
-  return CATALOGUE.filter(e => personalExerciseAllowed(e.id) && matchExercise(e, query)).slice(0, 30)
+  return searchCatalogue(query).filter(e => personalExerciseAllowed(e.id)).slice(0, 30)
 }
-export const personalExerciseName = id => exerciseNameText(builtinById(id)) || id
+// ID antigo fora da seleção continua legível e válido para treino e backup.
+export const personalExerciseName = id => catalogueEntry(id)?.name || ptNames[id] || exerciseNameText(builtinById(id)) || id
 
 /** Converte a prescrição da tela em um slot original, sem duplicar algoritmos. */
 export function personalSlot(input) {

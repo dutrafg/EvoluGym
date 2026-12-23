@@ -2,12 +2,13 @@ import { runProbe, storageProbe, restProbe } from './diagnostic-probes.js'
 import { REVISION, readEvents, logEvent, logPersistent } from './evolugym-log.js'
 import { emptyPersonalState, recordPersonalSet } from './personal-session.js'
 import { personalExerciseAllowed, personalSlot, startPersonalWorkout, finishPersonalWorkout, personalReport, personalReportHTML } from './personal-engine.js'
-import { CATALOGUE, isBodyweightEq } from './exercises.ts'
+import { PERSONAL_CATALOGUE, normalizeExercise } from './evolugym-catalogue.js'
+import { builtinById, isBodyweightEq } from './exercises.ts'
 import { todayISO } from './format.ts'
 import { validatePersonalBackup } from './personal-backup.js'
 
 export const CHECKS = [
-  ['storage','Banco de dados e isolamento'], ['rest','Cronômetro e registro'],
+  ['catalogue','Catálogo de 500 exercícios'], ['storage','Banco de dados e isolamento'], ['rest','Cronômetro e registro'],
   ['methods','Drop-set e Back-off'], ['report','Treino e cálculos de evolução'],
   ['pdf','Conteúdo do relatório PDF'], ['backup','Validação de backup'],
   ['offline','Service Worker ativo (não prova offline)'], ['device','Instalação e impressão no aparelho']
@@ -16,7 +17,7 @@ const ensure = condition => { if (!condition) throw new Error('ASSERTION') }
 
 /** Fixture construindo as séries pelo mesmo motor da tela Personal. */
 function fixture(method='straight') {
-  const id=CATALOGUE.find(e=>personalExerciseAllowed(e.id)&&!isBodyweightEq(e.id)&&e.eq==='barbell')?.id || CATALOGUE.find(e=>personalExerciseAllowed(e.id)&&!isBodyweightEq(e.id))?.id
+  const id=PERSONAL_CATALOGUE.find(e=>personalExerciseAllowed(e.id)&&!isBodyweightEq(e.id)&&builtinById(e.id)?.eq==='barbell')?.id
   const state=emptyPersonalState(crypto.randomUUID())
   const cfg=personalSlot({id,method,sets:3,reps:10,weight:50,rest:0,warmupSets:0,pct:20,count:2,backReps:12})
   const routine={id:crypto.randomUUID(),name:'Teste',ex:[cfg],prog:'off'}
@@ -31,6 +32,7 @@ function completed() {
 /** Resultados são explícitos: PASS não é atribuído a impressão ou instalação manual. */
 export async function runDiagnostics() {
   const out=[]
+  out.push(await runProbe('catalogue',()=>{ensure(PERSONAL_CATALOGUE.length===500 && new Set(PERSONAL_CATALOGUE.map(x=>x.id)).size===500 && new Set(PERSONAL_CATALOGUE.map(x=>normalizeExercise(x.name))).size===500 && PERSONAL_CATALOGUE.every(x=>personalExerciseAllowed(x.id))) }))
   out.push(await runProbe('storage',storageProbe))
   out.push(await runProbe('rest',restProbe))
   out.push(await runProbe('methods',()=>{

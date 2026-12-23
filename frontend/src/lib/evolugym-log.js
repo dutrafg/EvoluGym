@@ -1,5 +1,5 @@
 // Registro local e limitado. Nunca recebe nem persiste mensagens, valores, IDs ou arquivos do aluno.
-export const REVISION = '0.1-R08'
+export const REVISION = '0.1-R13'
 const KEY = 'evolugym-diagnostic-v1'
 const LIMIT = 250
 const EVENTS = new Set(['js-error','promise-error','render-error','student-create','student-list','student-edit','student-archive','training-read','training-save','backup-restore','backup-export','pdf-request','routine-save','workout-start','set-record','rest-end','workout-finish','workout-discard','diagnostic-run','sw-register'])

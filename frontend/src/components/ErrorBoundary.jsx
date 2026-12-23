@@ -1,3 +1,4 @@
+import { logEvent } from '../lib/evolugym-log.js'
 import { Component } from 'react'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
@@ -16,7 +17,7 @@ import { Button } from './ui.jsx'
 export default class ErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { failed: false } }
   static getDerivedStateFromError() { return { failed: true } }
-  componentDidCatch(err) { console.error('openGym render error:', err) }
+  componentDidCatch(err) { logEvent('render-error','ERROR'); console.error('openGym render error:', err) }
 
   render() {
     if (!this.state.failed) return this.props.children

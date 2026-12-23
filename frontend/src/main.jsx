@@ -1,3 +1,6 @@
+import { LOCAL_PREVIEW } from './lib/demo.js'
+import { setOfflineBuild } from './lib/build-caps.js'
+import { installDiagnosticLog, observe } from './lib/evolugym-log.js'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
@@ -20,6 +23,8 @@ import { applyDisplay } from './lib/display-prefs.js'
 
 // App.jsx restores per-route scroll itself; the browser's own attempt races it.
 // A script that dies before the app draws would otherwise leave the boot logo lifting forever.
+if (LOCAL_PREVIEW) setOfflineBuild(true)
+installDiagnosticLog(window)
 window.addEventListener('error', hideBoot, { once: true })
 handOverFromLaunchScreen()
 
@@ -55,7 +60,7 @@ registerDailyFormSource()
 
 // Not in the mobile build: the native shell already serves everything from disk.
 if (!MOBILE && 'serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {})
+  observe('sw-register', () => navigator.serviceWorker.register('sw.js')).catch(() => {})
   // The plan's exercise media, kept by the worker for a workout opened without a network (#281).
   // It only fetches ahead while the page runs as the installed app; a tab keeps what it has shown.
   import('./lib/media-prefetch.js').then(m => m.startMediaPrefetch(useStore)).catch(() => {})

@@ -1,3 +1,4 @@
+import { observe, logEvent } from '../lib/evolugym-log.js'
 import { useEffect, useRef, useState } from 'react'
 import { readStudentTraining, saveStudentTraining } from '../lib/personal-local.js'
 import { personalState, recordPersonalSet, endPersonalRest, restRemaining } from '../lib/personal-session.js'
@@ -100,7 +101,7 @@ function Evolution({ state, student }) {
   try { summary = personalReport(state, fields.from, fields.to) } catch (_) { summary = null }
   async function pdf() {
     setError('')
-    try { await printPersonalReport(state, student, fields) }
+    try { await observe('pdf-request', ()=>printPersonalReport(state, student, fields), 'REQUESTED') }
     catch (e) { setError(e.message) }
   }
   return <section className="eg-panel">
@@ -146,16 +147,18 @@ export default function PersonalStudent({ student, onBack }) {
   useEffect(() => { reload() }, [student.id])
 
   /** Bloqueio síncrono evita duplo clique; CAS no IndexedDB impede sobrescrever outra aba. */
-  async function commit(mut) {
+  async function commit(mut, event) {
     if (locked.current || !current.current) return false
     locked.current = true; setBusy(true); setError('')
     try {
       const old = current.current
+      const start=performance.now()
       const state = personalState(student.id, mut(old.state))
       const revision = await saveStudentTraining(student.id, old.revision, state)
+      if(event) logEvent(event,'OK',performance.now()-start)
       const next = { state, revision }; current.current = next; setSnapshot(next)
       return true
-    } catch (e) { setError(e.message); return false }
+    } catch (e) { if(event) logEvent(event,'ERROR'); setError(e.message); return false }
     finally { locked.current = false; setBusy(false) }
   }
 
@@ -165,7 +168,7 @@ export default function PersonalStudent({ student, onBack }) {
     const blob = new Blob([JSON.stringify({ format:'evolugym-personal-backup', version:1, exportedAt:new Date().toISOString(), student, training:snapshot.state }, null, 2)], {type:'application/json'})
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a'); a.href=url; a.download='evolugym-'+student.id.slice(0,8)+'.json'
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000)
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); logEvent('backup-export','REQUESTED')
   }
 
   const state = snapshot?.state
@@ -177,20 +180,20 @@ export default function PersonalStudent({ student, onBack }) {
       <div className="eg-actions"><button type="button" className={view==='train'?'eg-primary':'eg-secondary'} onClick={()=>setView('train')}>Treinos</button><button type="button" className={view==='evo'?'eg-primary':'eg-secondary'} onClick={()=>setView('evo')}>Evolução</button></div>
       {view==='evo' ? <Evolution student={student} state={state} /> : active ? <section className="eg-panel">
         <h2>{active.name}</h2>
-        {active.personalRest && <PersonalRest active={active} busy={busy} onEnd={()=>commit(s=>({...s,active:endPersonalRest(s.active)}))} />}
+        {active.personalRest && <PersonalRest active={active} busy={busy} onEnd={()=>commit(s=>({...s,active:endPersonalRest(s.active)}),'rest-end')} />}
         {active.entries.map((entry,ei)=><div className="eg-panel eg-exercise" key={ei}><h3>{personalExerciseName(entry.id)}</h3>
           {entry.sets.map((row,si)=><SetEditor key={active.id+'-'+ei+'-'+si} row={row} title={row.phase==='warmup'||row.warmup?'Aquecimento':'Série '+(entry.sets.slice(0,si+1).filter(r=>r.phase!=='warmup'&&!r.warmup).length)}
-            busy={busy||(!row.done&&!!active.personalRest)} onSave={draft=>commit(s=>({...s,active:recordPersonalSet(s.active,ei,si,draft)}))} />)}
+            busy={busy||(!row.done&&!!active.personalRest)} onSave={draft=>commit(s=>({...s,active:recordPersonalSet(s.active,ei,si,draft)}),'set-record')} />)}
         </div>)}
-        <div className="eg-actions"><button type="button" className="eg-primary" disabled={busy} onClick={()=>commit(finishPersonalWorkout)}>Concluir treino</button><button type="button" className="eg-secondary" disabled={busy} onClick={()=>setDiscard(true)}>Descartar</button></div>
-        {discard && <div className="eg-message"><p>Descartar apenas este treino em andamento?</p><button type="button" className="eg-primary" disabled={busy} onClick={async()=>{if(await commit(s=>({...s,active:null})))setDiscard(false)}}>Confirmar descarte</button> <button type="button" className="eg-secondary" onClick={()=>setDiscard(false)}>Cancelar</button></div>}
+        <div className="eg-actions"><button type="button" className="eg-primary" disabled={busy} onClick={()=>commit(finishPersonalWorkout,'workout-finish')}>Concluir treino</button><button type="button" className="eg-secondary" disabled={busy} onClick={()=>setDiscard(true)}>Descartar</button></div>
+        {discard && <div className="eg-message"><p>Descartar apenas este treino em andamento?</p><button type="button" className="eg-primary" disabled={busy} onClick={async()=>{if(await commit(s=>({...s,active:null}),'workout-discard'))setDiscard(false)}}>Confirmar descarte</button> <button type="button" className="eg-secondary" onClick={()=>setDiscard(false)}>Cancelar</button></div>}
       </section> : <section className="eg-panel">
         <div className="eg-section-head"><h2>Fichas de treino</h2><button type="button" className="eg-primary" disabled={busy} onClick={()=>setEditing('new')}>Nova ficha</button></div>
         {editing && <RoutineForm key={editing} routine={state.routines.find(r=>r.id===editing)} busy={busy} onCancel={()=>setEditing(null)} onSave={async routine=>{
-          if(await commit(s=>({...s,routines:s.routines.some(r=>r.id===routine.id)?s.routines.map(r=>r.id===routine.id?routine:r):[...s.routines,routine]})))setEditing(null)
+          if(await commit(s=>({...s,routines:s.routines.some(r=>r.id===routine.id)?s.routines.map(r=>r.id===routine.id?routine:r):[...s.routines,routine]}),'routine-save'))setEditing(null)
         }}/>}
         {!state.routines.length && !editing && <p className="eg-muted">Crie a primeira ficha.</p>}
-        <ul className="eg-roster">{state.routines.map(r=><li key={r.id}><div className="eg-name"><strong>{r.name}</strong><small>{r.ex.length} exercícios</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={()=>setEditing(r.id)}>Editar</button><button type="button" className="eg-primary" disabled={busy||!!editing} onClick={()=>commit(s=>startPersonalWorkout(s,r))}>Iniciar</button></li>)}</ul>
+        <ul className="eg-roster">{state.routines.map(r=><li key={r.id}><div className="eg-name"><strong>{r.name}</strong><small>{r.ex.length} exercícios</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={()=>setEditing(r.id)}>Editar</button><button type="button" className="eg-primary" disabled={busy||!!editing} onClick={()=>commit(s=>startPersonalWorkout(s,r),'workout-start')}>Iniciar</button></li>)}</ul>
       </section>}
       <details className="eg-panel"><summary>Backup individual</summary><p>Arquivo JSON sem criptografia. Guarde-o em local seguro; contém dados do aluno. A restauração cria uma cópia independente.</p><button type="button" className="eg-secondary" disabled={busy || !!active} onClick={backup}>Exportar backup</button></details>
     </>}

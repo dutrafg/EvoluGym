@@ -9,6 +9,8 @@
 // Only these three constants are shared with normal builds: Vite replaces VITE_DEMO at build
 // time, so the demo-only UI folds away and the seed generator — imported dynamically — never
 // lands in a self-hosted bundle.
-export const DEMO = import.meta.env.VITE_DEMO === '1'
+// Hospedagem estática do EvoluGym: mesmo caminho local do demo, mas sem dados fictícios.
+export const LOCAL_PREVIEW = import.meta.env.VITE_EVOLUGYM_LOCAL === '1'
+export const DEMO = import.meta.env.VITE_DEMO === '1' || LOCAL_PREVIEW
 export const DEMO_SEEDED = 'gym_demo_seeded_v1'
 export const REPO = 'https://gitlab.com/DuarteSantos8/opengym'

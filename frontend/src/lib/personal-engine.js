@@ -72,7 +72,7 @@ export function personalReport(state, from, to) {
 }
 
 /** Gera o PDF pelo fluxo original de impressão, adicionando identificação e parecer escapados. */
-export function printPersonalReport(state, student, fields) {
+export function personalReportHTML(state, student, fields) {
   if (state.studentId !== student.id) throw new Error('Identidade do relatório divergente.')
   const { from, to } = validReportPeriod(fields.from, fields.to, todayISO())
   const html = reportPrintHTML(engineState(state), { range: 'custom', from, to, owner: student.name })
@@ -81,5 +81,10 @@ export function printPersonalReport(state, student, fields) {
     esc(fields.place || '—') + '</p><h3>Parecer técnico</h3><p style="white-space:pre-wrap">' +
     esc(fields.note || '—') + '</p></section>'
   const brand = '<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h14M6 8v16h13M6 16h10M20 17l6-6v13" fill="none" stroke="#426d10" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-  return printDocument(html.replace(LOGO_SVG, brand).replace('<span>open<span class="g">Gym</span></span>', '<span>Evolu<span class="g">Gym</span></span>').replace('</header>', '</header>' + details), 'EvoluGym - evolução - ' + student.name)
+  return html.replace(LOGO_SVG, brand).replace('<span>open<span class="g">Gym</span></span>', '<span>Evolu<span class="g">Gym</span></span>').replace('</header>', '</header>' + details)
+}
+
+/** Solicita a caixa de impressão; não confirma que o usuário salvou um PDF. */
+export function printPersonalReport(state, student, fields) {
+  return printDocument(personalReportHTML(state, student, fields), 'EvoluGym - evolução - ' + student.name)
 }

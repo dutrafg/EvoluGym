@@ -103,6 +103,7 @@ const ProgressPhotos = lazyView(() => import('./views/ProgressPhotos.jsx'))
 const Trainer = lazyView(() => import('./views/Trainer.jsx'))
 // Área presencial local, independente do painel de treinador do servidor.
 const PersonalLocal = lazyView(() => import('./views/PersonalLocal.jsx'))
+const Diagnostic = lazyView(() => import('./views/Diagnostic.jsx'))
 // The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
 // only needs Home, and these are fetched right behind it the same way.
 const CheckIn = lazyView(() => import('./views/CheckIn.jsx'))
@@ -405,6 +406,7 @@ function Shell() {
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
       <Route path="/personal-local" element={<PersonalLocal />} />
+      <Route path="/diagnostic" element={<Diagnostic />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}

@@ -1,3 +1,4 @@
+import { logEvent } from '../lib/evolugym-log.js'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { archiveStudent, createStudent, editStudent, listStudents, restoreStudentCopy } from '../lib/personal-local.js'
@@ -66,7 +67,9 @@ export default function PersonalLocal() {
     setBusy(true); setError('')
     try {
       if (backupFile.size > 20 * 1024 * 1024) throw new Error('Backup acima de 20 MB.')
-      const parsed = validatePersonalBackup(JSON.parse(await backupFile.text()))
+      let parsed
+      try { parsed=validatePersonalBackup(JSON.parse(await backupFile.text())) }
+      catch(e) { logEvent('backup-restore','ERROR'); throw e }
       await restoreStudentCopy(parsed.student, parsed.state)
       setBackupFile(null); await refresh()
     } catch (e) { setError(e.message) }
@@ -112,6 +115,7 @@ export default function PersonalLocal() {
       <input type="file" accept=".json,application/json" disabled={busy || !!active} onChange={e=>setBackupFile(e.target.files?.[0] || null)} />
       <button type="button" className="eg-primary" disabled={busy || !!active || !backupFile} onClick={restoreBackup}>Restaurar como cópia</button>
     </details>
+    <button type="button" className="eg-secondary eg-back" onClick={() => nav('/diagnostic')}>Central de diagnóstico</button>
     <button type="button" className="eg-secondary eg-back" onClick={() => nav('/home')}>Voltar ao modo individual</button>
   </main>
 }

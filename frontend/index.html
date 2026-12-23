@@ -62,19 +62,19 @@
     }, 10000);
   })();
 </script>
-<title>openGym</title>
-<meta name="description" content="Personal gym & body weight tracker">
+<title>EvoluGym</title>
+<meta name="description" content="Treinamento individual e acompanhamento presencial de alunos">
 <meta name="theme-color" content="#0c0e12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="openGym">
+<meta name="apple-mobile-web-app-title" content="EvoluGym">
 <!-- use-credentials: browsers fetch the manifest without cookies, even same-origin; behind an auth
      proxy (Authelia, Cloudflare Access, Teleport…) that fetch is a login redirect and the Home Screen
      icon comes out generic. iOS 26 reads the icon from the manifest, so this is where it shows. -->
 <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="apple-touch-icon" href="evolugym-icon.svg">
+<link rel="icon" type="image/svg+xml" href="evolugym-icon.svg">
 </head>
 <body>
 <!-- The boot screen: painted with the HTML, before any script runs, so the gap between the
@@ -110,16 +110,7 @@
   }
 </style>
 <div id="boot" aria-hidden="true">
-  <svg viewBox="80 140 352 250">
-    <ellipse cx="256" cy="372" rx="150" ry="9"/>
-    <g class="db" fill="#a3e635">
-      <rect class="bar" x="80" y="242" width="352" height="28"/>
-      <rect class="pl in" x="131" y="169" width="47" height="174"/>
-      <rect class="pr in" x="334" y="169" width="47" height="174"/>
-      <rect class="pl outer" x="80" y="199" width="36" height="114"/>
-      <rect class="pr outer" x="396" y="199" width="36" height="114"/>
-    </g>
-  </svg>
+  <svg viewBox="0 0 64 64"><g class="db" fill="none" stroke="#a3e635" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16h28M12 16v32h26M12 32h20M40 34l12-12v26"/></g></svg>
 </div>
 <div id="root"></div>
 <script type="module" src="/src/main.jsx"></script>

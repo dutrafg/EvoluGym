@@ -1,0 +1,94 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { archiveStudent, createStudent, editStudent, listStudents } from '../lib/personal-local.js'
+import { useStore } from '../store/useStore.js'
+import Icon from '../components/Icon.jsx'
+
+/** Cadastro presencial independente, sem conta de aluno ou servidor. */
+export default function PersonalLocal() {
+  const nav = useNavigate()
+  const active = useStore(s => s.S.active)
+  const [rows, setRows] = useState([])
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState({ name: '', notes: '' })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [confirmArchive, setConfirmArchive] = useState(null)
+
+  // Atualiza somente a lista local; mensagens de falha nunca simulam sucesso.
+  async function refresh() {
+    setRows(await listStudents())
+  }
+  useEffect(() => {
+    refresh().catch(e => setError(e.message)).finally(() => setBusy(false))
+  }, [])
+
+  /** Abre um formulário limpo ou copia os campos do aluno selecionado. */
+  function openForm(row = null) {
+    setEditing(row?.id || 'new')
+    setForm({ name: row?.name || '', notes: row?.notes || '' })
+    setError('')
+    setConfirmArchive(null)
+  }
+
+  /** Aguarda a transação de cadastro ou edição antes de atualizar a interface. */
+  async function submit(e) {
+    e.preventDefault()
+    if (busy || active) return
+    setBusy(true)
+    setError('')
+    try {
+      if (editing === 'new') await createStudent(form)
+      else await editStudent(editing, form)
+      setEditing(null)
+      await refresh()
+    } catch (e) { setError(e.message) }
+    finally { setBusy(false) }
+  }
+
+  /** Arquiva com confirmação explícita, preservando o histórico no banco. */
+  async function archive() {
+    if (busy || active || !confirmArchive) return
+    setBusy(true)
+    setError('')
+    try { await archiveStudent(confirmArchive.id); setConfirmArchive(null); await refresh() }
+    catch (e) { setError(e.message) }
+    finally { setBusy(false) }
+  }
+
+  return <main className="narrow eg-personal">
+    <header className="eg-header">
+      <div><h1>Evolu<span>Gym</span></h1><p>Personal Trainer</p></div>
+      <button type="button" className="eg-icon" onClick={() => nav('/settings')} aria-label="Configurações"><Icon name="gear" /></button>
+    </header>
+    <div className="eg-summary">
+      <div><span>Alunos ativos</span><strong>{rows.length}</strong></div>
+      <div><span>Atendimento</span><strong className="eg-status">Local</strong></div>
+    </div>
+    {active && <p role="status" className="eg-message">Finalize o treino individual em andamento antes de editar os alunos.</p>}
+    {error && <p role="alert" className="eg-message eg-error">{error}</p>}
+    <section className="eg-panel">
+      <div className="eg-section-head"><h2>Meus alunos</h2><button className="eg-primary" type="button" disabled={busy || !!active} onClick={() => openForm()}>Novo aluno</button></div>
+      {editing && <form className="eg-form" onSubmit={submit}>
+        <h3>{editing === 'new' ? 'Cadastrar aluno' : 'Editar aluno'}</h3>
+        <label>Nome<input required maxLength={100} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></label>
+        <label>Observações<textarea maxLength={1000} rows={3} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} /></label>
+        <div className="eg-actions"><button type="submit" className="eg-primary" disabled={busy || !!active}>Salvar</button><button type="button" className="eg-secondary" disabled={busy} onClick={() => setEditing(null)}>Cancelar</button></div>
+      </form>}
+      {busy && <p role="status">Carregando…</p>}
+      {!busy && !rows.length && <p className="eg-muted">Nenhum aluno cadastrado.</p>}
+      <ul className="eg-roster">{rows.map(row => <li key={row.id}>
+        <div className="eg-avatar" aria-hidden="true">{row.name.slice(0, 1).toUpperCase()}</div>
+        <div className="eg-name"><strong>{row.name}</strong><small>ID: {row.id.slice(0, 8)}</small></div>
+        <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => openForm(row)}>Editar</button>
+        <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => { setEditing(null); setConfirmArchive(row) }}>Arquivar</button>
+      </li>)}</ul>
+      {confirmArchive && <div className="eg-message">
+        <p>Arquivar {confirmArchive.name}? Os dados serão preservados.</p>
+        <div className="eg-actions"><button type="button" className="eg-primary" disabled={busy || !!active} onClick={archive}>Confirmar</button><button type="button" className="eg-secondary" disabled={busy} onClick={() => setConfirmArchive(null)}>Cancelar</button></div>
+      </div>}
+    </section>
+    <p className="eg-muted">Prescrição e evolução por aluno serão ativadas após validar o isolamento dos treinos.</p>
+    <button type="button" className="eg-secondary eg-back" onClick={() => nav('/home')}>Voltar ao modo individual</button>
+  </main>
+}

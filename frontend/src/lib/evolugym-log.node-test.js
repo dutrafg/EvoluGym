@@ -19,3 +19,9 @@ test('cronômetro e correção na prova de diagnóstico',()=>restProbe())
 test('versão nova e legado separados',()=>{clearEvents();data.set('evolugym-diagnostic-v1',JSON.stringify([{event:'js-error',status:'ERROR',at:1,ms:0},{event:'js-error',status:'ERROR',at:2,ms:0,revision:'0.1-R20'}]));logEvent('js-error','ERROR',0,{type:'TypeError'});const sum=eventSummary();assert.deepEqual(sum,{current:1,currentErrors:1,older:1,olderErrors:1,legacy:1,legacyErrors:1});assert.equal(readEvents().at(-1).revision,REVISION)})
 test('não registra UUID ou rota arbitrária',()=>{assert.equal(diagnosticRoute('#/alunos/PRIVATE_UUID'),'alunos');assert.equal(diagnosticRoute('#/PRIVATE'),'other');assert.equal(cleanEvent({event:'js-error',status:'ERROR',ms:0,at:1,route:'PRIVATE',type:'PRIVATE',revision:'PRIVATE'}).revision,'legacy')})
 test('separa recurso de erro JS e retém só coordenadas técnicas',()=>{assert.deepEqual(classifyBrowserError({target:{tagName:'IMG',src:'PRIVATE'}}),{event:'resource-error',type:'image'});const v=classifyBrowserError({error:new TypeError('PRIVATE'),lineno:10,colno:20,filename:'PRIVATE'});assert.deepEqual(v,{event:'js-error',type:'TypeError',line:10,column:20});assert.ok(!JSON.stringify(v).includes('PRIVATE'))})
+test('eventos idênticos no mesmo milissegundo permanecem distintos',()=>{
+  clearEvents()
+  const now=Date.now;Date.now=()=>12345
+  try{logEvent('js-error','ERROR');logEvent('js-error','ERROR');assert.equal(readEvents().length,2)}
+  finally{Date.now=now;clearEvents()}
+})

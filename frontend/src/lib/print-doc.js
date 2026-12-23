@@ -140,7 +140,7 @@ export const PRINT_CSS = `
  *  - `credit`  a line printed under the closing line: the media licence's attribution when the
  *              page carries catalogue pictures (lib/print-pictures.js MEDIA_CREDIT)
  */
-export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '', credit = '' }) {
+export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '', credit = '', personalBrand=false }) {
   const lang = getLang()
   const made = paperDate(date || new Date().toISOString().slice(0, 10))
   const meta = [owner ? `<b>${esc(owner)}</b>` : '', esc(made)].filter(Boolean).join('<br>')
@@ -153,13 +153,13 @@ export function printShell({ title, kicker = '', facts = [], owner = '', date, b
 ${css}</style></head>
 <body><div class="doc">
   <header class="mast keep">
-    <div class="mast-top"><div class="brand">${LOGO_SVG}<span>open<span class="g">Gym</span></span></div><div class="mast-meta">${meta}</div></div>
+    <div class="mast-top"><div class="brand">${personalBrand?'<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h14M6 8v16h13M6 16h10M20 17l6-6v13" fill="none" stroke="#426d10" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Evolu<span class="g">Gym</span></span>':LOGO_SVG+'<span>open<span class="g">Gym</span></span>'}</div><div class="mast-meta">${meta}</div></div>
     ${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ''}
     <h1>${esc(title)}</h1>
     ${factLine ? `<div class="facts">${factLine}</div>` : ''}
   </header>
   ${body}
-  <div class="end keep">${esc(t('Made with openGym'))} · opengym.ch${credit ? `<div class="credit" lang="en" dir="ltr">${esc(credit)}</div>` : ''}</div>
+  <div class="end keep">${personalBrand?'EvoluGym':esc(t('Made with openGym'))+' · opengym.ch'}${credit ? `<div class="credit" lang="en" dir="ltr">${esc(credit)}</div>` : ''}</div>
 </div></body></html>`
 }
 

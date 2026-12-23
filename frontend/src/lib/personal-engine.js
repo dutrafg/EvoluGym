@@ -8,9 +8,9 @@ import { applyBackoff, applyBackoffReps } from './backoff.js'
 import { buildCompletedWorkout, sessionPrs } from './finish-workout.ts'
 import { reportData } from './report.js'
 import { reportPrintHTML } from './report-print.js'
-import { printDocument, esc, LOGO_SVG } from './print-doc.js'
+import { printDocument, esc } from './print-doc.js'
 import { freshState } from '../store/useStore.js'
-import { planFields, endPersonalRest, validReportPeriod , canFinishWorkout } from './personal-session.js'
+import { planFields, endPersonalRest, validReportPeriod, canFinishWorkout, isWorkSet } from './personal-session.js'
 
 /** MVP de musculação bilateral por repetições; nunca trata cardio ou unilateral como série comum. */
 export function personalExerciseAllowed(id) {
@@ -21,21 +21,21 @@ export function personalExerciseAllowed(id) {
 /** Pesquisa somente os 500 itens escolhidos, sem mídias ou exercícios de outros perfis. */
 export function personalSearch(query) {
   if (!query.trim()) return []
-  return searchCatalogue(query).filter(e => personalExerciseAllowed(e.id)).slice(0, 30)
+  return searchCatalogue(query).filter(e => personalExerciseAllowed(e.id))
 }
 // ID antigo fora da seleção continua legível e válido para treino e backup.
 export const personalExerciseName = id => catalogueEntry(id)?.name || ptNames[id] || exerciseNameText(builtinById(id)) || id
 
 /** Converte a prescrição da tela em um slot original, sem duplicar algoritmos. */
-export function personalSlot(input) {
+export function personalSlot(input, options) {
   if (!personalExerciseAllowed(input.id)) throw new Error('Selecione um exercício compatível.')
-  const cfg = planFields(input)
+  const cfg = planFields(input, options)
   return { ...cfg, id: input.id, ...(isBodyweightEq(input.id) ? { bodyweight: true } : {}) }
 }
 
 /** Parte dos defaults vazios do motor e injeta exclusivamente o histórico do aluno. */
 function engineState(state) {
-  return { ...freshState(), unit: 'kg', routines: state.routines, workouts: state.workouts,
+  return { ...freshState(), unit: 'kg', routines: state.routines, workouts: state.workouts.filter(canFinishWorkout),
     active: state.active, bodyweight: [], customEx: [], exWeights: {}, volumeWarmups: false }
 }
 
@@ -59,17 +59,23 @@ export function startPersonalWorkout(state, routine, now = Date.now()) {
 /** Finaliza somente o treino do aluno, usando PRs e volume calculados pelo motor original. */
 export function finishPersonalWorkout(state, now = Date.now()) {
   if (!state.active) throw new Error('Nenhum treino em andamento.')
-  if (!canFinishWorkout(state.active)) throw new Error('Registre ao menos uma série antes de concluir.')
+  if (!canFinishWorkout(state.active)) throw new Error('Registre ao menos uma série de trabalho antes de concluir.')
   const active = endPersonalRest(state.active, now)
   const S = engineState(state)
   const { prs } = sessionPrs(S, active.entries)
   const workout = buildCompletedWorkout(active, { end: now, prs })
-  if (!workout.entries.length) throw new Error('Registre ao menos uma série antes de concluir.')
+  if (!canFinishWorkout(workout)) throw new Error('Registre ao menos uma série de trabalho antes de concluir.')
+  for (const entry of workout.entries) { const sets=entry.sets.filter(isWorkSet); entry.topW=sets.length?Math.max(...sets.map(s=>s.w)):null }
   workout.vol = sessionVolume(workout, S)
   return { ...state, workouts: [...state.workouts, workout], active: null }
 }
 
 /** Calcula os indicadores do período usando o mesmo relatório do modo individual. */
+export function recomputePersonalVolumes(state){
+  const S=engineState(state)
+  for(const workout of state.workouts)workout.vol=sessionVolume(workout,S)
+}
+
 export function personalReport(state, from, to) {
   validReportPeriod(from, to, todayISO())
   return reportData(engineState(state), { range: 'custom', from, to })
@@ -79,13 +85,13 @@ export function personalReport(state, from, to) {
 export function personalReportHTML(state, student, fields) {
   if (state.studentId !== student.id) throw new Error('Identidade do relatório divergente.')
   const { from, to } = validReportPeriod(fields.from, fields.to, todayISO())
-  const html = reportPrintHTML(engineState(state), { range: 'custom', from, to, owner: student.name })
+  const html = reportPrintHTML(engineState(state), { range: 'custom', from, to, owner: student.name, personalBrand:true })
   const details = '<section class="keep panel"><h3>Identificação profissional</h3><p>Personal: ' +
     esc(fields.trainer || '—') + ' · CREF: ' + esc(fields.cref || '—') + '</p><p>Estabelecimento: ' +
     esc(fields.place || '—') + '</p><h3>Parecer técnico</h3><p style="white-space:pre-wrap">' +
     esc(fields.note || '—') + '</p></section>'
-  const brand = '<svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h14M6 8v16h13M6 16h10M20 17l6-6v13" fill="none" stroke="#426d10" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-  return html.replace(LOGO_SVG, brand).replace('<span>open<span class="g">Gym</span></span>', '<span>Evolu<span class="g">Gym</span></span>').replace('</header>', '</header>' + details)
+  if(!html.includes('</header>'))throw new Error('Modelo de relatório incompatível.')
+  return html.replace('</header>', ()=>'</header>' + details)
 }
 
 /** Solicita a caixa de impressão; não confirma que o usuário salvou um PDF. */

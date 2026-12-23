@@ -14,3 +14,6 @@
 
 /* R20: comparação de cargas legível no celular e progresso do treino. */
 .eg-chart{display:grid;gap:.7rem}.eg-chart-row{display:grid;grid-template-columns:6.2rem minmax(2rem,1fr) 4.5rem;align-items:center;gap:.5rem}.eg-chart-row strong{text-align:right}.eg-bar{height:.65rem;background:rgba(120,120,120,.18);border-radius:.4rem;overflow:hidden}.eg-bar span{display:block;height:100%;background:#619c32;border-radius:.4rem}.eg-personal progress{width:100%;accent-color:#619c32}.eg-active{font-weight:600}
+
+/* Painéis invisíveis preservam rascunhos entre abas do mesmo aluno. */
+.eg-pane[hidden]{display:none!important}.eg-form textarea:focus{outline:2px solid #a3e635}.eg-chart-row{grid-template-columns:6.2rem minmax(2rem,1fr) minmax(4.5rem,auto)}

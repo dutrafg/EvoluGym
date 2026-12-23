@@ -485,7 +485,7 @@ function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
  * calendar, muscles, estimated 1RM of the top lifts, body weight), and the lists (new bests,
  * every workout with its sets).
  */
-export function reportPrintHTML(S, { range = '4w', from, to, owner = '', probe = false, today, nutrition = null } = {}) {
+export function reportPrintHTML(S, { range = '4w', from, to, owner = '', probe = false, today, nutrition = null, personalBrand=false } = {}) {
   const m = probeMarks(probe)
   const unit = S.unit || 'kg'
   const speedUnit = speedUnitOf(S)
@@ -527,7 +527,7 @@ export function reportPrintHTML(S, { range = '4w', from, to, owner = '', probe =
     R.workouts.forEach((w, i) => parts.push(workoutListItem(S, w, unit, speedUnit, m, 'wk' + i, i === 0 ? lead : '')))
   }
   const facts = [`${paperDate(r.from)} – ${paperDate(r.to)}`, tn('{0} workout', '{0} workouts', R.workouts.length)]
-  return printShell({ title: rangeTitle(r), kicker: t('Performance report'), facts, owner, date: today || todayISO(), body: parts.join(''), css: REPORT_CSS })
+  return printShell({ title: rangeTitle(r), kicker: t('Performance report'), facts, owner, date: today || todayISO(), body: parts.join(''), css: REPORT_CSS, personalBrand })
 }
 
 /** Print the report (see printDocument): the dialog on the web, the print sheet in the app. */

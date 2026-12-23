@@ -4,7 +4,8 @@ import PersonalLocal from './PersonalLocal.jsx'
 import Diagnostic from './Diagnostic.jsx'
 import { TrainingHub, EvolutionHub, StudentRoute, useOverview } from './PersonalHubs.jsx'
 import { CATALOGUE_GROUPS, searchCatalogue } from '../lib/evolugym-catalogue.js'
-import { checkPersonalUpdate } from '../lib/pwa-update.js'
+import PersonalPreferences from './PersonalPreferences.jsx'
+import { checkPersonalUpdate, activatePersonalUpdate } from '../lib/pwa-update.js'
 import { REVISION, logEvent } from '../lib/evolugym-log.js'
 
 // Protege a tela sem tocar no histórico individual nem oferecer descarte de treino alheio.
@@ -21,7 +22,7 @@ function Home() {
   const count=loading||error?null:rows.length
   return <main className="eg-personal">
     <div className="eg-title"><h1>Visão geral</h1><p>Seu espaço de atendimento.</p></div>
-    {error&&<p role="alert">Não foi possível consultar os alunos.</p>}
+    {error&&<p role="alert">Não foi possível consultar os alunos.</p>}{rows.some(r=>r.blocked)&&<p role="alert">Há históricos indisponíveis. Os demais alunos podem ser utilizados normalmente.</p>}
     <div className="eg-summary"><div><span>Alunos ativos</span><strong>{count??'—'}</strong></div><div><span>Treinos em andamento</span><strong>{loading||error?'—':rows.filter(r=>r.active).length}</strong></div></div>
     <section className="eg-panel eg-start"><h2>Atendimento</h2><p>Escolha um aluno, abra a ficha e registre o treino.</p><Link className="eg-primary" to="/personal-local">Meus alunos</Link></section>
     <section className="eg-panel"><h2>Biblioteca</h2><p>Exercícios por grupo muscular e equipamento.</p><Link className="eg-secondary" to="/biblioteca">Consultar exercícios</Link></section>
@@ -43,8 +44,9 @@ function Library() {
 /** Atualização explícita: nunca interrompe uma sessão por recarga automática. */
 function Settings(){
   const [busy,setBusy]=useState(false),[status,setStatus]=useState('')
-  async function update(){setBusy(true);setStatus('');try{const result=await checkPersonalUpdate();setStatus(({offline:'Sem internet. Tente novamente quando estiver conectado.',unsupported:'Atualização pelo navegador indisponível.',pending:'Nova versão em preparação. Aguarde antes de reabrir.',checked:'Verificação concluída. Reabra o aplicativo para carregar a versão disponível.'})[result])}catch{setStatus('Não foi possível verificar a atualização. Tente novamente.')}finally{setBusy(false)}}
-  return <main className="eg-personal"><h1>Ajustes</h1><section className="eg-panel"><h2>Central de diagnóstico</h2><p>Executar testes e exportar registros técnicos.</p><Link className="eg-primary" to="/diagnostic">Abrir diagnóstico</Link></section><section className="eg-panel"><h2>Armazenamento local</h2><p>Os dados ficam neste navegador. O backup individual está disponível na tela de cada aluno.</p><Link className="eg-secondary" to="/personal-local">Gerenciar alunos e backups</Link></section><section className="eg-panel"><h2>Sobre</h2><p>EvoluGym {REVISION}</p><div className="eg-actions"><button className="eg-secondary" disabled={busy} onClick={update}>{busy?'Verificando…':'Verificar atualização'}</button><button className="eg-secondary" disabled={busy} onClick={()=>location.reload()}>Reabrir aplicativo</button></div>{status&&<p role="status">{status}</p>}<p>Motor derivado de openGym (AGPL). <a href="https://github.com/dutrafg/EvoluGym" target="_blank" rel="noreferrer">Código-fonte e licença</a>.</p></section></main>}
+  async function update(){setBusy(true);setStatus('');try{const result=await checkPersonalUpdate();setStatus(({offline:'Sem internet. Tente novamente quando estiver conectado.',unsupported:'Atualização pelo navegador indisponível.',pending:'Nova versão em preparação. Aguarde antes de reabrir.',ready:'Nova versão pronta. Toque em Atualizar agora.',checked:'Verificação concluída. Nenhuma atualização em espera.'})[result])}catch{setStatus('Não foi possível verificar a atualização. Tente novamente.')}finally{setBusy(false)}}
+  async function apply(){setBusy(true);try{const result=await activatePersonalUpdate();if(result==='activated'||result==='checked')location.reload();else setStatus('A atualização ainda está em preparação. Tente novamente.')}catch{setStatus('Não foi possível ativar a atualização.')}finally{setBusy(false)}}
+  return <main className="eg-personal"><h1>Ajustes</h1><PersonalPreferences/><section className="eg-panel"><h2>Central de diagnóstico</h2><p>Executar testes e exportar registros técnicos.</p><Link className="eg-primary" to="/diagnostic">Abrir diagnóstico</Link></section><section className="eg-panel"><h2>Armazenamento local</h2><p>Os dados ficam neste navegador. O backup individual está disponível na tela de cada aluno.</p><Link className="eg-secondary" to="/personal-local">Gerenciar alunos e backups</Link></section><section className="eg-panel"><h2>Sobre</h2><p>EvoluGym {REVISION}</p><div className="eg-actions"><button className="eg-secondary" disabled={busy} onClick={update}>{busy?'Verificando…':'Verificar atualização'}</button><button className="eg-secondary" disabled={busy} onClick={apply}>Atualizar agora</button></div>{status&&<p role="status">{status}</p>}<p>Motor derivado de openGym, AGPL-3.0, sem garantia. <a href="https://github.com/dutrafg/EvoluGym" target="_blank" rel="noreferrer">Código-fonte e licença</a>.</p></section></main>}
 
 const tabs=[['/home','Início','home'],['/personal-local','Alunos','users'],['/treinos','Treinos','weight'],['/evolucao','Evolução','chart'],['/settings','Ajustes','gear']]
 function Glyph({name}) {
@@ -56,11 +58,11 @@ export default function PersonalShell(){
   const location=useLocation()
   const studentMode=location.pathname.startsWith('/aluno/')
   return <div className="eg-shell"><header className="eg-brand">{studentMode?<span>EvoluGym · Modo aluno</span>:<><Link to="/home" aria-label="EvoluGym início">Evolu<span>Gym</span></Link><Link className="eg-brand-settings" to="/settings" aria-label="Ajustes"><Glyph name="gear"/></Link></>}</header>
-    <PersonalBoundary key={location.pathname}><Routes>
+    <PersonalBoundary key={/^\/(alunos|treinos|evolucao|aluno)\/[^/]+$/.test(location.pathname)?'student:'+location.pathname.split('/').at(-1)+':'+studentMode:location.pathname}><Routes>
       <Route path="/home" element={<Home/>}/><Route path="/personal-local" element={<PersonalLocal standalone/>}/>
-      <Route path="/alunos/:id" element={<StudentRoute/>}/><Route path="/treinos" element={<TrainingHub/>}/><Route path="/treinos/:id" element={<StudentRoute view="train"/>}/>
-      <Route path="/evolucao" element={<EvolutionHub/>}/><Route path="/evolucao/:id" element={<StudentRoute view="evo"/>}/><Route path="/aluno/:id" element={<StudentRoute view="train" studentMode/>}/>
+      <Route path="/treinos" element={<TrainingHub/>}/>
+      <Route path="/evolucao" element={<EvolutionHub/>}/><Route path="/:area/:id" element={<StudentRoute/>}/>
       <Route path="/biblioteca" element={<Library/>}/><Route path="/settings" element={<Settings/>}/><Route path="/diagnostic" element={<Diagnostic/>}/><Route path="*" element={<Navigate to="/home" replace/>}/>
     </Routes></PersonalBoundary>
-    {!studentMode&&<nav className="eg-tabs" aria-label="Navegação principal">{tabs.map(([path,label,icon])=><NavLink key={path} to={path} className={({isActive})=>isActive||(path==='/personal-local'&&location.pathname.startsWith('/alunos/'))?'active':''}><Glyph name={icon}/><span>{label}</span></NavLink>)}</nav>}</div>
+    {!studentMode&&<nav className="eg-tabs" aria-label="Navegação principal">{tabs.map(([path,label,icon])=><NavLink key={path} to={path} className={({isActive})=>isActive||(path==='/personal-local'&&location.pathname.startsWith('/alunos/'))||(path==='/settings'&&location.pathname==='/diagnostic')?'active':''}><Glyph name={icon}/><span>{label}</span></NavLink>)}</nav>}</div>
 }

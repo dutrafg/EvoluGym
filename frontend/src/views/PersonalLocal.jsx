@@ -1,7 +1,8 @@
 import { logEvent } from '../lib/evolugym-log.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { archiveStudent, createStudent, editStudent, listStudents, restoreStudentCopy } from '../lib/personal-local.js'
+import { normalizeExercise } from '../lib/evolugym-catalogue.js'
 import PersonalStudent from './PersonalStudent.jsx'
 import { validatePersonalBackup } from '../lib/personal-backup.js'
 
@@ -11,6 +12,8 @@ export default function PersonalLocal({ individualActive=false, standalone=false
   const active = individualActive
   const [rows, setRows] = useState([])
   const [selected, setSelected] = useState(null)
+  const [query,setQuery]=useState(''),[success,setSuccess]=useState('')
+  const fileInput=useRef(null)
   const [backupFile, setBackupFile] = useState(null)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({ name: '', notes: '' })
@@ -67,9 +70,9 @@ export default function PersonalLocal({ individualActive=false, standalone=false
       if (backupFile.size > 20 * 1024 * 1024) throw new Error('Backup acima de 20 MB.')
       let parsed
       try { parsed=validatePersonalBackup(JSON.parse(await backupFile.text())) }
-      catch(e) { logEvent('backup-restore','ERROR'); throw e }
+      catch(e) { logEvent('backup-restore','ERROR',0,{type:e?.name}); throw e }
       await restoreStudentCopy(parsed.student, parsed.state)
-      setBackupFile(null); await refresh()
+      setBackupFile(null);if(fileInput.current)fileInput.current.value='';await refresh();setSuccess('Backup restaurado como novo aluno.')
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -95,14 +98,14 @@ export default function PersonalLocal({ individualActive=false, standalone=false
         <label>Observações<textarea maxLength={1000} rows={3} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} /></label>
         <div className="eg-actions"><button type="submit" className="eg-primary" disabled={busy || !!active}>Salvar</button><button type="button" className="eg-secondary" disabled={busy} onClick={() => setEditing(null)}>Cancelar</button></div>
       </form>}
-      {busy && <p role="status">Carregando…</p>}
+      <label className="eg-form">Buscar aluno<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome do aluno"/></label>{success&&<p role="status">{success}</p>}{busy && <p role="status">Carregando…</p>}
       {!busy && !rows.length && <p className="eg-muted">Nenhum aluno cadastrado.</p>}
-      <ul className="eg-roster">{rows.map(row => <li key={row.id}>
+      <ul className="eg-roster">{rows.filter(row=>normalizeExercise(row.name).includes(normalizeExercise(query))).map(row => <li key={row.id}>
         <div className="eg-avatar" aria-hidden="true">{row.name.slice(0, 1).toUpperCase()}</div>
         <div className="eg-name"><strong>{row.name}</strong><small>Aluno cadastrado</small></div>
-        <button type="button" className="eg-primary" disabled={busy || !!active} onClick={() => { setEditing(null); if(standalone) nav('/alunos/'+row.id); else setSelected(row) }}>Abrir</button>
-        <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => openForm(row)}>Editar</button>
-        <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => { setEditing(null); setConfirmArchive(row) }}>Arquivar</button>
+        <button type="button" className="eg-primary" disabled={busy || !!active} aria-label={'Abrir '+row.name} onClick={() => { setEditing(null); if(standalone) nav('/alunos/'+row.id); else setSelected(row) }}>Abrir</button>
+        <button type="button" className="eg-secondary" disabled={busy || !!active} aria-label={'Editar '+row.name} onClick={() => openForm(row)}>Editar</button>
+        <button type="button" className="eg-secondary" disabled={busy || !!active} aria-label={'Arquivar '+row.name} onClick={() => { setEditing(null); setConfirmArchive(row) }}>Arquivar</button>
       </li>)}</ul>
       {confirmArchive && <div className="eg-message">
         <p>Arquivar {confirmArchive.name}? Os dados serão preservados.</p>
@@ -110,7 +113,7 @@ export default function PersonalLocal({ individualActive=false, standalone=false
       </div>}
     </section>
     <details className="eg-panel"><summary>Restaurar backup de aluno</summary><p>Cria um novo cadastro a partir de um JSON do EvoluGym, sem substituir dados existentes.</p>
-      <input type="file" accept=".json,application/json" disabled={busy || !!active} onChange={e=>setBackupFile(e.target.files?.[0] || null)} />
+      <input ref={fileInput} type="file" accept=".json,application/json" disabled={busy || !!active} onChange={e=>setBackupFile(e.target.files?.[0] || null)} />
       <button type="button" className="eg-primary" disabled={busy || !!active || !backupFile} onClick={restoreBackup}>Restaurar como cópia</button>
     </details>
     {!standalone && <><button type="button" className="eg-secondary eg-back" onClick={() => nav('/diagnostic')}>Central de diagnóstico</button><button type="button" className="eg-secondary eg-back" onClick={() => nav('/home')}>Voltar ao modo individual</button></>}

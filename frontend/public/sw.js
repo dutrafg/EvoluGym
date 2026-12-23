@@ -42,6 +42,8 @@ const LAZY = '__LAZY__'
 const PERSONAL_BUILD = '__EVOLUGYM_LOCAL__' === '1'
 // Resposta HTML em uma URL JavaScript/CSS não é um arquivo de código válido.
 const validCode = (r,u) => r?.ok && !r.redirected && (/\.css(?:\?|$)/.test(u) ? /text\/css/i : /(?:javascript|ecmascript)/i).test(r.headers.get('content-type') || '')
+/** Confirma shell próprio, evitando portal cativo com status 200. */
+const validShell = (r,html) => r?.ok && !r.redirected && /text\/html/i.test(r.headers.get('content-type')||'') && html.includes('name="evolugym-shell"') && html.includes('id="root"')
 const lazyAssets = () => { try { const a = JSON.parse(LAZY); return Array.isArray(a) ? a : [] } catch { return [] } }
 
 // What the shell needs to boot without a network: index.html plus every script/style/icon it
@@ -57,6 +59,7 @@ async function precache() {
   // on this device, and its cache, in place; a returned-quietly install activates and sweeps.
   if (!res.ok || res.redirected) throw new Error('precache: index.html ' + res.status + (res.redirected ? ' redirected' : ''))
   const html = await res.text()
+  if(PERSONAL_BUILD&&!validShell(res,html))throw new Error('Shell inválido.')
   const refs = [...new Set([...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1])
     .filter(u => /\.(?:js|css|png|svg|webmanifest|json)(?:\?|$)/.test(u) && !/^(?:https?:)?\/\//.test(u)))]
   // The scripts and the stylesheets ARE the app. Every sub-resource used to be best-effort, so an
@@ -92,8 +95,10 @@ async function precache() {
 }
 
 self.addEventListener('install', e => {
-  e.waitUntil(precache().then(() => self.skipWaiting()))
+  e.waitUntil(precache().then(() => PERSONAL_BUILD?undefined:self.skipWaiting()))
 })
+// A versão local só recebe ordem de ativação de uma página do mesmo aplicativo.
+self.addEventListener('message',e=>{if(PERSONAL_BUILD&&e.data?.type==='EG_ACTIVATE'&&e.source?.url&&new URL(e.source.url).origin===location.origin)e.waitUntil(self.skipWaiting())})
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     // The previous build's files are what a reopen without a network comes back from, so they go
@@ -106,7 +111,7 @@ self.addEventListener('activate', e => {
       // build, so an update never sweeps it.
       // Mantém uma geração anterior para abas ainda abertas durante a atualização.
       const builds=(await caches.keys()).filter(k=>k!==CACHE&&k.startsWith('opengym-rt-'))
-      const old=PERSONAL_BUILD?builds.slice(0,-1):(await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
+      const old=PERSONAL_BUILD?builds.slice(0,Math.max(0,builds.length-1)):(await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
       // A build from before MEDIA existed kept its media in its own cache: move it across first,
       // so the first update to this worker does not cost what the device already had offline.
       await Promise.all(old.map(k => adoptMedia(k).catch(() => {})))
@@ -275,11 +280,13 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith(API)) return    // never cache auth/data
 
+  // O shell pré-carregado é imutável: uma versão em espera não mistura chunks de versões distintas.
+  if(PERSONAL_BUILD&&e.request.mode==='navigate'){e.respondWith(caches.open(CACHE).then(c=>c.match('index.html')).then(hit=>hit||Response.error()));return}
   if (isMediaPath(url.pathname)) {
     e.respondWith(media(e))
     return
   }
-  if (isHashedAsset(url.pathname)) {
+  if (isHashedAsset(url.pathname)||(PERSONAL_BUILD&&/\.(?:js|css)$/.test(url.pathname))) {
     e.respondWith(cacheFirst(e))
     return
   }
@@ -305,11 +312,12 @@ self.addEventListener('fetch', e => {
     const slow = setTimeout(() => fromCache().then(hit => { if (hit) resolve(hit) }, () => {}), NET_WAIT_MS)
     fetch(e.request).then(res => {
       clearTimeout(slow)
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
-      resolve(res)
+      if (res.ok && !res.redirected && !/text\/html/i.test(res.headers.get('content-type')||'')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
+      if(PERSONAL_BUILD&&(!res.ok||res.redirected||/text\/html/i.test(res.headers.get('content-type')||'')))resolve(fromCache().then(hit=>hit||Response.error(),()=>Response.error()))
+      else resolve(res)
     }, () => {
       clearTimeout(slow)
-      resolve(fromCache())
+      resolve(fromCache().then(hit=>hit||Response.error(),()=>Response.error()))
     })
   }))
 })

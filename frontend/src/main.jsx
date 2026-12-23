@@ -5,6 +5,6 @@ if (import.meta.env.VITE_EVOLUGYM_LOCAL === '1') {
   import('./lib/evolugym-log.js').then(({installDiagnosticLog,logEvent})=>{
     installDiagnosticLog(window)
     return import('./personal-main.jsx').catch(error=>{logEvent('promise-error','ERROR',0,{type:error?.name});const root=document.getElementById('root');if(root){root.textContent='Não foi possível carregar o EvoluGym. Reabra o aplicativo quando estiver conectado.'}document.getElementById('boot')?.remove()})
-  })
+  }).catch(()=>{const root=document.getElementById('root');if(root)root.textContent='Não foi possível iniciar. Reabra o aplicativo.';document.getElementById('boot')?.remove()})
 }
 else import('./legacy-main.jsx')

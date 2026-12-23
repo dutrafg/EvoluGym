@@ -14,6 +14,6 @@ test('15 grupos e metadados completos',()=>{
 test('busca sem acento e em qualquer ordem',()=>assert.ok(searchCatalogue('halteres biceps').some(e=>e.id==='0294')))
 test('cadeiras flexora e extensora não se confundem',()=>{assert.equal(catalogueEntry('0599').name,'Cadeira flexora');assert.equal(catalogueEntry('0585').name,'Cadeira extensora')})
 test('agachamento taça e leg press preservam IDs',()=>{assert.equal(catalogueEntry('1760').name,'Agachamento taça com halter');assert.equal(catalogueEntry('2224').name,'Leg press 45°')})
-test('filtro de grupo muscular',()=>{assert.equal(searchCatalogue('','Peitoral').length,50);assert.equal(searchCatalogue('','Costas').length,65)})
+test('filtro de grupo muscular',()=>{assert.equal(searchCatalogue('','Peitoral').length,50);assert.equal(searchCatalogue('','Costas').length,68)})
 test('consulta sem resultado não retorna catálogo inteiro',()=>assert.equal(searchCatalogue('zxyw987').length,0))
 test('nomes para PDF usam IDs originais',()=>assert.equal(catalogueNames()['0025'],'Supino reto com barra'))

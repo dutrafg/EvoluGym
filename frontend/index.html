@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR" dir="ltr">
 <head>
 <meta charset="UTF-8">
+<meta name="evolugym-shell" content="1">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
   // Set direction before first paint so an RTL profile never flashes as LTR.
   // The app re-applies this on every language change (lib/i18n.js setLang).
   // i18n-core RTL_LANGS is the runtime source of truth — keep this list in sync.
   try {
+    if ('%VITE_EVOLUGYM_LOCAL%' === '1') throw new Error('local');
     var s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}');
     var browserLang = (navigator.language || '').slice(0, 2).toLowerCase().replace('iw', 'he');
     var l = s.lang || (browserLang === 'ar' || browserLang === 'fa' || browserLang === 'he' ? browserLang : 'en');
@@ -38,7 +40,7 @@
       h.textContent = title;
       p.textContent = 'Tente recarregar. Se o problema persistir, envie esta informação:';
       var c = document.createElement('code');
-      c.textContent = (detail || 'No error, it just never finished loading.') + ' (' + navigator.userAgent + ')';
+      c.textContent = (detail || 'O carregamento não terminou.');
       var r = document.createElement('button');
       r.type = 'button';
       r.textContent = 'Recarregar';
@@ -48,7 +50,7 @@
     }
     window.addEventListener('error', function (e) {
       var t = e && e.target;
-      if (t && t.tagName === 'SCRIPT') return fail('EvoluGym não conseguiu iniciar neste navegador.', 'Could not load ' + (t.src || 'a script'));
+      if (t && t.tagName === 'SCRIPT') return fail('EvoluGym não conseguiu iniciar neste navegador.', 'Não foi possível carregar um script.');
       if (!e || !e.message) return;
       last = e.message + (e.filename ? ' at ' + e.filename.split('/').pop() + ':' + e.lineno : '');
       if (/SyntaxError|Unexpected|Invalid regular expression/i.test(e.message)) fail('EvoluGym não conseguiu iniciar neste navegador.', last);
@@ -73,7 +75,7 @@
      proxy (Authelia, Cloudflare Access, Teleport…) that fetch is a login redirect and the Home Screen
      icon comes out generic. iOS 26 reads the icon from the manifest, so this is where it shows. -->
 <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
-<link rel="apple-touch-icon" href="evolugym-icon.svg">
+<link rel="apple-touch-icon" href="evolugym-icon-192.png">
 <link rel="icon" type="image/svg+xml" href="evolugym-icon.svg">
 </head>
 <body>

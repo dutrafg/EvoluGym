@@ -1,5 +1,5 @@
 // Registro local e limitado. Nunca recebe nem persiste mensagens, valores, IDs ou arquivos do aluno.
-export const REVISION = '0.1-R25'
+export const REVISION = '0.1-R35'
 const KEY = 'evolugym-diagnostic-v1'
 const LIMIT = 250
 const EVENTS = new Set(['js-error','resource-error','promise-error','render-error','student-create','student-list','student-edit','student-archive','training-read','training-save','backup-restore','backup-export','pdf-request','routine-save','workout-start','set-record','rest-end','workout-finish','workout-discard','diagnostic-run','sw-register','sw-update'])
@@ -26,6 +26,7 @@ export function cleanEvent(value) {
   if (!EVENTS.has(value?.event) || !STATUSES.has(value?.status) || !Number.isFinite(value?.at) || !Number.isFinite(value?.ms)) return null
   const revision=typeof value.revision==='string'&&/^0\.1-R\d{1,3}$/.test(value.revision)?value.revision:'legacy'
   const entry={event:value.event,status:value.status,at:Math.max(0,Math.round(value.at)),ms:Math.max(0,Math.min(86400000,Math.round(value.ms))),revision}
+  if(typeof value.uid==='string'&&/^[0-9a-f-]{36}$/i.test(value.uid))entry.uid=value.uid
   if(ROUTES.has(value.route))entry.route=value.route
   if(ERROR_TYPES.has(value.type))entry.type=value.type
   for(const key of ['line','column'])if(Number.isInteger(value[key])&&value[key]>=0&&value[key]<=10000000)entry[key]=value[key]
@@ -40,10 +41,10 @@ function storageEvents() {
 /** Combina memória e armazenamento para não perder a sessão quando a quota bloqueia gravações. */
 export function readEvents() {
   const merged = [...storageEvents(), ...memory]
-  return [...new Map(merged.map(e=>[JSON.stringify(e),e])).values()].sort((a,b)=>a.at-b.at).slice(-LIMIT)
+  return [...new Map(merged.map(e=>[e.uid||JSON.stringify(e),e])).values()].sort((a,b)=>a.at-b.at).slice(-LIMIT)
 }
 export function logEvent(event,status='OK',ms=0,detail={}) {
-  const entry=cleanEvent({event,status,ms,at:Date.now(),revision:REVISION,route:diagnosticRoute(globalThis.location?.hash),type:detail.type,line:detail.line,column:detail.column})
+  const entry=cleanEvent({event,status,ms,at:Date.now(),uid:globalThis.crypto?.randomUUID?.(),revision:REVISION,route:diagnosticRoute(globalThis.location?.hash),type:detail.type,line:detail.line,column:detail.column})
   if (!entry) return
   memory=[...memory,entry].slice(-LIMIT)
   try { globalThis.localStorage.setItem(KEY, JSON.stringify(readEvents())); persistent=true } catch { persistent=false }

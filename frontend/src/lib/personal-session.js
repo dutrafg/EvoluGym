@@ -18,21 +18,23 @@ export function personalState(id, state) {
 
 /** Normaliza valores de formulário, sem aceitar NaN, negativos ou campos em branco. */
 export function numberField(value, min, max, integer = false) {
-  const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN
+  const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value.trim().replace(',', '.')) : NaN
   if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n)))
     throw new Error('Valor inválido. Verifique os campos numéricos.')
   return n
 }
 
 /** Valida uma prescrição de musculação, mantendo a representação de séries do openGym. */
-export function planFields(input) {
+export function planFields(input, {allowLegacyZeroDrop=false} = {}) {
   if (!['straight', 'drop', 'backoff'].includes(input.method)) throw new Error('Método inválido.')
+  if(input.method==='backoff' && Number(input.sets)<2) throw new Error('Back-off set exige pelo menos duas séries.')
   const sets = numberField(input.sets, input.method === 'backoff' ? 2 : 1, 20, true)
   const reps = numberField(input.reps, 1, 100, true)
   const weight = numberField(input.weight, 0, 2000)
   const rest = numberField(input.rest, 0, 900, true)
   const warmupSets = numberField(input.warmupSets, 0, 5, true)
   const cfg = { sets, reps, weight, restSec: rest, warmupSets, mode: 'reps', prog: 'off' }
+  if(input.method==='drop' && !allowLegacyZeroDrop && weight<=0) throw new Error('Drop-set exige carga inicial positiva.')
   if (input.method === 'drop') cfg.intensifier = { type: 'dropset', count: numberField(input.count, 1, 4, true), pct: numberField(input.pct, 5, 50), on: 'last' }
   if (input.method === 'backoff') {
     cfg.backoff = true
@@ -93,4 +95,6 @@ export function validReportPeriod(from, to, today) {
 }
 
 /** Concluir somente quando há ao menos uma série confirmada nestes dados. */
-export function canFinishWorkout(active){return !!active?.entries?.some(e=>e.sets?.some(row=>row.done===true))}
+export const isWorkRow = row=>!!row && row.phase!=='warmup' && !row.warmup
+export const isWorkSet = row=>isWorkRow(row) && row.done===true
+export function canFinishWorkout(active){return !!active?.entries?.some(e=>e.sets?.some(isWorkSet))}

@@ -66,3 +66,10 @@ Preservar LICENSE, NOTICE e créditos AGPL. As mídias GymVisual têm licença s
 - Bloqueio de conclusão sem séries; verificação no formulário e no motor.
 - Atualização manual sem recarga automática; SW local exige código válido ao pré-cachear, conserva cache anterior e prefere cache atual na navegação offline.
 - Homologação real de instalação, reabertura offline, PDF salvo e atualização no Android ainda depende do aparelho.
+
+## R26–R35 — congelamento de escopo
+- Corrigir conclusão de sessões, validações de métodos, cronômetro, volume e dados importados, PDF, isolamento de dados corrompidos, navegação, busca, catálogo e logs.
+- Única ampliação autorizada: Ajustes (dados profissionais para PDF e padrões para novas fichas). Não alterar fichas antigas.
+- Atualização PWA sob confirmação; shell/bundle inválido impede instalação. Ícones próprios de instalação.
+- Validação automática local: node --test frontend/src/lib/*.node-test.js (65/65); git diff --check. Build e diagnóstico no navegador são verificações separadas.
+- Pendências manuais: instalação/atualização e uso offline real em Android, salvar PDF, revisão biomecânica completa dos 500 exercícios. Não usar dados reais antes da homologação, pois o modo local não possui autenticação nem backup criptografado. Não integrar na main.

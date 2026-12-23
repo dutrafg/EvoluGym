@@ -1,4 +1,5 @@
 import { studentOverview, copyRoutine } from './personal-overview.js'
+import { personalState } from './personal-session.js'
 import { observe } from './evolugym-log.js'
 // Banco local do modo Personal. Nunca lê nem escreve o perfil individual do openGym.
 const DB_NAME = 'evolugym-personal-v1'
@@ -81,29 +82,34 @@ function repository(name) {
   }
 
   /** Lê cadastros e snapshots na mesma transação; as telas recebem somente projeções. */
-  function readActivePairs(project) {
+  function readActivePairs(project, unavailable) {
     return transaction(['students','training'],'readonly',(tx,done,fail)=>{
-      const students=tx.objectStore('students').getAll(), training=tx.objectStore('training').getAll()
-      let rows,records
-      const finish=()=>{
-        if(!rows||!records)return
-        try{
-          const byId=new Map(records.map(r=>[r.id,r]))
-          const pairs=rows.filter(r=>!r.archivedAt).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(s=>{
-            const snapshot=byId.get(s.id)
-            if(!snapshot||(snapshot.state&&snapshot.state.studentId!==s.id))throw new Error('Histórico divergente.')
-            return [s,snapshot]
-          })
-          done(project(pairs))
-        }catch(e){fail(e)}
+      const students=tx.objectStore('students').getAll(), training=tx.objectStore('training')
+      students.onsuccess=()=>{
+        const rows=students.result.filter(r=>!r.archivedAt).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.id.localeCompare(b.id))
+        const items=[];let blocked=0,index=0
+        // Cada snapshot é projetado e descartado antes de ler o próximo.
+        function next(){
+          if(index===rows.length){items.blockedCount=blocked;done(items);return}
+          const student=rows[index++], req=training.get(student.id)
+          req.onsuccess=()=>{
+            try {
+              const snapshot=req.result
+              if(!snapshot||snapshot.id!==student.id||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0)throw new Error('Histórico divergente.')
+              personalState(student.id,snapshot.state)
+              items.push(...project(student,snapshot))
+            }catch{blocked++;if(unavailable)items.push(unavailable(student))}
+            next()
+          }
+          req.onerror=()=>fail(req.error)
+        }
+        next()
       }
-      students.onsuccess=()=>{rows=students.result;finish()}
-      training.onsuccess=()=>{records=training.result;finish()}
     })
   }
-  function listOverview(today){return readActivePairs(pairs=>pairs.map(([s,t])=>studentOverview(s,t,today)))}
-  /** Fichas existentes são modelos reutilizáveis; leitura não copia séries executadas. */
-  function listRoutineModels(){return readActivePairs(pairs=>pairs.flatMap(([s,t])=>(t.state?.routines||[]).map(r=>({owner:s.name,key:s.id+':'+r.id,routine:copyRoutine(r,r.id)}))))}
+  function listOverview(today){return readActivePairs((s,t)=>[studentOverview(s,t,today)],s=>({id:s.id,name:s.name,blocked:true,routines:[],active:false,sessions:0,days:0,volume:0,last:''}))}
+  /** Retorna apenas modelos de históricos saudáveis, com aviso de registros indisponíveis. */
+  function listRoutineModels(){return readActivePairs((s,t)=>(t.state?.routines||[]).map(r=>({owner:s.name,ownerId:s.id,key:s.id+':'+r.id,routine:copyRoutine(r,r.id)})))}
 
   /** Edita somente o cadastro, preservando identidade e histórico. */
   function editStudent(id, input) {
@@ -134,7 +140,7 @@ function repository(name) {
     return transaction(['students', 'training'], 'readonly', (tx, done, fail) =>
       withActive(tx, id, fail, () => {
         const req = tx.objectStore('training').get(id)
-        req.onsuccess = () => req.result ? done(req.result) : fail(new Error('Histórico ausente.'))
+        req.onsuccess = () => {try{if(!req.result||req.result.id!==id)throw new Error('Histórico ausente ou divergente.');personalState(id,req.result.state);done(req.result)}catch(error){fail(error)}}
       }))
   }
 
@@ -143,6 +149,7 @@ function repository(name) {
     if (!Number.isSafeInteger(revision) || revision < 0 || !state || typeof state !== 'object' || Array.isArray(state))
       throw new Error('Snapshot inválido.')
     if (state.studentId !== id) throw new Error('Snapshot de outro aluno.')
+    personalState(id,state)
     return transaction(['students', 'training'], 'readwrite', (tx, done, fail) =>
       withActive(tx, id, fail, () => {
         const store = tx.objectStore('training')
@@ -150,6 +157,7 @@ function repository(name) {
         req.onsuccess = () => {
           if (!req.result || req.result.revision !== revision) return fail(new Error('Histórico alterado em outra aba. Reabra o aluno.'))
           try {
+            personalState(id,req.result.state)
             const next = { id, revision: revision + 1, state: structuredClone(state) }
             store.put(next)
             done(next.revision)
@@ -170,7 +178,10 @@ function repository(name) {
       done(student)
     })
   }
-  return { createStudent, listStudents, editStudent, archiveStudent, readStudentTraining, saveStudentTraining, restoreStudentCopy, listOverview, listRoutineModels }
+  const api={createStudent, listStudents, editStudent, archiveStudent, readStudentTraining, saveStudentTraining, restoreStudentCopy, listOverview, listRoutineModels}
+  // Só existe nos bancos descartáveis de diagnóstico; impossível acessar pelo banco real.
+  if(name.startsWith(DB_NAME+'-probe-'))api.corruptForProbe=(id,state)=>transaction(['training'],'readwrite',(tx,done)=>{tx.objectStore('training').put({id,revision:0,state});done(true)})
+  return api
 }
 
 const live = repository(DB_NAME)

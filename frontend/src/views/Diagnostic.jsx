@@ -40,7 +40,7 @@ export default function Diagnostic() {
       <p className="eg-muted">Service Worker ativo não prova reabertura offline. Instalação e impressão precisam de teste manual.</p>
     </section>
     <section className="eg-panel">
-      <h2>Registros técnicos</h2><p>R25: {stats.current} eventos · {stats.currentErrors} falhas</p><p className="eg-muted">Outras revisões: {stats.older} eventos · {stats.olderErrors} falhas. Sem versão: {stats.legacy} eventos · {stats.legacyErrors} falhas.</p>
+      <h2>Registros técnicos</h2><p>{REVISION}: {stats.current} eventos · {stats.currentErrors} falhas</p><p className="eg-muted">Outras revisões: {stats.older} eventos · {stats.olderErrors} falhas. Sem versão: {stats.legacy} eventos · {stats.legacyErrors} falhas.</p>
       <div className="eg-actions"><button className="eg-primary" type="button" disabled={busy} onClick={download}>Exportar JSON</button>
       <button className="eg-secondary" type="button" disabled={busy} onClick={()=>setEvents(readEvents())}>Atualizar</button>
       <button className="eg-secondary" type="button" disabled={busy} onClick={()=>{if(confirm('Limpar apenas os registros técnicos?')){clearEvents();setEvents(readEvents())}}}>Limpar registros</button></div>

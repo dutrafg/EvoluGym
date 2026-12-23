@@ -1,6 +1,6 @@
 // Projeções leves do histórico: nunca alteram o snapshot nem misturam alunos.
 const dateKey = v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)
-const workRow = r=>r?.done===true && r.phase!=='warmup' && !r.warmup
+import { isWorkSet as workRow, canFinishWorkout } from './personal-session.js'
 
 /** 30 dias incluindo hoje, em dias de calendário, não uma janela de horas. */
 export function periodStart(today,days=30){
@@ -10,7 +10,7 @@ export function periodStart(today,days=30){
 export function studentOverview(student,snapshot,today){
   if(!snapshot||snapshot.id!==student.id||(snapshot.state&&snapshot.state.studentId!==student.id)) throw new Error('Histórico divergente.')
   const s=snapshot.state, from=periodStart(today)
-  const workouts=(s?.workouts||[]).filter(w=>dateKey(w.d)&&w.d<=today)
+  const workouts=(s?.workouts||[]).filter(w=>dateKey(w.d)&&w.d<=today&&canFinishWorkout(w))
   const recent=workouts.filter(w=>w.d>=from)
   return {id:student.id,name:student.name,routines:(s?.routines||[]).map(r=>({id:r.id,name:r.name,exercises:r.ex.length})),active:!!s?.active,
     activeName:s?.active?.name||'',last:workouts.reduce((last,w)=>w.d>last?w.d:last,''),sessions:recent.length,days:new Set(recent.map(w=>w.d)).size,

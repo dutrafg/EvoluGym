@@ -1,3 +1,4 @@
+import { studentOverview, copyRoutine } from './personal-overview.js'
 import { observe } from './evolugym-log.js'
 // Banco local do modo Personal. Nunca lê nem escreve o perfil individual do openGym.
 const DB_NAME = 'evolugym-personal-v1'
@@ -79,6 +80,31 @@ function repository(name) {
     })
   }
 
+  /** Lê cadastros e snapshots na mesma transação; as telas recebem somente projeções. */
+  function readActivePairs(project) {
+    return transaction(['students','training'],'readonly',(tx,done,fail)=>{
+      const students=tx.objectStore('students').getAll(), training=tx.objectStore('training').getAll()
+      let rows,records
+      const finish=()=>{
+        if(!rows||!records)return
+        try{
+          const byId=new Map(records.map(r=>[r.id,r]))
+          const pairs=rows.filter(r=>!r.archivedAt).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(s=>{
+            const snapshot=byId.get(s.id)
+            if(!snapshot||(snapshot.state&&snapshot.state.studentId!==s.id))throw new Error('Histórico divergente.')
+            return [s,snapshot]
+          })
+          done(project(pairs))
+        }catch(e){fail(e)}
+      }
+      students.onsuccess=()=>{rows=students.result;finish()}
+      training.onsuccess=()=>{records=training.result;finish()}
+    })
+  }
+  function listOverview(today){return readActivePairs(pairs=>pairs.map(([s,t])=>studentOverview(s,t,today)))}
+  /** Fichas existentes são modelos reutilizáveis; leitura não copia séries executadas. */
+  function listRoutineModels(){return readActivePairs(pairs=>pairs.flatMap(([s,t])=>(t.state?.routines||[]).map(r=>({owner:s.name,key:s.id+':'+r.id,routine:copyRoutine(r,r.id)}))))}
+
   /** Edita somente o cadastro, preservando identidade e histórico. */
   function editStudent(id, input) {
     const fields = studentFields(input)
@@ -144,10 +170,12 @@ function repository(name) {
       done(student)
     })
   }
-  return { createStudent, listStudents, editStudent, archiveStudent, readStudentTraining, saveStudentTraining, restoreStudentCopy }
+  return { createStudent, listStudents, editStudent, archiveStudent, readStudentTraining, saveStudentTraining, restoreStudentCopy, listOverview, listRoutineModels }
 }
 
 const live = repository(DB_NAME)
+export const listOverview = today=>observe('training-read',()=>live.listOverview(today))
+export const listRoutineModels = ()=>observe('training-read',()=>live.listRoutineModels())
 export const createStudent = (...args) => observe('student-create', () => live.createStudent(...args))
 export const listStudents = (...args) => observe('student-list', () => live.listStudents(...args))
 export const editStudent = (...args) => observe('student-edit', () => live.editStudent(...args))

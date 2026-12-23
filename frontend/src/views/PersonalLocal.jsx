@@ -100,7 +100,7 @@ export default function PersonalLocal({ individualActive=false, standalone=false
       <ul className="eg-roster">{rows.map(row => <li key={row.id}>
         <div className="eg-avatar" aria-hidden="true">{row.name.slice(0, 1).toUpperCase()}</div>
         <div className="eg-name"><strong>{row.name}</strong><small>Aluno cadastrado</small></div>
-        <button type="button" className="eg-primary" disabled={busy || !!active} onClick={() => { setEditing(null); setSelected(row) }}>Abrir</button>
+        <button type="button" className="eg-primary" disabled={busy || !!active} onClick={() => { setEditing(null); if(standalone) nav('/alunos/'+row.id); else setSelected(row) }}>Abrir</button>
         <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => openForm(row)}>Editar</button>
         <button type="button" className="eg-secondary" disabled={busy || !!active} onClick={() => { setEditing(null); setConfirmArchive(row) }}>Arquivar</button>
       </li>)}</ul>

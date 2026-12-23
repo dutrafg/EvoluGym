@@ -1,6 +1,8 @@
 import { observe, logEvent } from '../lib/evolugym-log.js'
 import { useEffect, useRef, useState } from 'react'
-import { readStudentTraining, saveStudentTraining } from '../lib/personal-local.js'
+import { Link } from 'react-router-dom'
+import { copyRoutine, exerciseLoads, workoutSummary, periodStart } from '../lib/personal-overview.js'
+import { readStudentTraining, saveStudentTraining, listRoutineModels } from '../lib/personal-local.js'
 import { personalState, recordPersonalSet, endPersonalRest, restRemaining } from '../lib/personal-session.js'
 import { personalSearch, personalExerciseName, personalSlot, startPersonalWorkout, finishPersonalWorkout, personalReport, printPersonalReport } from '../lib/personal-engine.js'
 import { todayISO } from '../lib/format.ts'
@@ -85,21 +87,27 @@ function PersonalRest({ active, busy, onEnd }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [])
   const seconds = restRemaining(active, now)
+  // Libera a próxima série ao terminar; não repete a gravação em caso de erro.
+  const ended=useRef(null)
+  useEffect(()=>{if(seconds===0&&!busy&&ended.current!==active.personalRest.until){ended.current=active.personalRest.until;onEnd()}},[seconds,busy,active.personalRest.until,onEnd])
   return <div className="eg-timer" role="status"><span>{seconds ? 'Descanso' : 'Descanso concluído'}</span>
     <strong>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2,'0')}</strong>
     <button type="button" className="eg-primary" disabled={busy} onClick={onEnd}>Encerrar descanso</button></div>
 }
 
 /** Evolução e PDF sempre leem o snapshot confirmado do aluno aberto. */
-function Evolution({ state, student }) {
+function Evolution({ state, student, studentMode }) {
   const today = todayISO()
   const start = new Date(); start.setDate(start.getDate()-29)
   const fromDefault = [start.getFullYear(), String(start.getMonth()+1).padStart(2,'0'), String(start.getDate()).padStart(2,'0')].join('-')
   const [fields, setFields] = useState({ from: fromDefault, to: today, trainer: '', cref: '', place: '', note: '' })
   const [error, setError] = useState('')
   const change = (k,v) => { setFields(f => ({ ...f,[k]:v })); setError('') }
+  const [exercise,setExercise]=useState('')
   let summary
   try { summary = personalReport(state, fields.from, fields.to) } catch (_) { summary = null }
+  const series=exerciseLoads(summary?state.workouts.filter(w=>w.d>=fields.from&&w.d<=fields.to):[]), selected=series.find(x=>x.id===exercise)||series[0]
+  const points=selected?.points.slice(-12)||[], max=Math.max(1,...points.map(p=>p.kg))
   async function pdf() {
     setError('')
     try { await observe('pdf-request', ()=>printPersonalReport(state, student, fields), 'REQUESTED') }
@@ -111,12 +119,14 @@ function Evolution({ state, student }) {
       <div className="eg-fields"><label>Início<input type="date" value={fields.from} max={today} onChange={e=>change('from',e.target.value)} /></label>
       <label>Fim<input type="date" value={fields.to} max={today} onChange={e=>change('to',e.target.value)} /></label></div>
       {summary ? <div className="eg-summary"><div><span>Treinos</span><strong>{summary.totals.workouts}</strong></div><div><span>Volume (kg)</span><strong>{summary.totals.volume.toLocaleString('pt-BR')}</strong></div><div><span>Séries efetivas</span><strong>{summary.totals.sets}</strong></div><div><span>Recordes</span><strong>{summary.totals.prs}</strong></div></div> : <p>Selecione um período válido.</p>}
-      <label>Personal<input maxLength={100} value={fields.trainer} onChange={e=>change('trainer',e.target.value)} /></label>
+      {summary&&<p>Dias ativos: {new Set(state.workouts.filter(w=>w.d>=fields.from&&w.d<=fields.to).map(w=>w.d)).size}</p>}
+      {selected&&<section className="eg-chart"><h3>Evolução de cargas</h3><label>Exercício<select value={selected.id} onChange={e=>setExercise(e.target.value)}>{series.map(x=><option key={x.id} value={x.id}>{personalExerciseName(x.id)}</option>)}</select></label><p>Maior carga principal por sessão (últimas 12)</p>{points.map((p,i)=><div className="eg-chart-row" key={i}><small>{p.d.split('-').reverse().join('/')}</small><div className="eg-bar"><span style={{width:(100*p.kg/max)+'%'}}/></div><strong>{p.kg} kg</strong></div>)}</section>}
+      {!studentMode&&<><label>Personal<input maxLength={100} value={fields.trainer} onChange={e=>change('trainer',e.target.value)} /></label>
       <label>CREF<input maxLength={50} value={fields.cref} onChange={e=>change('cref',e.target.value)} /></label>
       <label>Estabelecimento<input maxLength={100} value={fields.place} onChange={e=>change('place',e.target.value)} /></label>
       <label>Parecer técnico<textarea maxLength={3000} rows={3} value={fields.note} onChange={e=>change('note',e.target.value)} /></label>
       {error && <p role="alert">{error}</p>}
-      <button type="button" className="eg-primary" disabled={!summary || !summary.totals.workouts} onClick={pdf}>Gerar PDF de evolução</button>
+      <button type="button" className="eg-primary" disabled={!summary || !summary.totals.workouts} onClick={pdf}>Gerar PDF de evolução</button></>
     </div>
     <h3>Histórico</h3>
     <ul className="eg-roster">{[...(summary?.workouts || [])].reverse().map(w => <li key={w.id}><div className="eg-name"><strong>{w.name}</strong><small>{w.d} · {w.vol ?? 0} kg</small></div></li>)}</ul>
@@ -124,12 +134,15 @@ function Evolution({ state, student }) {
 }
 
 /** Perfil individualizado com gravação por revisão. Nunca usa update() do store individual. */
-export default function PersonalStudent({ student, onBack, initialView='train' }) {
+export default function PersonalStudent({ student, onBack, initialView='train', routeView=false, studentMode=false }) {
   const [view, setView] = useState(initialView)
   const [snapshot, setSnapshot] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(null)
+  const [models,setModels]=useState(null)
+  const [modelDraft,setModelDraft]=useState(null)
+  const [finished,setFinished]=useState(null)
   const [discard, setDiscard] = useState(false)
   const locked = useRef(false)
   const current = useRef(null)
@@ -172,31 +185,43 @@ export default function PersonalStudent({ student, onBack, initialView='train' }
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); logEvent('backup-export','REQUESTED')
   }
 
+  /** O modelo é somente uma cópia editável da prescrição, sem transferir dados de treino. */
+  async function openModels(){
+    try {setModels(await listRoutineModels());setError('')} catch(e){setError(e.message)}
+  }
+  function chooseModel(routine){setModelDraft(copyRoutine(routine));setEditing('new');setModels(null)}
+  async function finish(){if(await commit(finishPersonalWorkout,'workout-finish'))setFinished(workoutSummary(current.current.state.workouts.at(-1)))}
   const state = snapshot?.state
   const active = state?.active
+  const recent=state?.workouts.filter(w=>w.d>=periodStart(todayISO())&&w.d<=todayISO())||[]
+  const setCount=active?.entries.flatMap(e=>e.sets)||[]
   return <section className="eg-personal">
-    <div className="eg-section-head"><div><h1>{student.name}</h1><small>Acompanhamento individual</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={onBack}>Alunos</button></div>
+    <div className="eg-section-head"><div><h1>{student.name}</h1><small>{studentMode?'Modo aluno neste aparelho':'Acompanhamento individual'}</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={onBack}>{studentMode?'Sair do modo aluno':'Voltar'}</button></div>
     {error && <div role="alert" className="eg-message eg-error">{error} <button type="button" className="eg-secondary" disabled={busy} onClick={reload}>Recarregar</button></div>}
     {!state ? <p role="status">{busy ? 'Carregando…' : 'Não foi possível abrir o aluno.'}</p> : <>
-      <div className="eg-actions"><button type="button" className={view==='train'?'eg-primary':'eg-secondary'} onClick={()=>setView('train')}>Treinos</button><button type="button" className={view==='evo'?'eg-primary':'eg-secondary'} onClick={()=>setView('evo')}>Evolução</button></div>
-      {view==='evo' ? <Evolution student={student} state={state} /> : active ? <section className="eg-panel">
-        <h2>{active.name}</h2>
+      {studentMode&&<p className="eg-muted">Para uso neste aparelho. Não é acesso remoto nem controle de segurança.</p>}
+      <div className="eg-actions">{routeView&&!studentMode?[['profile','Perfil','/alunos/'],['train','Treinos','/treinos/'],['evo','Evolução','/evolucao/']].map(([v,label,path])=><Link key={v} className={view===v?'eg-primary':'eg-secondary'} to={path+student.id}>{label}</Link>):[['train','Treinos'],['evo','Evolução']].map(([v,label])=><button key={v} type="button" className={view===v?'eg-primary':'eg-secondary'} onClick={()=>setView(v)}>{label}</button>)}</div>
+      {view==='profile'?<section className="eg-panel"><h2>Perfil do aluno</h2>{student.notes&&<p>{student.notes}</p>}<div className="eg-summary"><div><span>Fichas</span><strong>{state.routines.length}</strong></div><div><span>Treinos em 30 dias</span><strong>{recent.length}</strong></div></div><div className="eg-actions"><Link className="eg-primary" to={'/treinos/'+student.id}>{active?'Retomar treino':'Abrir fichas'}</Link><Link className="eg-secondary" to={'/evolucao/'+student.id}>Histórico e evolução</Link><Link className="eg-secondary" to={'/aluno/'+student.id}>Modo aluno</Link></div></section>:view==='evo' ? <Evolution student={student} state={state} studentMode={studentMode}/> : active ? <section className="eg-panel">
+        <h2>{active.name}</h2><p>{setCount.filter(r=>r.done).length} de {setCount.length} séries registradas</p><progress value={setCount.filter(r=>r.done).length} max={setCount.length||1}/>
         {active.personalRest && <PersonalRest active={active} busy={busy} onEnd={()=>commit(s=>({...s,active:endPersonalRest(s.active)}),'rest-end')} />}
         {active.entries.map((entry,ei)=><div className="eg-panel eg-exercise" key={ei}><h3>{personalExerciseName(entry.id)}</h3>
           {entry.sets.map((row,si)=><SetEditor key={active.id+'-'+ei+'-'+si} row={row} title={row.phase==='warmup'||row.warmup?'Aquecimento':'Série '+(entry.sets.slice(0,si+1).filter(r=>r.phase!=='warmup'&&!r.warmup).length)}
             busy={busy||(!row.done&&!!active.personalRest)} onSave={draft=>commit(s=>({...s,active:recordPersonalSet(s.active,ei,si,draft)}),'set-record')} />)}
         </div>)}
-        <div className="eg-actions"><button type="button" className="eg-primary" disabled={busy} onClick={()=>commit(finishPersonalWorkout,'workout-finish')}>Concluir treino</button><button type="button" className="eg-secondary" disabled={busy} onClick={()=>setDiscard(true)}>Descartar</button></div>
+        <div className="eg-actions"><button type="button" className="eg-primary" disabled={busy} onClick={finish}>Concluir treino</button>{!studentMode&&<button type="button" className="eg-secondary" disabled={busy} onClick={()=>setDiscard(true)}>Descartar</button>}</div>
         {discard && <div className="eg-message"><p>Descartar apenas este treino em andamento?</p><button type="button" className="eg-primary" disabled={busy} onClick={async()=>{if(await commit(s=>({...s,active:null}),'workout-discard'))setDiscard(false)}}>Confirmar descarte</button> <button type="button" className="eg-secondary" onClick={()=>setDiscard(false)}>Cancelar</button></div>}
       </section> : <section className="eg-panel">
-        <div className="eg-section-head"><h2>Fichas de treino</h2><button type="button" className="eg-primary" disabled={busy} onClick={()=>setEditing('new')}>Nova ficha</button></div>
-        {editing && <RoutineForm key={editing} routine={state.routines.find(r=>r.id===editing)} busy={busy} onCancel={()=>setEditing(null)} onSave={async routine=>{
+        {finished&&<section className="eg-message"><h2>Treino concluído</h2><p>{finished.name} · {finished.sets} séries efetivas · {finished.volume.toLocaleString('pt-BR')} kg · {finished.minutes} min · {finished.prs.length} recordes</p><button className="eg-secondary" onClick={()=>setFinished(null)}>Fechar resumo</button></section>}
+        <div className="eg-section-head"><h2>Fichas de treino</h2>{!studentMode&&<button type="button" className="eg-primary" disabled={busy} onClick={()=>{setModelDraft(null);setEditing('new');setModels(null)}}>Nova ficha</button>}</div>
+        {!studentMode&&!editing&&<button className="eg-secondary" disabled={busy} onClick={openModels}>Reutilizar ficha como modelo</button>}
+        {!studentMode&&models&&<div className="eg-panel"><h3>Modelos disponíveis</h3>{models.length?models.map(m=><div className="eg-section-head" key={m.key}><span>{m.routine.name} · {m.owner}</span><button className="eg-secondary" onClick={()=>chooseModel(m.routine)}>Usar</button></div>):<p>Nenhuma ficha disponível.</p>}<button className="eg-secondary" onClick={()=>setModels(null)}>Cancelar</button></div>}
+        {editing && <RoutineForm key={editing} routine={editing==='new'?modelDraft:state.routines.find(r=>r.id===editing)} busy={busy} onCancel={()=>{setEditing(null);setModelDraft(null)}} onSave={async routine=>{
           if(await commit(s=>({...s,routines:s.routines.some(r=>r.id===routine.id)?s.routines.map(r=>r.id===routine.id?routine:r):[...s.routines,routine]}),'routine-save'))setEditing(null)
         }}/>}
-        {!state.routines.length && !editing && <p className="eg-muted">Crie a primeira ficha.</p>}
-        <ul className="eg-roster">{state.routines.map(r=><li key={r.id}><div className="eg-name"><strong>{r.name}</strong><small>{r.ex.length} exercícios</small></div><button type="button" className="eg-secondary" disabled={busy} onClick={()=>setEditing(r.id)}>Editar</button><button type="button" className="eg-primary" disabled={busy||!!editing} onClick={()=>commit(s=>startPersonalWorkout(s,r),'workout-start')}>Iniciar</button></li>)}</ul>
+        {!state.routines.length && !editing && <p className="eg-muted">{studentMode?'Aguarde a ficha do personal.':'Crie a primeira ficha.'}</p>}
+        <ul className="eg-roster">{state.routines.map(r=><li key={r.id}><div className="eg-name"><strong>{r.name}</strong><small>{r.ex.length} exercícios</small></div>{!studentMode&&<button type="button" className="eg-secondary" disabled={busy} onClick={()=>{setEditing(r.id);setModels(null)}}>Editar</button>}<button type="button" className="eg-primary" disabled={busy||!!editing} onClick={()=>{setFinished(null);commit(s=>startPersonalWorkout(s,r),'workout-start')}}>Iniciar</button></li>)}</ul>
       </section>}
-      <details className="eg-panel"><summary>Backup individual</summary><p>Arquivo JSON sem criptografia. Guarde-o em local seguro; contém dados do aluno. A restauração cria uma cópia independente.</p><button type="button" className="eg-secondary" disabled={busy || !!active} onClick={backup}>Exportar backup</button></details>
+      {!studentMode&&(view==='profile'||!routeView)&&<details className="eg-panel"><summary>Backup individual</summary><p>Arquivo JSON sem criptografia. Guarde-o em local seguro; contém dados do aluno. A restauração cria uma cópia independente.</p><button type="button" className="eg-secondary" disabled={busy || !!active} onClick={backup}>Exportar backup</button></details>}
     </>}
   </section>
 }

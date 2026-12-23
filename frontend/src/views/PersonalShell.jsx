@@ -1,9 +1,9 @@
-import { useEffect, useState, Component } from 'react'
-import { Routes, Route, Navigate, NavLink, Link } from 'react-router-dom'
+import { useState, Component } from 'react'
+import { Routes, Route, Navigate, NavLink, Link, useLocation } from 'react-router-dom'
 import PersonalLocal from './PersonalLocal.jsx'
 import Diagnostic from './Diagnostic.jsx'
-import { listStudents } from '../lib/personal-local.js'
-import { PERSONAL_CATALOGUE, CATALOGUE_GROUPS, searchCatalogue } from '../lib/evolugym-catalogue.js'
+import { TrainingHub, EvolutionHub, StudentRoute, useOverview } from './PersonalHubs.jsx'
+import { CATALOGUE_GROUPS, searchCatalogue } from '../lib/evolugym-catalogue.js'
 import { REVISION, logEvent } from '../lib/evolugym-log.js'
 
 // Protege a tela sem tocar no histórico individual nem oferecer descarte de treino alheio.
@@ -16,13 +16,12 @@ class PersonalBoundary extends Component {
 
 /** Painel de entrada com dados reais do banco local, sem indicadores fictícios. */
 function Home() {
-  const [count,setCount]=useState(null)
-  const [error,setError]=useState(false)
-  useEffect(()=>{let alive=true;listStudents().then(rows=>{if(alive)setCount(rows.length)}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[])
+  const {rows,loading,error}=useOverview()
+  const count=loading||error?null:rows.length
   return <main className="eg-personal">
     <div className="eg-title"><h1>Visão geral</h1><p>Seu espaço de atendimento.</p></div>
     {error&&<p role="alert">Não foi possível consultar os alunos.</p>}
-    <div className="eg-summary"><div><span>Alunos ativos</span><strong>{count??'—'}</strong></div><div><span>Exercícios da biblioteca</span><strong>{PERSONAL_CATALOGUE.length}</strong></div></div>
+    <div className="eg-summary"><div><span>Alunos ativos</span><strong>{count??'—'}</strong></div><div><span>Treinos em andamento</span><strong>{loading||error?'—':rows.filter(r=>r.active).length}</strong></div></div>
     <section className="eg-panel eg-start"><h2>Atendimento</h2><p>Escolha um aluno, abra a ficha e registre o treino.</p><Link className="eg-primary" to="/personal-local">Meus alunos</Link></section>
     <section className="eg-panel"><h2>Biblioteca</h2><p>Exercícios por grupo muscular e equipamento.</p><Link className="eg-secondary" to="/biblioteca">Consultar exercícios</Link></section>
   </main>
@@ -49,7 +48,14 @@ function Glyph({name}) {
 }
 /** Navegação exclusiva do EvoluGym: nenhuma rota, tutorial ou menu legado no build local. */
 export default function PersonalShell(){
-  return <div className="eg-shell"><header className="eg-brand"><Link to="/home" aria-label="EvoluGym início">Evolu<span>Gym</span></Link><Link className="eg-brand-settings" to="/settings" aria-label="Ajustes"><Glyph name="gear"/></Link></header>
-    <PersonalBoundary><Routes><Route path="/home" element={<Home/>}/><Route path="/personal-local" element={<PersonalLocal key="alunos" standalone/>}/><Route path="/treinos" element={<PersonalLocal key="treinos" standalone/>}/><Route path="/evolucao" element={<PersonalLocal key="evolucao" standalone initialView="evo"/>}/><Route path="/biblioteca" element={<Library/>}/><Route path="/settings" element={<Settings/>}/><Route path="/diagnostic" element={<Diagnostic/>}/><Route path="*" element={<Navigate to="/home" replace/>}/></Routes></PersonalBoundary>
-    <nav className="eg-tabs" aria-label="Navegação principal">{tabs.map(([path,label,icon])=><NavLink key={path} to={path}><Glyph name={icon}/><span>{label}</span></NavLink>)}</nav></div>
+  const location=useLocation()
+  const studentMode=location.pathname.startsWith('/aluno/')
+  return <div className="eg-shell"><header className="eg-brand">{studentMode?<span>EvoluGym · Modo aluno</span>:<><Link to="/home" aria-label="EvoluGym início">Evolu<span>Gym</span></Link><Link className="eg-brand-settings" to="/settings" aria-label="Ajustes"><Glyph name="gear"/></Link></>}</header>
+    <PersonalBoundary key={location.pathname}><Routes>
+      <Route path="/home" element={<Home/>}/><Route path="/personal-local" element={<PersonalLocal standalone/>}/>
+      <Route path="/alunos/:id" element={<StudentRoute/>}/><Route path="/treinos" element={<TrainingHub/>}/><Route path="/treinos/:id" element={<StudentRoute view="train"/>}/>
+      <Route path="/evolucao" element={<EvolutionHub/>}/><Route path="/evolucao/:id" element={<StudentRoute view="evo"/>}/><Route path="/aluno/:id" element={<StudentRoute view="train" studentMode/>}/>
+      <Route path="/biblioteca" element={<Library/>}/><Route path="/settings" element={<Settings/>}/><Route path="/diagnostic" element={<Diagnostic/>}/><Route path="*" element={<Navigate to="/home" replace/>}/>
+    </Routes></PersonalBoundary>
+    {!studentMode&&<nav className="eg-tabs" aria-label="Navegação principal">{tabs.map(([path,label,icon])=><NavLink key={path} to={path} className={({isActive})=>isActive||(path==='/personal-local'&&location.pathname.startsWith('/alunos/'))?'active':''}><Glyph name={icon}/><span>{label}</span></NavLink>)}</nav>}</div>
 }

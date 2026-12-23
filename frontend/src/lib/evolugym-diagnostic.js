@@ -1,3 +1,5 @@
+import { copyRoutine, exerciseLoads, studentOverview, workoutSummary } from './personal-overview.js'
+import { withDiagnosticRepository } from './personal-local.js'
 import { runProbe, storageProbe, restProbe } from './diagnostic-probes.js'
 import { REVISION, readEvents, logEvent, logPersistent } from './evolugym-log.js'
 import { emptyPersonalState, recordPersonalSet } from './personal-session.js'
@@ -9,7 +11,7 @@ import { validatePersonalBackup } from './personal-backup.js'
 
 export const CHECKS = [
   ['catalogue','Catálogo de 500 exercícios'], ['storage','Banco de dados e isolamento'], ['rest','Cronômetro e registro'],
-  ['methods','Drop-set e Back-off'], ['report','Treino e cálculos de evolução'],
+  ['overview','Painéis, modelos e cargas'], ['methods','Drop-set e Back-off'], ['report','Treino e cálculos de evolução'],
   ['pdf','Conteúdo do relatório PDF'], ['backup','Validação de backup'],
   ['offline','Service Worker ativo (não prova offline)'], ['device','Instalação e impressão no aparelho']
 ]
@@ -41,6 +43,15 @@ export async function runDiagnostics() {
     const back=fixture('backoff').active.entries[0].sets
     ensure(back.length===3 && back[1].w<back[0].w && back[1].r===12)
   }))
+  out.push(await runProbe('overview',()=>withDiagnosticRepository(async db=>{
+    const a=await db.createStudent({name:'A'}), b=await db.createStudent({name:'B'})
+    const state={...completed(),studentId:a.id}
+    await db.saveStudentTraining(a.id,0,state)
+    const rows=await db.listOverview(todayISO()), models=await db.listRoutineModels()
+    ensure(rows.find(r=>r.id===a.id).sessions===1 && rows.find(r=>r.id===b.id).sessions===0 && models.length===1)
+    const copy=copyRoutine(models[0].routine)
+    ensure(copy.id!==state.routines[0].id && exerciseLoads(state.workouts)[0].points[0].kg===50 && workoutSummary(state.workouts[0]).sets===1)
+  })))
   out.push(await runProbe('report',()=>{
     const state=completed(), r=personalReport(state,todayISO(),todayISO())
     ensure(state.workouts.length===1 && state.active===null && r.totals.workouts===1 && r.totals.sets===1 && r.totals.volume>0)

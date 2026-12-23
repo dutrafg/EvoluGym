@@ -53,3 +53,10 @@ Preservar LICENSE, NOTICE e créditos AGPL. As mídias GymVisual têm licença s
 - R10/R11: entrada local independente do OpenGym (PersonalShell, rotas próprias, CSS separado, sem tutorial, menus/áreas legadas ou rotas externas); preserva código original no fork para evitar regressão e manter atribuição. Modo individual oculto no build de homologação; os dados persistidos não são apagados. Reaproveita os mesmos motores e dependências, não remove fisicamente biblioteca técnica legada.
 - R12: busca normalizada por grupo/equipamento/nome, índice criado uma vez, paginação 40; interface de treino usa apenas catálogo escolhido. Relatórios recebem os nomes brasileiros, mantendo tradução de exercícios antigos. Diagnóstico agora verifica catálogo e compatibilidade de IDs.
 - R13: candidato, 36/36 testes Node (19 sessão, 9 log, 8 catálogo); build e navegador a verificar pela Vercel. Testar instalação, reabertura offline e PDF final no aparelho, mais classificação dos 500 nomes. Não usar dados reais antes da homologação. Nenhuma integração na main.
+
+## R14–R20
+- Rotas independentes: cadastro, fichas, evolução e perfil com UUID; painéis usam snapshots em uma leitura consistente.
+- Reutilização de fichas existentes como modelos (cópia editável, não histórico); sem migração de banco.
+- Resumo da sessão, progresso, descanso automático, gráficos por exercício e frequência de 30 dias.
+- Modo aluno local simplificado: não é autenticação, segregação de segurança nem compartilhamento remoto.
+- Homologação de instalação, impressão física/PDF e reabertura offline no dispositivo real permanece manual.

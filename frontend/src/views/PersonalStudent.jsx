@@ -126,7 +126,7 @@ function Evolution({ state, student, studentMode }) {
       <label>Estabelecimento<input maxLength={100} value={fields.place} onChange={e=>change('place',e.target.value)} /></label>
       <label>Parecer técnico<textarea maxLength={3000} rows={3} value={fields.note} onChange={e=>change('note',e.target.value)} /></label>
       {error && <p role="alert">{error}</p>}
-      <button type="button" className="eg-primary" disabled={!summary || !summary.totals.workouts} onClick={pdf}>Gerar PDF de evolução</button></>
+      <button type="button" className="eg-primary" disabled={!summary || !summary.totals.workouts} onClick={pdf}>Gerar PDF de evolução</button></>}
     </div>
     <h3>Histórico</h3>
     <ul className="eg-roster">{[...(summary?.workouts || [])].reverse().map(w => <li key={w.id}><div className="eg-name"><strong>{w.name}</strong><small>{w.d} · {w.vol ?? 0} kg</small></div></li>)}</ul>

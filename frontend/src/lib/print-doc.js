@@ -148,7 +148,7 @@ export function printShell({ title, kicker = '', facts = [], owner = '', date, b
   return `<!doctype html><html lang="${esc(lang)}" dir="${RTL_LANGS.has(lang) ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<style>${PRINT_CSS}
+<style>${personalBrand?PRINT_CSS.replace('content: "opengym.ch"','content: "EvoluGym"'):PRINT_CSS}
   @page { @bottom-right { content: ${pageNumberContent()}; } }
 ${css}</style></head>
 <body><div class="doc">
@@ -173,10 +173,10 @@ export function paperFor(locale) {
 
 /** What the phone's print sheet needs besides the page: the paper it starts on and the footer
  * the iOS plugin draws (lib/mobile.js printHtml). */
-export function printOptions() {
+export function printOptions(personalBrand=false) {
   let locale = ''
   try { locale = navigator.language || '' } catch (e) { /* */ }
-  return { paper: paperFor(locale), footer: { left: 'opengym.ch', page: t('Page {0} of {1}') } }
+  return { paper: paperFor(locale), footer: { left: personalBrand?'EvoluGym':'opengym.ch', page: t('Page {0} of {1}') } }
 }
 
 // The web: a hidden iframe and the browser's own print dialog (→ Save as PDF), so we never
@@ -214,7 +214,7 @@ function printInFrame(html) {
  * suggested PDF file; Android refuses a job without one.
  */
 export function printDocument(html, name) {
-  if (MOBILE) return printHtml(html, name || 'openGym', printOptions()).catch(err => {
+  if (MOBILE) return printHtml(html, name || 'openGym', printOptions(name?.startsWith('EvoluGym'))).catch(err => {
     // A dismissed sheet stays quiet. A phone with no print service at all (#991) says so: the
     // store comes in through a dynamic import, since plain Node tests load this file too.
     if (err?.code !== 'no-service') return

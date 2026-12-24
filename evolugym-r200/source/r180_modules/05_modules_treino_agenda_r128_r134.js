@@ -685,7 +685,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
           Z9.jsxs("div", {
             children: [
               Z9.jsx("h1", { children: "Treinamento e Execução" }),
-              Z9.jsx("p", { children: "Motor único de execução multidia, cronômetros por timestamp e calculadora de anilhas." })
+              Z9.jsx("p", { children: "Registre as séries, acompanhe o treino e controle os intervalos." })
             ]
           })
         ]
@@ -837,7 +837,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                               Z9.jsxs("div", {
                                 style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
                                 children: [
-                                  Z9.jsx("strong", { style: { fontSize: "0.82rem" }, children: `Série ${si + 1} (${s.type || "trabalho"})` }),
+                                  Z9.jsx("strong", { style: { fontSize: "0.82rem" }, children: `Série ${si + 1} (${EG_PRO_SET_TYPES.find(([key])=>key===s.type)?.[1]||"Trabalho"})` }),
                                   Z9.jsx("span", { className: `eg-badge ${done ? "eg-badge-ok" : "eg-badge-neutral"}`, children: done ? "✓ Feita" : "Pendente" })
                                 ]
                               }),
@@ -957,7 +957,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
               Z9.jsxs("div", {
                 className: "eg-card-head",
                 children: [
-                  Z9.jsx("h2", { children: "Descanso (Timestamps)" }),
+                  Z9.jsx("h2", { children: "Descanso" }),
                   Z9.jsx("span", { className: `eg-badge ${restEndMs && !restPaused ? "eg-badge-ok" : "eg-badge-neutral"}`, children: restEndMs && !restPaused ? "● Ativo" : "○ Parado" })
                 ]
               }),
@@ -1047,6 +1047,9 @@ function EgAgendaModule() {
   const [msg, setMsg] = X9.useState("");
 
   const todayIso = egProLocalDateIso();
+  // O perfil de um aluno pode informar um ID explícito; Agenda geral nunca presume o primeiro.
+  const originStudent= X9.useMemo(()=>new URLSearchParams(location.hash.split("?")[1]||"").get("student")||"",[]);
+  const originApplied=X9.useRef(false);
   const [agForm, setAgForm] = X9.useState({ studentId: "", date: todayIso, time: "08:00", title: "Treino Presencial", repeatWeeks: 1 });
   const [fbForm, setFbForm] = X9.useState({ studentId: "", date: todayIso, effort: 7, disposition: 8, difficulty: 6, satisfaction: 9, discomfort: false, discomfortLocation: "", discomfortIntensity: 0, notes: "" });
   const [ckForm, setCkForm] = X9.useState({ studentId: "", date: todayIso, disposition: 8, recovery: 8, adherence: 9, difficulties: "", preferences: "", notes: "" });
@@ -1062,10 +1065,13 @@ function EgAgendaModule() {
     setAgenda(ag.sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`)));
     setFeedbacks(fb.sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))));
     setCheckins(ck.sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))));
-    if (stus[0]) {
-      setAgForm(f => f.studentId ? f : { ...f, studentId: stus[0].id });
-      setFbForm(f => f.studentId ? f : { ...f, studentId: stus[0].id });
-      setCkForm(f => f.studentId ? f : { ...f, studentId: stus[0].id });
+    if (!originApplied.current) {
+      originApplied.current=true;
+      if(originStudent&&stus.some(s=>s.id===originStudent&&!s.archivedAt)){
+        setAgForm(f=>({...f,studentId:originStudent}));
+        setFbForm(f=>({...f,studentId:originStudent}));
+        setCkForm(f=>({...f,studentId:originStudent}));
+      }
     }
   }
 
@@ -1084,17 +1090,18 @@ function EgAgendaModule() {
   }
   async function addAgenda(e) {
     e.preventDefault();
+    if(!agForm.studentId){setMsg("Selecione um aluno.");document.querySelector('[aria-label="Aluno do compromisso"]')?.focus();return;}
     await withAgendaSave(async()=>{
       const saved=await egProSaveAgendaAtomic(agForm,editAgenda);
       setMsg(editAgenda?"Compromisso atualizado e histórico preservado.":`${saved.length} agendamento(s) salvo(s) na agenda.`);
-      setEditAgenda(null);setAgForm(f=>({...f,repeatWeeks:1}));
+      setEditAgenda(null);setAgForm(f=>({...f,studentId:originStudent&&students.some(s=>s.id===originStudent)?originStudent:"",repeatWeeks:1}));
     });
   }
   function openAgendaEdit(item) {
     setEditAgenda(item);setAgForm({studentId:item.studentId,date:item.date,time:item.time||"08:00",title:item.title||"Sessão",repeatWeeks:1});
   }
   function cancelAgendaEdit() {
-    setEditAgenda(null);setAgForm(f=>({...f,date:todayIso,time:"08:00",title:"Treino Presencial",repeatWeeks:1}));setMsg("Edição cancelada; compromisso preservado.");
+    setEditAgenda(null);setAgForm(f=>({...f,studentId:originStudent&&students.some(s=>s.id===originStudent)?originStudent:"",date:todayIso,time:"08:00",title:"Treino Presencial",repeatWeeks:1}));setMsg("Edição cancelada; compromisso preservado.");
   }
   async function setAgendaStatus(item,status) {
     await withAgendaSave(async()=>{await egProSaveAgendaAtomic(item,item,status);setMsg("Situação atualizada.");});
@@ -1107,7 +1114,7 @@ function EgAgendaModule() {
   }
   async function saveFeedback(e) {
     e.preventDefault();
-    if (!fbForm.studentId) return;
+    if (!fbForm.studentId||!students.some(s=>s.id===fbForm.studentId)){setMsg("Selecione um aluno.");document.querySelector('[aria-label="Aluno do feedback"]')?.focus();return;}
     const stu = students.find(s => s.id === fbForm.studentId);
     await egProPut("feedbacks", {
       id: egProUid("fb"),
@@ -1126,7 +1133,7 @@ function EgAgendaModule() {
 
   async function saveCheckin(e) {
     e.preventDefault();
-    if (!ckForm.studentId) return;
+    if (!ckForm.studentId||!students.some(s=>s.id===ckForm.studentId)){setMsg("Selecione um aluno.");document.querySelector('[aria-label="Aluno do check-in"]')?.focus();return;}
     const stu = students.find(s => s.id === ckForm.studentId);
     await egProPut("checkins", {
       id: egProUid("ck"),
@@ -1212,7 +1219,7 @@ function EgAgendaModule() {
             onSubmit: addAgenda,
             children: [
               Z9.jsx("h2", { style: { marginTop: 0 }, children: editAgenda?"Editar compromisso":"Agendar sessão" }),
-              Z9.jsxs("div", { className: "eg-field", style: { marginBottom: 10 }, children: [Z9.jsx("label", { children: "Aluno" }), Z9.jsxs("select", { className: "eg-select", "aria-label": "Aluno do compromisso", value: agForm.studentId, disabled:!!editAgenda||agendaBusy,onChange: e => setAgForm({ ...agForm, studentId: e.target.value }), children: [Z9.jsx("option", { value: "", children: "Selecione…" }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] })] }),
+              Z9.jsxs("div", { className: "eg-field", style: { marginBottom: 10 }, children: [Z9.jsx("label", { children: "Aluno" }), Z9.jsxs("select", { className: "eg-select", "aria-label": "Aluno do compromisso", value: agForm.studentId, disabled:!!editAgenda||agendaBusy,onChange: e => setAgForm({ ...agForm, studentId: e.target.value }), children: [Z9.jsx("option", { value: "", children: "Selecione um aluno." }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] })] }),
               Z9.jsxs("div", { className: "eg-grid-3", style: { marginBottom: 10 }, children: [
                 Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Data" }), Z9.jsx("input", { type: "date", className: "eg-input", "aria-label": "Data do compromisso", value: agForm.date, onChange: e => setAgForm({ ...agForm, date: e.target.value }) })] }),
                 Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Horário" }), Z9.jsx("input", { type: "time", className: "eg-input", "aria-label": "Horário do compromisso", value: agForm.time, onChange: e => setAgForm({ ...agForm, time: e.target.value }) })] }),
@@ -1292,7 +1299,7 @@ function EgAgendaModule() {
               Z9.jsx("h2", { style: { marginTop: 0 }, children: "Registrar feedback pós-treino (opcional)" }),
               Z9.jsx("p", { style: { fontSize: "0.8rem", color: "var(--label-2)", marginTop: 0 }, children: "Registro descritivo para acompanhamento profissional. Não realiza diagnóstico médico nem alterações automáticas." }),
               Z9.jsxs("div", { className: "eg-grid-2", style: { marginBottom: 10 }, children: [
-                Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Aluno" }), Z9.jsxs("select", { className: "eg-select", value: fbForm.studentId, onChange: e => setFbForm({ ...fbForm, studentId: e.target.value }), children: [Z9.jsx("option", { value: "", children: "Selecione…" }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] })] }),
+                Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Aluno" }), Z9.jsxs("select", { className: "eg-select", "aria-label":"Aluno do feedback",value: fbForm.studentId, onChange: e => setFbForm({ ...fbForm, studentId: e.target.value }), children: [Z9.jsx("option", { value: "", children: "Selecione um aluno." }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] })] }),
                 Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Data" }), Z9.jsx("input", { type: "date", className: "eg-input", value: fbForm.date, onChange: e => setFbForm({ ...fbForm, date: e.target.value }) })] })
               ] }),
               Z9.jsxs("div", { className: "eg-grid-4", style: { marginBottom: 10 }, children: [
@@ -1336,7 +1343,7 @@ function EgAgendaModule() {
             children: [
               Z9.jsx("h2", { style: { marginTop: 0 }, children: "Novo check-in periódico" }),
               Z9.jsxs("div", { className: "eg-grid-2", style: { marginBottom: 10 }, children: [
-                Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Aluno" }), Z9.jsxs("select", { className: "eg-select", value: ckForm.studentId, onChange: e => setCkForm({ ...ckForm, studentId: e.target.value }), children: [Z9.jsx("option", { value: "", children: "Selecione…" }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] })] }),
+                Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Aluno" }), Z9.jsxs("select", { className: "eg-select", "aria-label":"Aluno do check-in",value: ckForm.studentId, onChange: e => setCkForm({ ...ckForm, studentId: e.target.value }), children: [Z9.jsx("option", { value: "", children: "Selecione um aluno." }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] })] }),
                 Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Data" }), Z9.jsx("input", { type: "date", className: "eg-input", value: ckForm.date, onChange: e => setCkForm({ ...ckForm, date: e.target.value }) })] })
               ] }),
               Z9.jsxs("div", { className: "eg-grid-3", style: { marginBottom: 10 }, children: [

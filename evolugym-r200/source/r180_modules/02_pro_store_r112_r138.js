@@ -345,6 +345,7 @@ async function egProPut(storeName, record, dbName = EG_PRO_DB_NAME) {
 async function egProSaveAgendaAtomic(form, previous = null, newStatus = null, dbName = EG_PRO_DB_NAME) {
   const allowedStatus=["scheduled","completed","missed","justified","canceled"];
   const studentId=previous?.studentId || form.studentId;
+  if(typeof studentId!=="string"||!studentId.trim())throw new Error("Selecione um aluno.");
   const student=dbName===EG_PRO_DB_NAME?(await egProListAllStudents()).find(s=>s.id===studentId):{id:studentId,name:form.studentName||"Teste"};
   if(!student || student.archivedAt)throw new Error("Aluno inexistente ou arquivado.");
   const status=newStatus||"scheduled";
@@ -860,26 +861,31 @@ function egProAnalyzePrescription(prescription) {
           const dKm = Number(s.distanceKm || 0);
           const dur = Number(s.durationSec || 0);
           if (!Number.isFinite(dKm)||!Number.isFinite(dur)||dKm < 0 || dur <= 0 || !Number.isFinite(Number(s.speedKmh??0)) || Number(s.speedKmh??0)<0) errors.push(`Valores cardiovasculares negativos em "${ex.name}".`);
+          if(dKm>1000||dur>86400||!Number.isInteger(dur)||Number(s.speedKmh??0)>1000)errors.push(`Distância, duração ou velocidade fora do intervalo cardiovascular em "${ex.name}".`);
           cardioDistanceKm += dKm;
           cardioDurationSec += dur;
           estDurationSec += dur + rest;
         } else if (sem.isometric) {
           const duration = Number(s.durationSec || 0);
-          if (!Number.isFinite(duration) || duration < 1) errors.push(`Duração isométrica ausente ou inválida em "${ex.name}".`);
+          if (!Number.isInteger(duration) || duration < 1 || duration>86400) errors.push(`Duração isométrica ausente ou inválida em "${ex.name}".`);
+          if([s.weightKg,s.weightLeftKg,s.weightRightKg].some(v=>v!=null&&v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>1000)))errors.push(`Carga isométrica fora do intervalo em "${ex.name}".`);
           estDurationSec += Math.max(0, duration || 0) + rest;
         } else {
           const repText=String(s.reps??"").trim(),repParts=repText.split(/[-–]/).map(Number);
-          if(!/^\d{1,3}(?:\s*[-–]\s*\d{1,3})?$/.test(repText)||repParts.some(v=>v<1||v>500)||(repParts.length===2&&repParts[1]<repParts[0]))errors.push("Repetições inválidas em "+ex.name+".");
-          const repsNum = parseFloat(repText.split(/[-–]/)[0]) || 0;
+          const repsValid=/^\d{1,3}(?:\s*[-–]\s*\d{1,3})?$/.test(repText)&&repParts.every(v=>v>=1&&v<=500)&&(repParts.length!==2||repParts[1]>=repParts[0]);
+          if(!repsValid)errors.push("Repetições inválidas em "+ex.name+".");
+          const repsNum = repsValid?repParts[0]:0;
           const wKg = ex.unilateral
             ? ((Number(s.weightLeftKg || 0) + Number(s.weightRightKg || 0)) / 2 || Number(s.weightKg || 0))
             : Number(s.weightKg || 0);
           if (!Number.isFinite(wKg)||wKg < 0||[s.weightKg,s.weightLeftKg,s.weightRightKg].some(v=>v!=null&&v!==""&&(!Number.isFinite(Number(v))||Number(v)<0))) errors.push(`Carga negativa em "${ex.name}".`);
+          if([s.weightKg,s.weightLeftKg,s.weightRightKg].some(v=>Number(v)>1000))errors.push(`Carga acima do limite de 1000 kg em "${ex.name}".`);
           if (isWorking && !sem.assisted && wKg > 0 && repsNum > 0) {
             strengthVolumeKg += wKg * repsNum * (ex.unilateral ? 2 : 1);
           }
           const calculated=egProCalcTUT(s.cadence,repsNum);
-          if(s.cadence&&calculated===null)errors.push("Cadência inválida em "+ex.name+".");
+          // Validar a cadência independentemente das repetições; TUT só resulta de entradas válidas.
+          if(s.cadence&&egProCalcTUT(s.cadence,1)===null)errors.push("Cadência inválida em "+ex.name+".");
           const tut = calculated ?? (repsNum * 3);
           estDurationSec += tut + rest;
         }
@@ -972,9 +978,9 @@ function egProCalcAdherence(agendaItems = [], periodDays = 30, refDateIso = null
 const EG_PRO_NAV_MODULES = Object.freeze([
   { id: "home", path: "/home", label: "Dashboard", shortLabel: "Início", core: true, key: "1" },
   { id: "students", path: "/personal-local", label: "Alunos", shortLabel: "Alunos", core: true, key: "2" },
-  { id: "prescricao", path: "/prescricao", label: "Prescrição", shortLabel: "Fichas", core: true, key: "3" },
+  { id: "prescricao", path: "/prescricao", label: "Prescrição", shortLabel: "Prescrição", core: true, key: "3" },
   { id: "programas", path: "/programas", label: "Programas", shortLabel: "Programas", core: false, key: "4" },
-  { id: "treinos", path: "/treinos", label: "Treinamento", shortLabel: "Treino", core: true, key: "5" },
+  { id: "treinos", path: "/treinos", label: "Treinamento", shortLabel: "Treinamento", core: true, key: "5" },
   { id: "agenda", path: "/agenda", label: "Agenda", shortLabel: "Agenda", core: false, key: "6" },
   { id: "evolucao", path: "/evolucao", label: "Evolução", shortLabel: "Evolução", core: false, key: "7" },
   { id: "biblioteca", path: "/biblioteca", label: "Exercícios", shortLabel: "Exercícios", core: false, key: "8" },
@@ -1817,6 +1823,11 @@ const EG_PRO_CATALOG_SYNONYMS = {
 /**
  * Normaliza texto para busca insensível a acentos, caixa e espaços extras.
  */
+/** R210 — Validação compartilhada do cadastro e diagnóstico, sem gravar nem alterar o nome. */
+function egProValidateNewStudentName(value){
+  const name=String(value??"").trim();
+  return !name?"Informe o nome do aluno.":name.length>100?"O nome do aluno deve ter até 100 caracteres.":/[\p{Cc}\p{Cf}]/u.test(name)||!/[\p{L}]/u.test(name)?"Informe um nome válido.":"";
+}
 function egProNormText(str) {
   return String(str || "")
     .normalize("NFD")

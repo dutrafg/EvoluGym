@@ -921,7 +921,7 @@ function EgProSettingsPage() {
     let text;
     try { text=await egProExportBackup(); } catch(err){setStatusKind("danger");setStatus("Backup não gerado: "+err.message);return;}
     downloadPro(text,`EvoluGym-Pro-V2-Backup-${egProLocalDateIso()}.json`);
-    try {await egProBackupHistorySave(text,"manual");setStatusKind("ok");setStatus("Backup EvoluGym Professional 2.0 (com SHA-256) exportado e guardado no histórico.");}
+    try {await egProBackupHistorySave(text,"manual");setStatusKind("ok");setStatus("Backup concluído e guardado no histórico.");}
     catch {setStatusKind("danger");setStatus("Backup enviado para download; não foi possível guardar uma cópia no histórico local.");}
   }
   async function saveProDisk() {
@@ -939,7 +939,7 @@ function EgProSettingsPage() {
       const preview=await egProPreviewBackup(row.text);
       if(restore)setPendingBackup({text:row.text,preview,fileName:`Histórico ${row.localDate}`});
       else downloadPro(row.text,`EvoluGym-Pro-V2-Backup-${row.localDate}.json`);
-      setStatusKind("ok");setStatus(restore?"Pré-visualização validada (SHA-256 OK): confirme a restauração.":"Cópia do histórico enviada para download.");
+      setStatusKind("ok");setStatus(restore?"Integridade do backup verificada: confirme a restauração.":"Cópia do histórico enviada para download.");
     }catch(err){setStatusKind("danger");setStatus("Cópia inválida ou indisponível; nenhum dado foi alterado.");}
   }
 
@@ -951,7 +951,7 @@ function EgProSettingsPage() {
       const preview = await egProPreviewBackup(text);
       setPendingBackup({ text, preview, fileName: file.name });
       setStatusKind("ok");
-      setStatus(`Pré-visualização validada (SHA-256 OK): revise as contagens abaixo e confirme a restauração.`);
+      setStatus(`Integridade do backup verificada: revise as contagens abaixo e confirme a restauração.`);
     } catch (err) {
       setPendingBackup(null);
       setStatusKind("danger");
@@ -985,7 +985,7 @@ function EgProSettingsPage() {
           Z9.jsxs("div", {
             className: "eg-card-head",
             children: [
-              Z9.jsx("h2", { children: "Módulos e Backup Integral (SHA-256)" }),
+              Z9.jsx("h2", { children: "Módulos e backup integral" }),
               Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => setShowProPanel(v => !v), "aria-expanded": showProPanel, children: showProPanel ? "Recolher" : "Gerenciar módulos e backup" })
             ]
           }),
@@ -996,7 +996,7 @@ function EgProSettingsPage() {
             children: [
               Z9.jsx("p", { children: "A restauração integral substitui os dados locais do aplicativo pelo conteúdo do backup. Exporte uma cópia atual antes de confirmar." }),
               Z9.jsx("strong", { children: `Pré-visualização do Backup: ${pendingBackup.fileName} (${pendingBackup.preview.revision || pendingBackup.preview.format})` }),
-              Z9.jsx("div", { style: { fontSize: "0.8rem" }, children: `Exportado em: ${pendingBackup.preview.exportedAt || "—"} · Checksum SHA-256: ${pendingBackup.preview.checksumValid ? "Validado" : "Legado v1"} · Registros Pro: ${Object.values(pendingBackup.preview.counts || {}).reduce((a, b) => a + b, 0)}` }),
+              Z9.jsx("div", { style: { fontSize: "0.8rem" }, children: `Exportado em: ${pendingBackup.preview.exportedAt || "—"} · Integridade: ${pendingBackup.preview.checksumValid ? "Validado" : "Legado v1"} · Registros Pro: ${Object.values(pendingBackup.preview.counts || {}).reduce((a, b) => a + b, 0)}` }),
               Z9.jsxs("div", {
                 className: "eg-pro-actions",
                 children: [
@@ -1040,7 +1040,7 @@ function EgProSettingsPage() {
           Z9.jsxs("div", {
             className: "eg-pro-actions",
             children: [
-              Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm eg-btn-primary", onClick: handleExportPro, children: "Exportar Backup Pro (SHA-256)" }),
+              Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm eg-btn-primary", onClick: handleExportPro, children: "Exportar backup completo" }),
               typeof window.showSaveFilePicker==="function" && Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:saveProDisk,children:"Salvar arquivo no disco"}),
               Z9.jsxs("label", {
                 className: "eg-btn eg-btn-sm",

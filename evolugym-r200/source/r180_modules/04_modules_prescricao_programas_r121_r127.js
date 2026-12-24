@@ -216,14 +216,14 @@ function EgProCatalogPicker({ context, customExs = [], multiSelect = false, onAd
           Z9.jsx("input", {
             className: "eg-input",
             style: { flex: 1, minWidth: 140, minHeight: 34 },
-            placeholder: "Nome do exercício personalizado…",
+            "aria-label":"Nome do exercício personalizado",placeholder: "Nome do exercício personalizado…",
             value: customName,
             onChange: e => setCustomName(e.target.value)
           }),
           Z9.jsx("input", {
             className: "eg-input",
             style: { width: 120, minHeight: 34 },
-            placeholder: "Grupo muscular",
+            "aria-label":"Grupo muscular",placeholder: "Grupo muscular",
             value: customMuscle,
             onChange: e => setCustomMuscle(e.target.value)
           }),
@@ -382,6 +382,14 @@ function EgPrescricaoModule() {
   const [activeDayIdx, setActiveDayIdx] = X9.useState(0);
   const [clipboardSets, setClipboardSets] = X9.useState(null);
   const [replaceExerciseIdx,setReplaceExerciseIdx]=X9.useState(null);
+  // A biblioteca é exibida sob demanda; o editor mantém a própria largura e seus dados.
+  const [catalogOpen,setCatalogOpen]=X9.useState(false);
+  const [summaryOpen,setSummaryOpen]=X9.useState(true);
+  const catalogToggleRef=X9.useRef(null);
+  function toggleCatalog(open) {
+    setCatalogOpen(open);
+    if (!open) { setReplaceExerciseIdx(null); requestAnimationFrame(()=>catalogToggleRef.current?.focus()); }
+  }
   const [undoStack, setUndoStack] = X9.useState([]);
   const [draftBanner, setDraftBanner] = X9.useState(false);
   const [statusMsg, setStatusMsg] = X9.useState("");
@@ -657,7 +665,7 @@ function EgPrescricaoModule() {
       const cardio=item.block==="cardiovascular"||egProNormText(item.muscle).includes("cardio");
       if(!old||!item.id||cardio!==(old.block==="cardiovascular")||Boolean(item.unilateral)!==Boolean(old.unilateral)||sem.isometric!==prev.isometric||sem.assisted!==prev.assisted||sem.bodyweight!==prev.bodyweight){setStatusKind("danger");setStatusMsg("Escolha exercício equivalente em modalidade e lateralidade para conservar a prescrição.");return;}
       updateExercise(replaceExerciseIdx,{catalogId:item.id,name:item.name,muscle:item.muscle,secondaryMuscles:item.secondaryMuscles||[],equipment:item.equipment,movement:item.movement||"",...sem});
-      setReplaceExerciseIdx(null);setStatusMsg("Exercício substituído; séries preservadas.");return;
+      toggleCatalog(false);setStatusMsg("Exercício substituído; séries preservadas.");return;
     }
     updateDoc(prev => {
       const days = prev.days.map((d, idx) => idx !== activeDayIdx ? d : {
@@ -798,33 +806,38 @@ function EgPrescricaoModule() {
       if (typeof egProNotifySync === "function") egProNotifySync("prescriptions");
       const list = await egProGetByStudent("prescriptions", stuId);
       setSavedList(list); setStatusKind("ok");
-      setStatusMsg(stuId === "sem_aluno" ? `Modelo "${saved.name}" (v${saved.version}) salvo sem aluno vinculado. Selecione um aluno para associá-lo.` : `Ficha "${saved.name}" (v${saved.version}) salva em IndexedDB com sucesso.`);
+      setStatusMsg(stuId === "sem_aluno" ? `Modelo "${saved.name}" (v${saved.version}) salvo sem aluno vinculado. Selecione um aluno para associá-lo.` : `Ficha "${saved.name}" (v${saved.version}) salva neste aparelho com sucesso.`);
     } catch (err) { setStatusKind("danger"); setStatusMsg("Ficha não salva; seus dados anteriores estão preservados. " + (err?.message || err)); }
     finally { savingRef.current = false; setSaving(false); }
   }
 
   return Z9.jsxs("main", {
     id: "eg-main-content",
-    className: "eg-pro-page",
+    className: "eg-pro-page eg-prescricao-page",
     children: [
       Z9.jsxs("div", {
         className: "eg-pro-header",
         children: [
           Z9.jsxs("div", {
             children: [
-              Z9.jsx("h1", { children: "Construtor de Fichas 3.0" }),
-              Z9.jsx("p", { "aria-live":"polite", children: isDirty ? (draftSync==="pending"?"Gravando rascunho… aguarde antes de fechar.":draftSync==="saved"?"Rascunho salvo no aparelho · Ficha ainda não publicada.":draftSync==="error"?"Rascunho não confirmado · Não feche antes de salvar.":"Alterações não salvas em edição · Rascunho local ativo.") : "Prescrição individual por série, métodos avançados, validação em tempo real e controle de versões." })
+              Z9.jsx("h1", { children: "Prescrição" }),
+              Z9.jsx("p", { "aria-live":"polite", children: isDirty ? (draftSync==="pending"?"Gravando rascunho… aguarde antes de fechar.":draftSync==="saved"?"Rascunho salvo no aparelho · Ficha ainda não salva.":draftSync==="error"?"Rascunho não confirmado · Não feche antes de salvar.":"Alterações não salvas em edição · Rascunho local ativo.") : "Monte e edite a ficha de treinamento do aluno." })
             ]
           }),
           Z9.jsxs("div", {
             className: "eg-pro-actions",
             children: [
               Z9.jsx("button", { type: "button", className: "eg-btn", onClick: requestCancelPrescription, children: "← Cancelar / Voltar" }),
-              Z9.jsx("button", { type: "button", className: "eg-btn", onClick: startNewPrescription, children: "+ Nova ficha" }),
               Z9.jsx("button", { type: "button", className: "eg-btn", disabled: !undoStack.length, onClick: handleUndo, children: `↶ Desfazer (${undoStack.length})` }),
-              Z9.jsx("button", { type: "button", className: "eg-btn", disabled: !ready || saving, onClick: () => savePrescription(true), children: "Salvar nova versão" }),
               Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-primary", disabled: !ready || saving, onClick: () => savePrescription(false), children: "Salvar ficha" }),
-              Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => egProOpenPdfReport("ficha", { student: students.find(s => String(s.id) === String(selectedStudentId)), prescription: doc }), children: "PDF A4" })
+              Z9.jsxs("details",{className:"eg-presc-more-actions",children:[
+                Z9.jsx("summary",{className:"eg-btn",children:"Mais ações"}),
+                Z9.jsxs("div",{className:"eg-pro-actions eg-presc-secondary",children:[
+                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: startNewPrescription, children: "+ Nova ficha" }),
+                  Z9.jsx("button", { type: "button", className: "eg-btn", disabled: !ready || saving, onClick: () => savePrescription(true), children: "Salvar nova versão" }),
+                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => egProOpenPdfReport("ficha", { student: students.find(s => String(s.id) === String(selectedStudentId)), prescription: doc }), children: "PDF A4" })
+                ]})
+              ]})
             ]
           })
         ]
@@ -952,25 +965,13 @@ function EgPrescricaoModule() {
         ]
       }),
 
-      // Layout 3 colunas adaptativo (Biblioteca Unificada | Estrutura & Editor de Séries | Resumo, Validação & Versões)
+      // Editor principal, catálogo sob demanda e resumo independente.
       Z9.jsxs("div", {
         className: "eg-builder-grid",
         children: [
-          // Coluna 1: Catálogo canônico completo (R177 unificado)
-          Z9.jsx("aside", {
-            className: "eg-card",
-            children: Z9.jsx(EgProCatalogPicker, {
-              context: "prescricao",
-              customExs,
-              multiSelect: true,
-              onAddExercises: addExercisesToDay,
-              onAddCustomName: (nm, msc) => addExercisesToDay([{ id: null, name: nm, muscle: msc, equipment: "Outro", block: "principal" }])
-            })
-          }),
-
-          // Coluna 2: Dias da ficha e Editor de Séries (R122)
+          // Dias da ficha e editor de séries (motor existente).
           Z9.jsxs("section", {
-            className: "eg-card",
+            className: "eg-card eg-presc-editor",
             children: [
               Z9.jsxs("div", {
                 className: "eg-tablist",
@@ -1013,8 +1014,21 @@ function EgPrescricaoModule() {
                 ...[-1,1].map(delta=>Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:activeDayIdx+delta<0||activeDayIdx+delta>=doc.days.length,onClick:()=>{const next=activeDayIdx+delta;updateDoc(prev=>{const days=[...prev.days];[days[activeDayIdx],days[next]]=[days[next],days[activeDayIdx]];return {...prev,days};},true);setActiveDayIdx(next);setReplaceExerciseIdx(null);},children:delta<0?"Mover dia ←":"Mover dia →"},delta)),
                 Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm eg-btn-danger",disabled:doc.days.length<=1,onClick:()=>{if(!window.confirm("Remover o dia selecionado e suas séries?"))return;updateDoc(prev=>({...prev,days:prev.days.filter((_,i)=>i!==activeDayIdx)}),true);setActiveDayIdx(Math.max(0,activeDayIdx-1));setReplaceExerciseIdx(null);},children:"Remover dia"})
               ]}),
-              replaceExerciseIdx!==null&&Z9.jsxs("div",{role:"status",className:"eg-alert",children:["Escolha o substituto equivalente na biblioteca.",Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setReplaceExerciseIdx(null),children:"Cancelar substituição"})]}),
-              currentDay && currentDay.exercises.length === 0 && Z9.jsx("div", { className: "eg-empty", children: "Nenhum exercício neste dia. Adicione pela biblioteca ao lado." }),
+              replaceExerciseIdx!==null&&Z9.jsxs("div",{role:"status",className:"eg-alert",children:["Escolha o substituto equivalente na biblioteca.",Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>toggleCatalog(false),children:"Cancelar substituição"})]}),
+              Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-primary eg-catalog-toggle",ref:catalogToggleRef,"aria-expanded":catalogOpen,"aria-controls":"eg-presc-catalog",onClick:()=>toggleCatalog(!catalogOpen),children:catalogOpen?"Fechar biblioteca":"+ Exercício"}),
+          Z9.jsxs("div", {
+            className: "eg-presc-catalog", id: "eg-presc-catalog", hidden: !catalogOpen,
+            children: [Z9.jsx(EgProCatalogPicker, {
+              context: "prescricao",
+              customExs,
+              multiSelect: true,
+              onAddExercises: addExercisesToDay,
+              onAddCustomName: (nm, msc) => addExercisesToDay([{ id: null, name: nm, muscle: msc, equipment: "Outro", block: "principal" }])
+            }), Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-primary",onClick:()=>toggleCatalog(false),children:"Concluir seleção de exercícios"})]
+          }),
+
+
+              currentDay && currentDay.exercises.length === 0 && Z9.jsx("div", { className: "eg-empty", children: "Nenhum exercício neste dia. Use + Exercício para montar o treino." }),
 
               currentDay && currentDay.exercises.map((ex, exIdx) => Z9.jsxs("article", {
                 style: { padding: 12, borderRadius: 12, border: "1px solid var(--sep-op)", background: "var(--bg-el)", marginBottom: 12 },
@@ -1032,7 +1046,7 @@ function EgPrescricaoModule() {
                           ex.block!=="cardiovascular"&&!egProExerciseSemantics(ex).isometric&&Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>{if(!ex.sets.length)return;updateExercise(exIdx,{sets:[12,10,8].map((reps,i)=>({...ex.sets[Math.min(i,ex.sets.length-1)],reps:String(reps)}))});},children:"Preset 12-10-8"}),
                           clipboardSets && Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => updateExercise(exIdx, { sets: JSON.parse(JSON.stringify(clipboardSets)) }), children: "Colar séries" }),
                           Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => duplicateExercise(exIdx), children: "Duplicar" }),
-                          Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setReplaceExerciseIdx(exIdx),children:"Substituir exercício"}),
+                          Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>{setReplaceExerciseIdx(exIdx);setCatalogOpen(true);requestAnimationFrame(()=>document.getElementById("eg-presc-catalog")?.scrollIntoView({block:"start"}));},children:"Substituir exercício"}),
                           Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm eg-btn-danger", onClick: () => removeExercise(exIdx), children: "Remover" })
                         ]
                       })
@@ -1046,13 +1060,13 @@ function EgPrescricaoModule() {
                       Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Bloco" }), Z9.jsx("select", { className: "eg-select", "aria-label": "Bloco", value: ex.block, onChange: e => updateExercise(exIdx, { block: e.target.value }), children: EG_PRO_BLOCKS.map(([v, l]) => Z9.jsx("option", { value: v, children: l }, v)) })] }),
                       Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Método" }), Z9.jsx("select", { className: "eg-select", "aria-label": "Método", value: ex.method || "tradicional", onChange: e => updateExercise(exIdx, egProMethodPatch(e.target.value)), children: EG_PRO_METHODS.map(([v, l]) => Z9.jsx("option", { value: v, children: l }, v)) })] }),
                       egProMethodFields(ex,patch=>updateExercise(exIdx,patch)),
-                      Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Descanso em lote (s)" }), Z9.jsx("input", { type: "number", min: 0, max: 900, className: "eg-input", placeholder: "Aplicar a todas", onBlur: e => e.target.value && batchApplyRest(exIdx, e.target.value) })] }),
+                      Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Descanso em lote (s)" }), Z9.jsx("input", { type: "number", min: 0, max: 900, className: "eg-input", placeholder: "Aplicar a todas", "aria-label":"Descanso em lote (s)", onBlur: e => e.target.value && batchApplyRest(exIdx, e.target.value) })] }),
                       Z9.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: "0.82rem", alignSelf: "end", minHeight: 40 }, children: [Z9.jsx("input", { type: "checkbox", checked: Boolean(ex.unilateral), onChange: e => updateExercise(exIdx, { unilateral: e.target.checked }) }), "Unilateral (E/D)"] })
                     ]
                   }),
 
                   Z9.jsx("div", {
-                    className: "eg-table-wrap",
+                    className: "eg-table-wrap eg-presc-series",
                     children: Z9.jsxs("table", {
                       className: "eg-table",
                       children: [
@@ -1075,40 +1089,40 @@ function EgPrescricaoModule() {
                             const tut = egProCalcTUT(s.cadence, s.reps);
                             return Z9.jsxs("tr", {
                               children: [
-                                Z9.jsx("td", { children: sIdx + 1 }),
-                                Z9.jsx("td", { children: Z9.jsx("select", { className: "eg-select", style: { minHeight: 32, minWidth: 104, padding: "4px 6px", fontSize: "0.78rem" }, "aria-label": "Tipo da série", value: s.type || "trabalho", onChange: e => updateSet(exIdx, sIdx, { type: e.target.value }), children: EG_PRO_SET_TYPES.map(([v, l]) => Z9.jsx("option", { value: v, children: l }, v)) }) }),
+                                Z9.jsx("td", { "data-label":"Série",className:"eg-series-number", children: sIdx + 1 }),
+                                Z9.jsx("td", { "data-label":"Tipo", children: Z9.jsx("select", { className: "eg-select", style: { minHeight: 32, minWidth: 104, padding: "4px 6px", fontSize: "0.78rem" }, "aria-label": "Tipo da série", value: s.type || "trabalho", onChange: e => updateSet(exIdx, sIdx, { type: e.target.value }), children: EG_PRO_SET_TYPES.map(([v, l]) => Z9.jsx("option", { value: v, children: l }, v)) }) }),
                                 ex.block === "cardiovascular"
                                   ? Z9.jsxs(Z9.Fragment, {
                                       children: [
-                                        Z9.jsx("td", { children: Z9.jsx("input", { type: "number", step: "0.1", className: "eg-input", style: { minHeight: 32, width: 76 }, "aria-label": "Distância", value: egFromKm(s.distanceKm || 0, dUnit), onChange: e => { const v = Number(e.target.value) || 0; updateSet(exIdx, sIdx, { distanceKm: dUnit === "mi" ? v / 0.621371 : v }); } }) }),
-                                        Z9.jsx("td", { children: Z9.jsx("input", { type: "number", className: "eg-input", style: { minHeight: 32, width: 78 }, "aria-label": "Duração (s)", value: s.durationSec || 0, onChange: e => updateSet(exIdx, sIdx, { durationSec: Number(e.target.value) || 0 }) }) }),
-                                        Z9.jsx("td", { children: Z9.jsx("input", { type: "number", step: "0.5", className: "eg-input", style: { minHeight: 32, width: 72 }, "aria-label": "Velocidade média", value: egFromKm(s.speedKmh || 0, dUnit), onChange: e => { const v = Number(e.target.value) || 0; updateSet(exIdx, sIdx, { speedKmh: dUnit === "mi" ? v / 0.621371 : v }); } }) })
+                                        Z9.jsx("td", { "data-label":"Distância", children: Z9.jsx("input", { type: "number", min:0,max:egFromKm(1000,dUnit),step: "0.1", className: "eg-input", style: { minHeight: 32, width: 76 }, "aria-label": "Distância", value: egFromKm(s.distanceKm || 0, dUnit), onChange: e => { const v = Number(e.target.value) || 0; updateSet(exIdx, sIdx, { distanceKm: dUnit === "mi" ? v / 0.621371 : v }); } }) }),
+                                        Z9.jsx("td", { "data-label":"Duração (s)", children: Z9.jsx("input", { type: "number", min:1,max:86400,step:1,className: "eg-input", style: { minHeight: 32, width: 78 }, "aria-label": "Duração (s)", value: s.durationSec || 0, onChange: e => updateSet(exIdx, sIdx, { durationSec: Number(e.target.value) || 0 }) }) }),
+                                        Z9.jsx("td", { "data-label":"Velocidade", children: Z9.jsx("input", { type: "number", min:0,max:egFromKm(1000,dUnit),step: "0.5", className: "eg-input", style: { minHeight: 32, width: 72 }, "aria-label": "Velocidade média", value: egFromKm(s.speedKmh || 0, dUnit), onChange: e => { const v = Number(e.target.value) || 0; updateSet(exIdx, sIdx, { speedKmh: dUnit === "mi" ? v / 0.621371 : v }); } }) })
                                       ]
                                     })
                                   : Z9.jsxs(Z9.Fragment, {
                                       children: [
-                                        Z9.jsx("td", { children: Z9.jsx("input", { className: "eg-input", style: { minHeight: 32, width: 68 }, type: egProExerciseSemantics(ex).isometric ? "number" : "text", "aria-label": "Repetições ou tempo", value: egProExerciseSemantics(ex).isometric ? (s.durationSec || "") : (s.reps || ""), onChange: e => updateSet(exIdx, sIdx, egProExerciseSemantics(ex).isometric ? {durationSec:Number(e.target.value)||0} : { reps: e.target.value }) }) }),
-                                        Z9.jsx("td", {
+                                        Z9.jsx("td", { "data-label":"Repetições / tempo", children: Z9.jsx("input", { className: "eg-input", style: { minHeight: 32, width: 68 }, type: egProExerciseSemantics(ex).isometric ? "number" : "text", min:egProExerciseSemantics(ex).isometric?1:undefined,max:egProExerciseSemantics(ex).isometric?86400:undefined,maxLength:egProExerciseSemantics(ex).isometric?undefined:9,pattern:egProExerciseSemantics(ex).isometric?undefined:"[0-9]{1,3}( *[-–] *[0-9]{1,3})?",inputMode:egProExerciseSemantics(ex).isometric?"numeric":"text", "aria-label": "Repetições ou tempo", value: egProExerciseSemantics(ex).isometric ? (s.durationSec || "") : (s.reps || ""), onChange: e => updateSet(exIdx, sIdx, egProExerciseSemantics(ex).isometric ? {durationSec:Number(e.target.value)||0} : { reps: e.target.value }) }) }),
+                                        Z9.jsx("td", { "data-label":"Carga",
                                           children: ex.unilateral
                                             ? Z9.jsxs("div", { style: { display: "flex", gap: 4 }, children: [
-                                                Z9.jsx("input", { type: "number", step: "0.5", className: "eg-input", style: { minHeight: 32, width: 58 }, "aria-label": "Carga esquerda", value: egFromKg(s.weightLeftKg || 0, wUnit), onChange: e => updateSet(exIdx, sIdx, { weightLeftKg: egToKg(e.target.value, wUnit) }), "aria-label": "Carga esquerda" }),
-                                                Z9.jsx("input", { type: "number", step: "0.5", className: "eg-input", style: { minHeight: 32, width: 58 }, "aria-label": "Carga direita", value: egFromKg(s.weightRightKg || 0, wUnit), onChange: e => updateSet(exIdx, sIdx, { weightRightKg: egToKg(e.target.value, wUnit) }), "aria-label": "Carga direita" })
+                                                Z9.jsx("input", { type: "number", min:0,max:egFromKg(1000,wUnit),step: "0.5", className: "eg-input", style: { minHeight: 32, width: 58 }, "aria-label": "Carga esquerda", value: egFromKg(s.weightLeftKg || 0, wUnit), onChange: e => updateSet(exIdx, sIdx, { weightLeftKg: egToKg(e.target.value, wUnit) }) }),
+                                                Z9.jsx("input", { type: "number", min:0,max:egFromKg(1000,wUnit),step: "0.5", className: "eg-input", style: { minHeight: 32, width: 58 }, "aria-label": "Carga direita", value: egFromKg(s.weightRightKg || 0, wUnit), onChange: e => updateSet(exIdx, sIdx, { weightRightKg: egToKg(e.target.value, wUnit) }) })
                                               ] })
-                                            : Z9.jsx("input", { type: "number", step: "0.5", className: "eg-input", style: { minHeight: 32, width: 74 }, "aria-label": "Carga", value: egFromKg(s.weightKg || 0, wUnit), onChange: e => updateSet(exIdx, sIdx, { weightKg: egToKg(e.target.value, wUnit) }) })
+                                            : Z9.jsx("input", { type: "number", min:0,max:egFromKg(1000,wUnit),step: "0.5", className: "eg-input", style: { minHeight: 32, width: 74 }, "aria-label": "Carga", value: egFromKg(s.weightKg || 0, wUnit), onChange: e => updateSet(exIdx, sIdx, { weightKg: egToKg(e.target.value, wUnit) }) })
                                         }),
-                                        Z9.jsx("td", { children: Z9.jsxs("div", { style: { display: "flex", gap: 4 }, children: [
+                                        Z9.jsx("td", { "data-label":"RIR / RPE", children: Z9.jsxs("div", { style: { display: "flex", gap: 4 }, children: [
                                           Z9.jsx("input", { type: "number", min: 0, max: 10, className: "eg-input", style: { minHeight: 32, width: 48 }, "aria-label": "RIR", value: s.rir ?? "", placeholder: "RIR", onChange: e => updateSet(exIdx, sIdx, { rir: e.target.value }) }),
                                           Z9.jsx("input", { type: "number", min: 1, max: 10, className: "eg-input", style: { minHeight: 32, width: 48 }, "aria-label": "RPE", value: s.rpe ?? "", placeholder: "RPE", onChange: e => updateSet(exIdx, sIdx, { rpe: e.target.value }) })
                                         ] }) }),
-                                        Z9.jsx("td", { children: Z9.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4 }, children: [
+                                        Z9.jsx("td", { "data-label":"Cadência / TUT", children: Z9.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4 }, children: [
                                           Z9.jsx("input", { className: "eg-input", style: { minHeight: 32, width: 76 }, "aria-label": "Cadência", value: s.cadence || "", placeholder: "3-1-1-0", onChange: e => updateSet(exIdx, sIdx, { cadence: e.target.value }) }),
                                           tut ? Z9.jsx("small", { style: { color: "var(--label-2)" }, children: `${tut}s` }) : null
                                         ] }) })
                                       ]
                                     }),
-                                Z9.jsx("td", { children: Z9.jsx("input", { type: "number", min: 0, max: 900, className: "eg-input", style: { minHeight: 32, width: 64 }, "aria-label": "Descanso (s)", value: s.rest ?? 60, onChange: e => updateSet(exIdx, sIdx, { rest: Number(e.target.value) || 0 }) }) }),
-                                Z9.jsx("td",{children:Z9.jsx("input",{className:"eg-input",placeholder:"Observações da série",maxLength:500,value:s.notes||"",onChange:e=>updateSet(exIdx,sIdx,{notes:e.target.value})})}),
-                                Z9.jsx("td", { children: Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => updateExercise(exIdx, { sets: ex.sets.filter((_, i) => i !== sIdx) }), "aria-label": "Remover série", children: "×" }) })
+                                Z9.jsx("td", { "data-label":"Descanso (s)", children: Z9.jsx("input", { type: "number", min: 0, max: 900, className: "eg-input", style: { minHeight: 32, width: 64 }, "aria-label": "Descanso (s)", value: s.rest ?? 60, onChange: e => updateSet(exIdx, sIdx, { rest: Number(e.target.value) || 0 }) }) }),
+                                Z9.jsx("td",{"data-label":"Observações",children:Z9.jsx("input",{className:"eg-input",placeholder:"Observações da série","aria-label":"Observações da série",maxLength:500,value:s.notes||"",onChange:e=>updateSet(exIdx,sIdx,{notes:e.target.value})})}),
+                                Z9.jsx("td", { "data-label":"Ação", children: Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => updateExercise(exIdx, { sets: ex.sets.filter((_, i) => i !== sIdx) }), "aria-label": "Remover série", children: "×" }) })
                               ]
                             }, sIdx);
                           })
@@ -1138,7 +1152,10 @@ function EgPrescricaoModule() {
           Z9.jsxs("aside", {
             className: "eg-card",
             children: [
-              Z9.jsx("h2", { style: { margin: "0 0 10px", fontSize: "1rem" }, children: "Resumo e validação" }),
+              Z9.jsx("button",{type:"button",className:"eg-btn eg-summary-toggle","aria-expanded":summaryOpen,"aria-controls":"eg-presc-summary",onClick:()=>setSummaryOpen(v=>!v),children:summaryOpen?"Recolher resumo e validação":"Mostrar resumo e validação"}),
+              !summaryOpen && analysis.errors.length>0 && Z9.jsx("div",{className:"eg-alert eg-alert-danger",role:"alert",children:analysis.errors.join(" ")}),
+              Z9.jsxs("div",{id:"eg-presc-summary",hidden:!summaryOpen,children:[
+              Z9.jsx("h2",{style:{fontSize:"1rem",margin:"0 0 10px"},children:"Resumo e validação"}),
               Z9.jsx("div", {
                 style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 },
                 children: [
@@ -1211,6 +1228,7 @@ function EgPrescricaoModule() {
                   }))
                 ]
               })
+            ]})
             ]
           })
         ]
@@ -1639,8 +1657,8 @@ function EgProgramasModule() {
               Z9.jsxs("div", {
                 className: "eg-grid-4",
                 children: [
-                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Pesquisar programas" }), Z9.jsx("input", { className: "eg-input", value: search, onChange: e => setSearch(e.target.value), placeholder: "Full Body, PPL, ABC…" })] }),
-                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Novo programa" }), Z9.jsx("input", { className: "eg-input", value: newProgName, onChange: e => setNewProgName(e.target.value), placeholder: "Ex.: Hipertrofia 4x Intermediário" })] }),
+                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Pesquisar programas" }), Z9.jsx("input", { className: "eg-input", "aria-label":"Pesquisar programas", value: search, onChange: e => setSearch(e.target.value), placeholder: "Full Body, PPL, ABC…" })] }),
+                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Novo programa" }), Z9.jsx("input", { className: "eg-input", "aria-label":"Novo programa",value: newProgName, onChange: e => setNewProgName(e.target.value), placeholder: "Ex.: Hipertrofia 4x Intermediário" })] }),
                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Divisão" }), Z9.jsxs("select", { className: "eg-select", "aria-label": "Divisão do programa", value: newProgSplit, onChange: e => setNewProgSplit(e.target.value), children: ["Full Body", "Upper/Lower", "Upper/Lower/Arms", "Push/Pull/Legs", "ABC", "ABCD", "ABCDE", "Personalizado"].map(s => Z9.jsx("option", { value: s, children: s }, s)) })] }),
                   Z9.jsxs("div", { style: { display: "flex", gap: 8, alignItems: "end" }, children: [
                     Z9.jsx("button", { type: "submit", className: "eg-btn eg-btn-primary", children: "+ Criar" }),
@@ -1723,13 +1741,13 @@ function EgProgramasModule() {
                   className: "eg-grid-4",
                   style: { marginBottom: 12 },
                   children: [
-                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Nome do programa" }), Z9.jsx("input", { className: "eg-input", required: true, maxLength: 100, value: editProg.name, onChange: e => mutateEdit(p => { p.name = e.target.value; return p; }) })] }),
-                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Divisão" }), Z9.jsxs("select", { className: "eg-select", value: editProg.split || "Personalizado", onChange: e => mutateEdit(p => { p.split = e.target.value; return p; }), children: ["ABC", "ABCD", "ABCDE", "Full Body", "Upper/Lower", "Upper/Lower/Arms", "PPL", "Personalizado"].map(sp => Z9.jsx("option", { value: sp, children: sp }, sp)) })] }),
-                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Frequência semanal" }), Z9.jsx("input", { className: "eg-input", type: "number", min: 1, max: 7, value: editProg.frequency || editProg.days.length, onChange: e => mutateEdit(p => { p.frequency = Number(e.target.value); return p; }) })] }),
-                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Duração (semanas)" }), Z9.jsx("input", { className: "eg-input", type: "number", min: 1, max: 52, value: editProg.weeks || 6, onChange: e => mutateEdit(p => { p.weeks = Number(e.target.value); return p; }) })] })
+                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Nome do programa" }), Z9.jsx("input", { className: "eg-input", "aria-label":"Nome do programa",required: true, maxLength: 100, value: editProg.name, onChange: e => mutateEdit(p => { p.name = e.target.value; return p; }) })] }),
+                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Divisão" }), Z9.jsxs("select", { className: "eg-select", "aria-label":"Divisão do programa em edição",value: editProg.split || "Personalizado", onChange: e => mutateEdit(p => { p.split = e.target.value; return p; }), children: ["ABC", "ABCD", "ABCDE", "Full Body", "Upper/Lower", "Upper/Lower/Arms", "PPL", "Personalizado"].map(sp => Z9.jsx("option", { value: sp, children: sp }, sp)) })] }),
+                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Frequência semanal" }), Z9.jsx("input", { className: "eg-input", type: "number", min: 1, max: 7, "aria-label":"Frequência semanal",value: editProg.frequency || editProg.days.length, onChange: e => mutateEdit(p => { p.frequency = Number(e.target.value); return p; }) })] }),
+                    Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Duração (semanas)" }), Z9.jsx("input", { className: "eg-input", type: "number", min: 1, max: 52, "aria-label":"Duração (semanas)",value: editProg.weeks || 6, onChange: e => mutateEdit(p => { p.weeks = Number(e.target.value); return p; }) })] })
                   ]
                 }),
-                Z9.jsxs("div", { className: "eg-field", style: { marginBottom: 14 }, children: [Z9.jsx("label", { children: "Descrição / Observações do programa" }), Z9.jsx("input", { className: "eg-input", maxLength: 300, value: editProg.notes || "", onChange: e => mutateEdit(p => { p.notes = e.target.value; return p; }) })] }),
+                Z9.jsxs("div", { className: "eg-field", style: { marginBottom: 14 }, children: [Z9.jsx("label", { children: "Descrição / Observações do programa" }), Z9.jsx("input", { className: "eg-input", maxLength: 300, "aria-label":"Descrição / Observações do programa",value: editProg.notes || "", onChange: e => mutateEdit(p => { p.notes = e.target.value; return p; }) })] }),
 
                 // Gerenciador de Dias (A/B/C/D/E...)
                 Z9.jsxs("div", {

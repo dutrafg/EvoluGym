@@ -117,7 +117,7 @@ function EgProDashboard() {
           Z9.jsxs("div", {
             className: "eg-pro-actions",
             children: [
-              Z9.jsx(hr, { className: "eg-btn eg-btn-primary", to: "/personal-local", children: "+ Alunos" }),
+              Z9.jsx(hr, { className: "eg-btn eg-btn-primary", to: "/personal-local", children: "Ver alunos" }),
               Z9.jsx(hr, { className: "eg-btn", to: "/prescricao", children: "Nova ficha" }),
               Z9.jsx(hr, { className: "eg-btn", to: "/treinos", children: "Iniciar treino" }),
               Z9.jsx(hr, { className: "eg-btn", to: "/agenda", children: "Agenda" }),
@@ -159,7 +159,7 @@ function EgProDashboard() {
       }),
 
       Z9.jsx("section", {
-        className: "eg-kpi-grid",
+        className: "eg-kpi-grid eg-dashboard-kpis",
         "aria-label": "Indicadores operacionais",
         children: allKpis.filter(k => visibleKpis.includes(k.id)).map(k => Z9.jsxs("article", {
           className: "eg-kpi-card",
@@ -255,7 +255,7 @@ function EgProDashboard() {
             ]
           }),
           activeStudents.length === 0
-            ? Z9.jsx("div", { className: "eg-empty", children: "Sem alunos ativos cadastrados. Clique em \"+ Alunos\" para iniciar." })
+            ? Z9.jsx("div", { className: "eg-empty", children: "Sem alunos ativos cadastrados. Use Ver alunos para iniciar." })
             : Z9.jsx("div", {
                 className: "eg-grid-3",
                 children: activeStudents.slice(0, 6).map(r => {
@@ -304,6 +304,7 @@ function EgProStudentsPage() {
   const [showCreate, setShowCreate] = X9.useState(false);
   const [newStu, setNewStu] = X9.useState({ name: "", goals: "", restrictions: "", notes: "" });
   const [stuMsg, setStuMsg] = X9.useState("");
+  const [nameError,setNameError]=X9.useState("");
   const [busyStu, setBusyStu] = X9.useState(false);
   const busyStuRef=X9.useRef(false);
   const [extraRows, setExtraRows] = X9.useState([]);
@@ -320,15 +321,22 @@ function EgProStudentsPage() {
   function cancelNewStudent(){
     if(busyStuRef.current)return;
     if(Object.values(newStu).some(Boolean)&&!window.confirm("Descartar cadastro não salvo?"))return;
-    setNewStu({name:"",goals:"",restrictions:"",notes:""});setShowCreate(false);requestAnimationFrame(()=>document.getElementById("eg-create-student-trigger")?.focus());
+    setNewStu({name:"",goals:"",restrictions:"",notes:""});setNameError("");setShowCreate(false);requestAnimationFrame(()=>document.getElementById("eg-create-student-trigger")?.focus());
   }
   async function handleCreateStudent(e) {
     e.preventDefault();
-    if (!newStu.name.trim() || busyStuRef.current) return;
+    if (busyStuRef.current) return;
+    const name=newStu.name.trim();
+    const invalid=egProValidateNewStudentName(name);
+    if(invalid){setNameError(invalid);document.getElementById("eg-new-stu-name")?.focus();return;}
+    setNameError("");
     busyStuRef.current=true;setBusyStu(true);
     setStuMsg("");
     try {
-      await dCe({ name: newStu.name.trim(), goals: newStu.goals.trim(), restrictions: newStu.restrictions.trim(), notes: newStu.notes.trim() });
+      // Confirmar homônimo sem utilizar o nome como identidade, inclusive em cadastros arquivados.
+      const existing=await egProListAllStudents();
+      if(egProFindHomonyms(name,existing).length>0&&!window.confirm("Já existe um aluno com nome semelhante. Cadastrar outra pessoa com identidade própria?")){document.getElementById("eg-new-stu-name")?.focus();return;}
+      await dCe({ name, goals: newStu.goals.trim(), restrictions: newStu.restrictions.trim(), notes: newStu.notes.trim() });
       setNewStu({ name: "", goals: "", restrictions: "", notes: "" });
       setShowCreate(false);
       setStuMsg("Aluno cadastrado com sucesso.");
@@ -428,14 +436,14 @@ function EgProStudentsPage() {
           }),
           stuMsg && Z9.jsx("div", { role: "status", className: "eg-alert eg-alert-ok", children: stuMsg }),
           showCreate && Z9.jsxs("form", {
-            onSubmit: handleCreateStudent,onKeyDown:e=>{if(e.key==="Escape"){e.preventDefault();cancelNewStudent();}},
+            onSubmit: handleCreateStudent,noValidate:true,onKeyDown:e=>{if(e.key==="Escape"){e.preventDefault();cancelNewStudent();}},
             style: { padding: 12, marginBottom: 14, borderRadius: 12, border: "1px solid var(--acc-line)", background: "var(--bg-el)" },
             children: [
               Z9.jsxs("div", {
                 className: "eg-grid-3",
                 style: { marginBottom: 10 },
                 children: [
-                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { htmlFor: "eg-new-stu-name", children: "Nome completo" }), Z9.jsx("input", { id: "eg-new-stu-name", autoFocus:true, className: "eg-input", required: true, value: newStu.name, onChange: e => setNewStu({ ...newStu, name: e.target.value }), placeholder: "Nome do aluno" })] }),
+                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { htmlFor: "eg-new-stu-name", children: "Nome completo" }), Z9.jsx("input", { id: "eg-new-stu-name", autoFocus:true, className: "eg-input", required: true, maxLength:100, "aria-invalid":Boolean(nameError),"aria-describedby":nameError?"eg-new-stu-name-error":undefined,value: newStu.name, onChange: e => {setNewStu({ ...newStu, name: e.target.value });setNameError("");}, placeholder: "Nome do aluno" }), nameError&&Z9.jsx("span",{id:"eg-new-stu-name-error",role:"alert",className:"eg-field-error",children:nameError})] }),
                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { htmlFor: "eg-new-stu-goal", children: "Objetivo" }), Z9.jsx("input", { id: "eg-new-stu-goal", className: "eg-input", value: newStu.goals, onChange: e => setNewStu({ ...newStu, goals: e.target.value }), placeholder: "Ex.: Hipertrofia, força, saúde" })] }),
                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { htmlFor: "eg-new-stu-rest", children: "Restrições" }), Z9.jsx("input", { id: "eg-new-stu-rest", className: "eg-input", value: newStu.restrictions, onChange: e => setNewStu({ ...newStu, restrictions: e.target.value }), placeholder: "Opcional" })] })
                 ]
@@ -498,9 +506,9 @@ function EgProStudentsPage() {
               })
             ]
           }),
-          !loading && filtered.length === 0 && Z9.jsx("p",{className:"eg-muted",role:"status",style:{padding:"16px 0"},children:"Nenhum aluno exibido. Use + Novo aluno para cadastrar ou ajuste os filtros."}),
+          !loading && filtered.length === 0 && Z9.jsxs("div",{className:"eg-empty",children:[Z9.jsx("p",{role:"status",children:"Nenhum aluno exibido. Ajuste os filtros ou cadastre um aluno."}),!showCreate&&Z9.jsx("button",{type:"button",className:"eg-btn",onClick:()=>setShowCreate(true),children:"Cadastrar primeiro aluno"})]}),
           !loading && filtered.length > 0 && Z9.jsx("div", {
-            className: "eg-table-wrap",
+            className:"eg-table-wrap eg-students-list",
             children: Z9.jsxs("table", {
               className: "eg-table",
               children: [
@@ -523,12 +531,12 @@ function EgProStudentsPage() {
                     const overdue = rd && Date.parse(rd) < nowMs;
                     return Z9.jsxs("tr", {
                       children: [
-                        Z9.jsx("td", { children: Z9.jsx("strong", { children: egProStudentLabel(r, mergedRows) }) }),
-                        Z9.jsx("td", { children: Z9.jsx("span", { className: `eg-badge ${r.archived ? "eg-badge-neutral" : "eg-badge-ok"}`, children: r.archived ? "○ Arquivado" : "● Ativo" }) }),
-                        Z9.jsx("td", { children: p ? p.name : "Nativa / não vinculada" }),
-                        Z9.jsx("td", { children: rd ? Z9.jsx("span", { className: `eg-badge ${overdue ? "eg-badge-danger" : "eg-badge-info"}`, children: `${overdue ? "⚠ " : ""}${rd.split("-").reverse().join("/")}` }) : "—" }),
-                        Z9.jsx("td", { children: String(r.sessions || 0) }),
-                        Z9.jsx("td", {
+                        Z9.jsx("td", {"data-label":"Aluno", children: Z9.jsx("strong", { children: egProStudentLabel(r, mergedRows) }) }),
+                        Z9.jsx("td", {"data-label":"Status", children: Z9.jsx("span", { className: `eg-badge ${r.archived ? "eg-badge-neutral" : "eg-badge-ok"}`, children: r.archived ? "○ Arquivado" : "● Ativo" }) }),
+                        Z9.jsx("td", {"data-label":"Ficha vigente", children: p ? p.name : "Nativa / não vinculada" }),
+                        Z9.jsx("td", {"data-label":"Revisão", children: rd ? Z9.jsx("span", { className: `eg-badge ${overdue ? "eg-badge-danger" : "eg-badge-info"}`, children: `${overdue ? "⚠ " : ""}${rd.split("-").reverse().join("/")}` }) : "—" }),
+                        Z9.jsx("td", {"data-label":"Sessões / 30d", children: String(r.sessions || 0) }),
+                        Z9.jsx("td", {"data-label":"Ações",
                           children: Z9.jsxs("div", {
                             className: "eg-pro-actions",
                             children: [
@@ -841,7 +849,7 @@ function EgUnifiedProfilePage() {
             className: "eg-card-head",
             children: [
               Z9.jsx("h2", { children: "Agenda e frequência do aluno" }),
-              Z9.jsx(hr, { className: "eg-btn eg-btn-sm eg-btn-primary", to: "/agenda", children: "Gerenciar na Agenda" })
+              Z9.jsx(hr, { className: "eg-btn eg-btn-sm eg-btn-primary", to: "/agenda?student="+encodeURIComponent(id), children: "Gerenciar na Agenda" })
             ]
           }),
           agenda.length === 0

@@ -1,4 +1,4 @@
-# EvoluGym Professional 2.0 (0.1-R205) — Fonte Modular e Build Reprodutível
+# EvoluGym Professional 2.0 (0.1-R210) — Fonte Modular e Build Reprodutível
 
 ## Dependências
 - Python 3.10+ (apenas biblioteca padrão: `argparse`, `hashlib`, `os`).
@@ -6,13 +6,13 @@
 
 ## Comando de Build (HTML Portátil + Alvo PWA)
 ```bash
-python3 build_r205.py -o EvoluGym-Professional-R200-EXECUTAVEL.html --pwa-output ../pwa/index.html
+python3 build_r210.py -o EvoluGym-Professional-R210-EXECUTAVEL.html --pwa-output ../pwa/index.html
 ```
 
 ## Estrutura
 - `base_core_r165.html`: núcleo preservado com marcadores de injeção `/*__EG_R175_CSS__*/` e `/*__EG_R175_JS__*/`.
 - `r180_modules/01_styles_r113_r117.css` até `09_modo_aluno_diag_r183_r184.js`: módulos CSS/JS em ordem determinística.
-- `build_r205.py`: compilador determinístico para os alvos Portátil e PWA.
+- `build_r210.py`: compilador determinístico para os alvos Portátil e PWA.
 
 ## Licenciamento
 Preserva integralmente os avisos de licença AGPL-3.0 e créditos do OpenGym.
@@ -22,3 +22,5 @@ Base oficial: EvoluGym R191, SHA-256 c8f6c82e6859181e3a49ce550a364be65e000739851
 Distribuir código e fontes nos termos AGPL v3, mantendo avisos originais. Arquivos Gym visual não estão incluídos no pacote PWA/HTML (somente ícones vetoriais e bitmaps do aplicativo), não usar/hotlinkar mídia licenciada exclusivamente ao openGym; qualquer reutilização comercial exige autorização específica do titular. O recurso de mídia personalizada aceita apenas arquivos fornecidos pelo usuário, de sua autoria ou por ele licenciados.
 
 Base da revisão 205: árvore Git da main R200 8c4e52c0d261547f85b7864fb0f5dbe8f3a1ed76. O núcleo R200 foi instrumentado para diagnóstico, mantendo a compilação determinística em Python. Os scripts de transformação e testes estão em qa/ no pacote de código-fonte.
+
+Base oficial da R210: candidata R205, commit ab8739ba43de2b39510caee45588373cad52d233 da branch de estabilização, HTML SHA-256 dc3d73660ab149ae7b1b0df757a0231319302a7d3e3f5b6dad0da0d384b9979a. R200 permanece em produção. As fontes da R210 foram alteradas modularmente; a R205 é referência e não foi modificada.

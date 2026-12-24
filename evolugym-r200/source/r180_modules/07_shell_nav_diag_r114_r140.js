@@ -246,7 +246,7 @@ function EgAdaptiveShell() {
   const hiddenModule=!activeMod.core&&!profile.enabled.includes(activeMod.id);
 
   // R168 — Barra inferior mobile fixa nos 4 fluxos principais + "Mais"
-  // Ordem obrigatória: Início, Alunos, Fichas, Treino, Mais
+  // Ordem obrigatória: Início, Alunos, Prescrição, Treinamento, Mais
   const MOBILE_PRIMARY_IDS = ["home", "students", "prescricao", "treinos"];
   const mobilePrimary = MOBILE_PRIMARY_IDS
     .map(id => enabledNav.find(m => m.id === id))
@@ -444,7 +444,24 @@ async function egProRunExtraDiagnostics(onResult) {
   await runCheck("r113-fullwidth-layout", "R113 · Largura integral sem teto global de 1120px", () => {
     const el = document.querySelector(".eg-pro-main-wrap");
     if (!egR205Assert("Não deve ocorrer: !el",!(!egR205Observe("el",(el))))) throw new Error("Shell adaptativo ausente.");
-    return `main-wrap=${Math.round(el.getBoundingClientRect().width)}px, viewport=${window.innerWidth}px`;
+    // Sonda DOM descartável: usa as classes reais de CSS e não modifica fichas do usuário.
+    const probe=document.createElement("div");
+    probe.className="eg-presc-editor";
+    probe.style.cssText="position:fixed;left:-20000px;top:0;width:230px;padding:0;visibility:hidden;contain:layout;";
+    probe.innerHTML='<div class="eg-table-wrap eg-presc-series"><table class="eg-table"><tbody><tr><td data-label="Repetições"><input class="eg-input" aria-label="Repetições" value="12"></td><td data-label="Carga"><input class="eg-input" aria-label="Carga" value="40"></td><td data-label="Descanso"><input class="eg-input" aria-label="Descanso" value="90"></td></tr></tbody></table></div>';
+    document.body.append(probe);
+    let width,scroll,grid,minHeight,labels;
+    try{
+      const wrap=probe.firstElementChild;
+      width=wrap.clientWidth;scroll=wrap.scrollWidth;grid=getComputedStyle(probe.querySelector("tr")).display;
+      minHeight=Math.min(...Array.from(probe.querySelectorAll("input"),n=>n.getBoundingClientRect().height));
+      labels=Array.from(probe.querySelectorAll("input")).every(n=>Boolean(n.getAttribute("aria-label")));
+      if(!egR205Assert("R210 sonda: largura de série sem overflow",scroll<=width+2))throw Error("Sonda de série excede largura.");
+      if(!egR205Assert("R210 sonda: cartões responsivos",grid==="grid"))throw Error("Cartões de série não ativaram.");
+      if(!egR205Assert("R210 sonda: altura dos controles >=44px",minHeight>=43))throw Error("Controles de série abaixo do alvo.");
+      if(!egR205Assert("R210 sonda: campos têm nomes acessíveis",labels))throw Error("Sonda com campo sem nome acessível.");
+    }finally{probe.remove();}
+    return `main-wrap=${Math.round(el.getBoundingClientRect().width)}px, viewport=${window.innerWidth}px; sonda CSS isolada=${width}/${scroll}px, layout=${grid}, altura mínima=${minHeight}px. Fluxos reais de acessibilidade e responsividade: testes externos.`;
   });
 
   await runCheck("r114-nine-modules", "R114 · Arquitetura de 9 módulos com rotas distintas", () => {
@@ -473,7 +490,18 @@ async function egProRunExtraDiagnostics(onResult) {
     p.days[0].exercises.push({ id: "c1", name: "Esteira", block: "cardiovascular", muscle: "Cardiovascular", equipment: "machine", unilateral: false, method: "tradicional", sets: [{ type: "trabalho", distanceKm: 5, durationSec: 1800, rest: 0 }] });
     const an = egProAnalyzePrescription(p);
     if (!egR205Assert("Não deve ocorrer: !an.valid || an.cardioDistanceKm !== 5 || an.strengthVolumeKg <= 0",!(((!egR205Observe("an.valid",(an.valid)))||egR205Compare("an.cardioDistanceKm !== 5","!==",(an.cardioDistanceKm),(5)))||egR205Compare("an.strengthVolumeKg <= 0","<=",(an.strengthVolumeKg),(0))))) throw new Error("Separação força/cardio falhou.");
-    return `Força=${an.strengthVolumeKg}kg, Cardio=${an.cardioDistanceKm}km (${an.cardioDurationMin}min).`;
+    const sample=p.days[0].exercises[0].sets[0], original={...sample};
+    sample.reps="-5";sample.cadence="3-1-1-0";
+    const neg=egProAnalyzePrescription(p);
+    if(!egR205Assert("R210 repetição negativa rejeitada",!neg.valid&&neg.errors.some(x=>x.includes("Repetições inválidas"))))throw Error("Repetição negativa aceita.");
+    if(!egR205Assert("R210 cadência válida não acusada",!neg.errors.some(x=>x.includes("Cadência inválida"))))throw Error("Erro secundário de cadência.");
+    sample.cadence="abc";const both=egProAnalyzePrescription(p);
+    if(!egR205Assert("R210 erros independentes",both.errors.some(x=>x.includes("Repetições inválidas"))&&both.errors.some(x=>x.includes("Cadência inválida"))))throw Error("Validação independente falhou.");
+    Object.assign(sample,original,{weightKg:1001});const limit=egProAnalyzePrescription(p);
+    if(!egR205Assert("R210 limite de carga rejeitado",!limit.valid&&limit.errors.some(x=>x.includes("1000 kg"))))throw Error("Carga fora do limite aceita.");
+    Object.assign(sample,original,{weightKg:0,rest:0});
+    if(!egR205Assert("R210 zero válido",egProAnalyzePrescription(p).valid))throw Error("Carga ou descanso zero válidos rejeitados.");
+    return `Força=${an.strengthVolumeKg}kg, Cardio=${an.cardioDistanceKm}km (${an.cardioDurationMin}min). Regressões de repetição, cadência, limite e zero executadas.`;
   });
 
   await runCheck("r125-programs-seed", "R125 · Biblioteca de programas com 7 modelos editáveis", async () => {
@@ -656,6 +684,10 @@ async function egProRunExtraDiagnostics(onResult) {
     m = egProAppendBodyweight(m, 75.0, "kg", "2026-11-01", "Inicial");
     m = egProAppendBodyweight(m, 76.2, "kg", "2026-12-01", "Atual");
     if (!egR205Assert("Não deve ocorrer: m.weightHistory.length !== 2 || m.bodyweightKg !== 76.2",!(egR205Compare("m.weightHistory.length !== 2","!==",(m.weightHistory.length),(2))||egR205Compare("m.bodyweightKg !== 76.2","!==",(m.bodyweightKg),(76.2))))) throw new Error("Histórico de peso sobrescreveu medição.");
+    for(const [value,expected] of [["","Informe o nome do aluno."],["   ","Informe o nome do aluno."],["123","Informe um nome válido."],["A".repeat(101),"O nome do aluno deve ter até 100 caracteres."],["João Silva",""]]){
+      const observed=egProValidateNewStudentName(value);
+      if(!egR205Assert("R210 erro de nome conforme entrada sintética "+value.length,observed===expected))throw Error("Validação de nome divergente.");
+    }
     const hom = egProFindHomonyms("Joao Silva", [{ id: "1", name: "João   Silva" }, { id: "2", name: "Maria" }], "9");
     if (!egR205Assert("Não deve ocorrer: hom.length !== 1",!egR205Compare("hom.length !== 1","!==",(hom.length),(1)))) throw new Error("Detecção de homônimos falhou.");
     return `Idade=${egProCalcAge("1998-05-14","2026-12-23")}; data futura=${egProCalcAge("2030-01-01","2026-12-23")}; erros=${errs.length}; pesagens=${m.weightHistory.length}; peso=${m.bodyweightKg}; homônimos=${hom.length}.`;
@@ -689,6 +721,10 @@ async function egProRunExtraDiagnostics(onResult) {
       const prescription=await egProApplyProgramAtomic(program,student,{startDate:"2026-12-20"},dbName);
       const ex=prescription.days[0].exercises[0],done=egProExecutionSet(ex,ex.sets[0],{weightKg:45,reps:10,rir:2},true);
       if(!egR205Assert("Não deve ocorrer: done.volumeKg!==450||done.done!==true||done.weightKg!==45",!((egR205Compare("done.volumeKg!==450","!==",(done.volumeKg),(450))||egR205Compare("done.done!==true","!==",(done.done),(true)))||egR205Compare("done.weightKg!==45","!==",(done.weightKg),(45)))))throw Error("Execução divergiu da carga real esperada.");
+      let emptyRejected=false;
+      try{await egProSaveAgendaAtomic({studentId:"",date:"2026-12-23",time:"09:00",repeatWeeks:1,title:"QA"},null,null,dbName);}catch(err){emptyRejected=err.message==="Selecione um aluno.";}
+      if(!egR205Assert("R210 Agenda sem aluno rejeitada",emptyRejected))throw Error("Agenda aceitou aluno ausente.");
+      if(!egR205Assert("R210 Agenda inválida não persistida",(await egProGetAll("agenda",dbName)).length===0))throw Error("Agenda inválida gravada.");
       await egProPut("agenda",{id:"qa_appointment",studentId:student.id,date:"2026-12-23",time:"09:00",status:"scheduled",title:"Treino A",prescriptionId:prescription.id},dbName);
       await egProCompleteSessionAtomic({id:"qa_session",studentId:student.id,prescriptionId:prescription.id,date:"2026-12-23",appointmentId:"qa_appointment",status:"completed",dayName:"Treino A",totalSetsDone:1,totalVolumeKg:450,immutableSnapshot:true,exercises:[{...ex,sets:[done]}]},dbName);
       const sessions=await egProGetByStudent("sessions",student.id,dbName),foreign=await egProGetByStudent("sessions",other.id,dbName);
@@ -748,7 +784,7 @@ async function egProRunExtraDiagnostics(onResult) {
     return `${st.total} exercícios (${st.coreCount} base), ${st.tricepsPrimaryIds.length} Tríceps primários, busca tríceps/triceps=${q1.total}.`;
   });
 
-  await runCheck("r168-mobile-nav-order", "R168 · Barra inferior mobile (Início, Alunos, Fichas, Treino, Mais)", () => {
+  await runCheck("r168-mobile-nav-order", "R168 · Barra inferior mobile (Início, Alunos, Prescrição, Treinamento, Mais)", () => {
     const ids = ["home", "students", "prescricao", "treinos"];
     const found = ids.map(id => EG_PRO_NAV_MODULES.find(m => m.id === id)).filter(Boolean);
     if (!egR205Assert("Não deve ocorrer: found.length !== 4",!egR205Compare("found.length !== 4","!==",(found.length),(4)))) throw new Error("Módulos primários mobile incompletos.");
@@ -871,7 +907,7 @@ if (typeof E9 !== "undefined" && Array.isArray(E9)) {
     ["r157-prescribed-vs-executed", "R157 · Separação cardio/força e exclusão de sessões canceladas/incompletas"],
     ["r159-isolation-no-cross-leak", "R159 · Isolamento estrito entre alunos e homônimos no relatório"],
     ["r167-catalog-canonical", "R167 · Catálogo canônico >= 518 exercícios, 35 tríceps e busca sem acento"],
-    ["r168-mobile-nav-order", "R168 · Barra inferior mobile (Início, Alunos, Fichas, Treino, Mais)"],
+    ["r168-mobile-nav-order", "R168 · Barra inferior mobile (Início, Alunos, Prescrição, Treinamento, Mais)"],
     ["r169-no-legacy-duplication", "R169 · Remoção de telas legadas duplicadas nas páginas Pro"],
     ["r170-profile-4-sections", "R170 · Perfil Unificado consolidado em 4 seções principais"],
     ["r176-adherence-pdf-report", "R176 · PDF de aderência dedicado, período exato, SVG e abertura segura"],

@@ -470,22 +470,30 @@ main {
   gap: 12px;
 }
 
-/* Construtor 3.0 responsivo (biblioteca + ficha + prévia no desktop) */
-.eg-builder-grid {
-  display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1.6fr) minmax(260px, 340px);
-  gap: 16px;
-  align-items: start;
-}
-@media (max-width: 1279px) {
-  .eg-builder-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  }
-}
-@media (max-width: 900px) {
-  .eg-builder-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* R207 — A edição da ficha ocupa toda a largura; biblioteca e resumo são recolhíveis. */
+.eg-builder-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.eg-presc-editor { container-type:inline-size; }
+.eg-presc-catalog { margin:12px 0; padding:12px; border:1px solid var(--sep-op); border-radius:12px; min-width:0; }
+.eg-presc-catalog[hidden], #eg-presc-summary[hidden] { display:none !important; }
+.eg-catalog-toggle { margin:8px 0 12px; }
+.eg-summary-toggle { margin-bottom:12px; }
+.eg-presc-series .eg-table { width:100%; min-width:0; table-layout:auto; }
+.eg-presc-series .eg-table td { min-width:0; }
+.eg-presc-series .eg-table input, .eg-presc-series .eg-table select { min-width:0 !important; max-width:100%; }
+.eg-presc-series input[aria-label="Observações da série"] { width:100%; }
+@container (max-width: 900px) {
+  /* Mesmos campos e ações da tabela, em cartões sem rolagem lateral. */
+  .eg-presc-series.eg-table-wrap { overflow:visible; }
+  .eg-presc-series .eg-table, .eg-presc-series tbody { display:block; width:100%; min-width:0; }
+  .eg-presc-series thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .eg-presc-series tr { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr)); gap:8px; margin:8px 0; padding:10px; border:1px solid var(--sep-op); border-radius:10px; background:var(--surface); }
+  .eg-presc-series .eg-table td { display:flex; flex-direction:column; gap:4px; padding:0; border:0; min-width:0; }
+  .eg-presc-series td::before { content:attr(data-label); font-size:.75rem; color:var(--label-2); }
+  .eg-presc-series td.eg-series-number { grid-column:1/-1; flex-direction:row; align-items:center; font-weight:700; }
+  .eg-presc-series td[data-label="Observações"] { grid-column:1/-1; }
+  .eg-presc-series .eg-table td input, .eg-presc-series .eg-table td select { width:100% !important; min-height:44px !important; font-size:.9rem !important; }
+  .eg-presc-series td > div { min-width:0; }
+  .eg-presc-series .eg-table td button { min-height:44px; min-width:44px; align-self:start; }
 }
 .eg-builder-meta-grid {
   display: grid;
@@ -836,4 +844,42 @@ textarea.eg-input {
   .eg-pro-app input[type="checkbox"], .eg-pro-app input[type="radio"] {
     width: 24px; height: 24px; flex: 0 0 24px;
   }
+}
+
+/* R208 — Feedback focável e associado ao campo inválido. */
+.eg-field-error { color:var(--eg-danger); font-size:.82rem; font-weight:600; }
+.eg-input[aria-invalid="true"] { border-color:var(--eg-danger); }
+
+/* R209 — Indicadores equilibrados e ações secundárias sem disputar espaço com Salvar. */
+.eg-dashboard-kpis {grid-template-columns:repeat(3,minmax(0,1fr));}
+@media (min-width:1600px){.eg-dashboard-kpis {grid-template-columns:repeat(6,minmax(0,1fr));}}
+@media (max-width:767px){.eg-dashboard-kpis {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:359px){.eg-dashboard-kpis .eg-kpi-card{padding:10px;}}
+.eg-presc-more-actions {position:relative;min-width:0;}
+.eg-presc-more-actions summary {list-style:none;cursor:pointer;}
+.eg-presc-more-actions summary::-webkit-details-marker{display:none;}
+.eg-presc-secondary {padding:8px 0;gap:6px;}
+.eg-presc-more-actions[open] {flex-basis:100%;}
+:where(.eg-pro-app) :is(button,a,input,select,textarea,summary):focus-visible {outline:2px solid var(--acc);outline-offset:2px;}
+@media (max-width:767px) {
+ .eg-pro-bottom-item{font-size:clamp(.53rem, 2.45vw, .68rem);min-width:0;overflow-wrap:anywhere;}
+ .eg-pro-app :is(.eg-input,.eg-select,textarea.eg-input){min-height:44px!important;}
+ .eg-pro-app .eg-btn-sm {min-width:44px;}
+ .eg-presc-more-actions summary{min-height:44px;}
+ .eg-presc-editor{padding:12px;}
+}
+
+/* R210 — Lista de alunos em cartões compactos no telefone; ações continuam no mesmo registro. */
+@media (max-width:767px){
+  .eg-pro-app .eg-btn-sm {min-height:44px!important;min-width:44px!important;}
+  .eg-pro-app .eg-cfg-search input,.eg-pro-app summary {min-height:44px;}
+  .eg-pro-app summary {align-content:center;}
+  .eg-students-list.eg-table-wrap{overflow:visible;}
+  .eg-students-list table,.eg-students-list tbody{display:block;width:100%;min-width:0;}
+  .eg-students-list thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .eg-students-list tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0;padding:12px;border:1px solid var(--sep-op);border-radius:10px;}
+  .eg-students-list .eg-table td{display:flex;flex-direction:column;padding:0;border:0;min-width:0;white-space:normal;overflow-wrap:anywhere;}
+  .eg-students-list td::before{content:attr(data-label);font-size:.75rem;color:var(--label-2);margin-bottom:3px;}
+  .eg-students-list td[data-label="Aluno"],.eg-students-list td[data-label="Ações"]{grid-column:1/-1;}
+  .eg-students-list td[data-label="Ações"]::before{display:none;}
 }

@@ -425,33 +425,32 @@ function EgAdaptiveShell() {
  * R150 — Verificações automatizadas (R112–R150) integradas ao Diagnóstico Interno.
  * Executadas em banco IndexedDB isolado (EvoluGymProV2_DiagTmp_*) sem tocar dados reais.
  */
+// Remove somente bancos descartáveis criados pelo diagnóstico e espera confirmação nativa.
+async function egR205DeleteProbeDB(name){
+  if(!/^EvoluGymPro(?:V2_DiagTmp_|Diag(?:Profile_|Flow_|Restore_|Homonyms_|Apply_))/.test(name))throw Error("Banco fora do escopo descartável.");
+  await new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase(name);const timer=setTimeout(()=>reject(Error("Limpeza de banco de diagnóstico bloqueada.")),8000);req.onsuccess=()=>{clearTimeout(timer);resolve();};req.onerror=()=>{clearTimeout(timer);reject(req.error);};req.onblocked=()=>{};});
+}
 async function egProRunExtraDiagnostics(onResult) {
   const results = [];
-  const tmpDb = "EvoluGymProV2_DiagTmp_" + Date.now();
+  const tmpDb = "EvoluGymProV2_DiagTmp_" + crypto.randomUUID();
   async function runCheck(id, title, fn) {
-    const t0 = performance.now();
-    try {
-      const detail = await fn();
-      const item = { id, title, status: "PASS", durationMs: Math.round(performance.now() - t0), detail: String(detail || "OK") };
-      results.push(item);
-      if (onResult) onResult(item);
-    } catch (err) {
-      const item = { id, title, status: "FAIL", durationMs: Math.round(performance.now() - t0), detail: err?.message || String(err) };
-      results.push(item);
-      if (onResult) onResult(item);
-    }
+    let detail="";
+    const raw=await egR205RunLegacy(id,async()=>{detail=await fn();},true);
+    const item={...raw,id,title,source:"pro",durationMs:raw.ms,detail: typeof detail==="string"&&detail.trim() ? detail : raw.detail};
+    results.push(item);
+    if(onResult)onResult(item);
   }
 
   await runCheck("r113-fullwidth-layout", "R113 · Largura integral sem teto global de 1120px", () => {
     const el = document.querySelector(".eg-pro-main-wrap");
-    if (!el) throw new Error("Shell adaptativo ausente.");
+    if (!egR205Assert("Não deve ocorrer: !el",!(!egR205Observe("el",(el))))) throw new Error("Shell adaptativo ausente.");
     return `main-wrap=${Math.round(el.getBoundingClientRect().width)}px, viewport=${window.innerWidth}px`;
   });
 
   await runCheck("r114-nine-modules", "R114 · Arquitetura de 9 módulos com rotas distintas", () => {
-    if (EG_PRO_NAV_MODULES.length !== 9) throw new Error(`Esperado 9 módulos, obtido ${EG_PRO_NAV_MODULES.length}`);
+    if (!egR205Assert("Não deve ocorrer: EG_PRO_NAV_MODULES.length !== 9",!egR205Compare("EG_PRO_NAV_MODULES.length !== 9","!==",(EG_PRO_NAV_MODULES.length),(9)))) throw new Error(`Esperado 9 módulos, obtido ${EG_PRO_NAV_MODULES.length}`);
     const uniquePaths = new Set(EG_PRO_NAV_MODULES.map(m => m.path));
-    if (uniquePaths.size !== 9) throw new Error("Rotas duplicadas detectadas.");
+    if (!egR205Assert("Não deve ocorrer: uniquePaths.size !== 9",!egR205Compare("uniquePaths.size !== 9","!==",(uniquePaths.size),(9)))) throw new Error("Rotas duplicadas detectadas.");
     return "9 módulos e 9 rotas únicas verificados.";
   });
 
@@ -459,13 +458,13 @@ async function egProRunExtraDiagnostics(onResult) {
     const e = egProCalc1RM(100, 10, "epley");
     const b = egProCalc1RM(100, 10, "brzycki");
     const l = egProCalc1RM(100, 10, "lombardi");
-    if (!(e > 130 && b > 130 && l > 120 && e !== l)) throw new Error(`Valores inválidos: ${e}, ${b}, ${l}`);
+    if (!egR205Assert("Não deve ocorrer: !(e > 130 && b > 130 && l > 120 && e !== l)",!(!(((egR205Compare("e > 130",">",(e),(130))&&egR205Compare("b > 130",">",(b),(130)))&&egR205Compare("l > 120",">",(l),(120)))&&egR205Compare("e !== l","!==",(e),(l)))))) throw new Error(`Valores inválidos: ${e}, ${b}, ${l}`);
     return `Epley=${e}kg, Brzycki=${b}kg, Lombardi=${l}kg`;
   });
 
   await runCheck("r122-tut-cadence", "R122 · Cálculo de TUT por cadência e repetições", () => {
     const tut = egProCalcTUT("3-1-2-0", "10");
-    if (tut !== 60) throw new Error(`Esperado 60s, obtido ${tut}`);
+    if (!egR205Assert("Não deve ocorrer: tut !== 60",!egR205Compare("tut !== 60","!==",(tut),(60)))) throw new Error(`Esperado 60s, obtido ${tut}`);
     return "Cadência 3-1-2-0 × 10 reps = 60s.";
   });
 
@@ -473,20 +472,20 @@ async function egProRunExtraDiagnostics(onResult) {
     const p = egProCreateEmptyPrescription("stu_diag");
     p.days[0].exercises.push({ id: "c1", name: "Esteira", block: "cardiovascular", muscle: "Cardiovascular", equipment: "machine", unilateral: false, method: "tradicional", sets: [{ type: "trabalho", distanceKm: 5, durationSec: 1800, rest: 0 }] });
     const an = egProAnalyzePrescription(p);
-    if (!an.valid || an.cardioDistanceKm !== 5 || an.strengthVolumeKg <= 0) throw new Error("Separação força/cardio falhou.");
+    if (!egR205Assert("Não deve ocorrer: !an.valid || an.cardioDistanceKm !== 5 || an.strengthVolumeKg <= 0",!(((!egR205Observe("an.valid",(an.valid)))||egR205Compare("an.cardioDistanceKm !== 5","!==",(an.cardioDistanceKm),(5)))||egR205Compare("an.strengthVolumeKg <= 0","<=",(an.strengthVolumeKg),(0))))) throw new Error("Separação força/cardio falhou.");
     return `Força=${an.strengthVolumeKg}kg, Cardio=${an.cardioDistanceKm}km (${an.cardioDurationMin}min).`;
   });
 
   await runCheck("r125-programs-seed", "R125 · Biblioteca de programas com 7 modelos editáveis", async () => {
     const list = await egProSeedProgramsIfEmpty(tmpDb);
-    if (list.length < 7) throw new Error(`Esperado >=7 modelos, obtido ${list.length}`);
+    if (!egR205Assert("Não deve ocorrer: list.length < 7",!egR205Compare("list.length < 7","<",(list.length),(7)))) throw new Error(`Esperado >=7 modelos, obtido ${list.length}`);
     return `${list.length} modelos carregados em banco isolado.`;
   });
 
   await runCheck("r130-plate-calculator", "R130 · Calculadora de anilhas kg e lb", () => {
     const rKg = egProCalcPlates(100, { weightUnit: "kg", equipment: { bar: 20, plates: [20, 10, 5, 2.5] } });
     const rLb = egProCalcPlates(135, { weightUnit: "lb", equipment: { bar: 20, plates: [20, 10, 5, 2.5] } });
-    if (!rKg.valid || rKg.achieved !== 100 || !rLb.valid) throw new Error("Cálculo de anilhas inválido.");
+    if (!egR205Assert("Não deve ocorrer: !rKg.valid || rKg.achieved !== 100 || !rLb.valid",!(((!egR205Observe("rKg.valid",(rKg.valid)))||egR205Compare("rKg.achieved !== 100","!==",(rKg.achieved),(100)))||(!egR205Observe("rLb.valid",(rLb.valid)))))) throw new Error("Cálculo de anilhas inválido.");
     return `100kg => ${rKg.perSide.map(x => `${x.count}x${x.plate}`).join("+")} por lado.`;
   });
 
@@ -499,7 +498,7 @@ async function egProRunExtraDiagnostics(onResult) {
       { id: "4", studentId: "s1", date: today, time: "11:00", status: "canceled" }
     ];
     const ad = egProCalcAdherence(items, 30);
-    if (ad.effectiveDenominator !== 2 || ad.adherencePct !== 50) throw new Error(`Esperado 50% (1/2), obtido ${ad.adherencePct}%`);
+    if (!egR205Assert("Não deve ocorrer: ad.effectiveDenominator !== 2 || ad.adherencePct !== 50",!(egR205Compare("ad.effectiveDenominator !== 2","!==",(ad.effectiveDenominator),(2))||egR205Compare("ad.adherencePct !== 50","!==",(ad.adherencePct),(50))))) throw new Error(`Esperado 50% (1/2), obtido ${ad.adherencePct}%`);
     return "1/2 efetivos = 50% (justificadas e canceladas excluídas do denominador).";
   });
 
@@ -507,7 +506,7 @@ async function egProRunExtraDiagnostics(onResult) {
     await egProPut("student_meta", { id: "hom_1", name: "João Silva", email: "joao1@teste.local" }, tmpDb);
     await egProPut("student_meta", { id: "hom_2", name: "João Silva", email: "joao2@teste.local" }, tmpDb);
     const check = await egProCheckIntegrity(tmpDb);
-    if (!check.ok || check.counts.student_meta < 2) throw new Error("Falha na verificação de integridade com homônimos.");
+    if (!egR205Assert("Não deve ocorrer: !check.ok || check.counts.student_meta < 2",!((!egR205Observe("check.ok",(check.ok)))||egR205Compare("check.counts.student_meta < 2","<",(check.counts.student_meta),(2))))) throw new Error("Falha na verificação de integridade com homônimos.");
     return `Integridade OK (homônimos isolados por ID imutável; ${check.counts.student_meta} perfis).`;
   });
 
@@ -520,39 +519,39 @@ async function egProRunExtraDiagnostics(onResult) {
     const noChk = JSON.stringify({ ...obj, checksum: undefined });
     let rejNoChk = false;
     try { await egProImportBackup(noChk, tmpDb); } catch { rejNoChk = true; }
-    if (!rejNoChk) throw new Error("Backup v2 sem checksum foi aceito indevidamente.");
+    if (!egR205Assert("Não deve ocorrer: !rejNoChk",!(!egR205Observe("rejNoChk",(rejNoChk))))) throw new Error("Backup v2 sem checksum foi aceito indevidamente.");
 
     // 2. Rejeitar backup adulterado
     const tampered = raw.replace('"effort": 8', '"effort": 9');
     let rejTampered = false;
     try { await egProImportBackup(tampered, tmpDb); } catch { rejTampered = true; }
-    if (!rejTampered) throw new Error("Backup adulterado não foi rejeitado.");
+    if (!egR205Assert("Não deve ocorrer: !rejTampered",!(!egR205Observe("rejTampered",(rejTampered))))) throw new Error("Backup adulterado não foi rejeitado.");
 
     // 3. Rejeitar backup com coleção obrigatória ausente (missing != empty)
     const missingStoreObj = JSON.parse(raw);
     delete missingStoreObj.stores.prescriptions;
     let rejMissing = false;
     try { await egProPreviewBackup(JSON.stringify(missingStoreObj)); } catch { rejMissing = true; }
-    if (!rejMissing) throw new Error("Backup com store ausente não foi rejeitado.");
+    if (!egR205Assert("Não deve ocorrer: !rejMissing",!(!egR205Observe("rejMissing",(rejMissing))))) throw new Error("Backup com store ausente não foi rejeitado.");
 
     // 4. Testar rollback integral com falha injetada no commit
     await egProPut("feedbacks", { id: "fb_keep_rollback", studentId: "hom_2", effort: 5, date: "2026-12-23" }, tmpDb);
     let failedCommit = false;
     try { await egProImportBackup(raw, tmpDb, { injectFailureAt: "commit" }); } catch { failedCommit = true; }
-    if (!failedCommit) throw new Error("Falha injetada no commit não disparou erro.");
+    if (!egR205Assert("Não deve ocorrer: !failedCommit",!(!egR205Observe("failedCommit",(failedCommit))))) throw new Error("Falha injetada no commit não disparou erro.");
     const afterRb = await egProGetAll("feedbacks", tmpDb);
-    if (!afterRb.some(x => x.id === "fb_keep_rollback")) throw new Error("Rollback não restaurou o registro anterior após falha de commit.");
+    if (!egR205Assert("Não deve ocorrer: !afterRb.some(x => x.id === \"fb_keep_rollback\")",!(!egR205Observe("afterRb.some(x => x.id === \"fb_keep_rollback\")",(afterRb.some(x => x.id === "fb_keep_rollback")))))) throw new Error("Rollback não restaurou o registro anterior após falha de commit.");
 
     // 5. Restaurar backup íntegro com sucesso
     const res = await egProImportBackup(raw, tmpDb);
-    if (!res.ok) throw new Error("Restauração íntegra falhou.");
+    if (!egR205Assert("Não deve ocorrer: !res.ok",!(!egR205Observe("res.ok",(res.ok))))) throw new Error("Restauração íntegra falhou.");
     return "SHA-256 obrigatório, ausência≠vazio, adulteração rejeitada e rollback integral verificados.";
   });
 
   await runCheck("r144-program-edit-isolation", "R144 · Edição de programa, snapshot original e isolamento de ficha aplicada", async () => {
     const progs = await egProGetAll("programs", tmpDb);
     const abc = progs.find(p => p.id === "tpl_abc");
-    if (!abc) throw new Error("Programa ABC ausente no banco temporário.");
+    if (!egR205Assert("Não deve ocorrer: !abc",!(!egR205Observe("abc",(abc))))) throw new Error("Programa ABC ausente no banco temporário.");
     const originalSnapshot = abc.originalSnapshot || JSON.parse(JSON.stringify(abc));
     // Simular aplicação de ficha ao aluno
     const prescApplied = {
@@ -576,7 +575,7 @@ async function egProRunExtraDiagnostics(onResult) {
     };
     await egProPut("programs", editedAbc, tmpDb);
     const storedPresc = (await egProGetAll("prescriptions", tmpDb)).find(p => p.id === "presc_iso_1");
-    if (storedPresc.days.length !== 3) throw new Error("Edição do programa mutou ficha já aplicada ao aluno.");
+    if (!egR205Assert("Não deve ocorrer: storedPresc.days.length !== 3",!egR205Compare("storedPresc.days.length !== 3","!==",(storedPresc.days.length),(3)))) throw new Error("Edição do programa mutou ficha já aplicada ao aluno.");
     return "Programa editado (3→4 dias) com originalSnapshot preservado e ficha aplicada isolada (3 dias).";
   });
 
@@ -597,20 +596,21 @@ async function egProRunExtraDiagnostics(onResult) {
     await egProPut("sessions", snap, tmpDb);
     const allSess = await egProGetAll("sessions", tmpDb);
     const found = allSess.find(s => s.id === "sess_diag_b");
-    if (!found || found.dayIdx !== 1 || !found.immutableSnapshot) throw new Error("Snapshot imutável do Dia B não persistido.");
+    if (!egR205Assert("Não deve ocorrer: !found || found.dayIdx !== 1 || !found.immutableSnapshot",!(((!egR205Observe("found",(found)))||egR205Compare("found.dayIdx !== 1","!==",(found.dayIdx),(1)))||(!egR205Observe("found.immutableSnapshot",(found.immutableSnapshot)))))) throw new Error("Snapshot imutável do Dia B não persistido.");
     return "Sessão Dia B persistida com immutableSnapshot=true em EvoluGymProV2.";
   });
 
-  try { indexedDB.deleteDatabase(tmpDb); } catch {}
+  await egR205DeleteProbeDB(tmpDb);
   
   await runCheck("r151-pdf-evolution-structure", "R151 · PDF de evolução A4 (2–4 páginas, SVG, critérios, privacidade)", async () => {
     const ds = egProGenerateGabrielDataset(30);
     const html3 = egProBuildEvolutionPdfHtml(ds);
     const pages = (html3.match(/data-pdf-page="/g) || []).length;
-    if (pages < 2 || pages > 4) throw new Error("Paginação fora do limite 2–4: " + pages);
-    if (!html3.includes("<svg ") || !html3.includes("background: #ffffff")) throw new Error("Falta SVG ou fundo branco.");
+    if (!egR205Assert("Não deve ocorrer: pages < 2 || pages > 4",!(egR205Compare("pages < 2","<",(pages),(2))||egR205Compare("pages > 4",">",(pages),(4))))) throw new Error("Paginação fora do limite 2–4: " + pages);
+    if (!egR205Assert("Não deve ocorrer: !html3.includes(\"<svg \") || !html3.includes(\"background: #ffffff\")",!((!egR205Observe("html3.includes(\"<svg \")",(html3.includes("<svg "))))||(!egR205Observe("html3.includes(\"background: #ffffff\")",(html3.includes("background: #ffffff"))))))) throw new Error("Falta SVG ou fundo branco.");
     const privHtml = egProBuildEvolutionPdfHtml({ ...ds, settings: { ...(typeof W6 === "function" ? W6() : {}), pdfHideSensitive: true } });
-    if (!privHtml.includes("omitidas conforme preferência de privacidade")) throw new Error("Privacidade não aplicada no PDF.");
+    if (!egR205Assert("Não deve ocorrer: !privHtml.includes(\"omitidas conforme preferência de privacidade\")",!(!egR205Observe("privHtml.includes(\"omitidas conforme preferência de privacidade\")",(privHtml.includes("omitidas conforme preferência de privacidade")))))) throw new Error("Privacidade não aplicada no PDF.");
+    return `Páginas=${pages}; SVG=${html3.includes("<svg ")}; fundo branco=${html3.includes("background: #ffffff")}; privacidade=${privHtml.includes("omitidas conforme preferência de privacidade")}.`;
   });
 
   await runCheck("r151-pdf-edge-cases", "R151 · Tratamento de carga inicial 0, assistido, peso corporal, unilateral e equipamento", async () => {
@@ -629,47 +629,80 @@ async function egProRunExtraDiagnostics(onResult) {
       ]}
     ]);
     const byId = Object.fromEntries(m.exercises.map(x => [x.id, x]));
-    if (!byId.e1.note.includes("Peso corporal") || byId.e2.deltaKg !== 10 || !byId.e3.equipmentChanged || byId.e4.deltaPct !== null) {
+    if (!egR205Assert("Não deve ocorrer: !byId.e1.note.includes(\"Peso corporal\") || byId.e2.deltaKg !== 10 || !byId.e3.equipmentChanged || byId.e4.deltaPct !== null",!((((!egR205Observe("byId.e1.note.includes(\"Peso corporal\")",(byId.e1.note.includes("Peso corporal"))))||egR205Compare("byId.e2.deltaKg !== 10","!==",(byId.e2.deltaKg),(10)))||(!egR205Observe("byId.e3.equipmentChanged",(byId.e3.equipmentChanged))))||egR205Compare("byId.e4.deltaPct !== null","!==",(byId.e4.deltaPct),(null))))) {
       throw new Error("Caso extremo não tratado corretamente.");
     }
+    return `Peso corporal identificado=${byId.e1.note.includes("Peso corporal")}; assistência reduzida=${byId.e2.deltaKg}; equipamento alterado=${byId.e3.equipmentChanged}; variação inicial zero=${byId.e4.deltaPct}.`;
   });
 
   await runCheck("r152-gabriel-synthetic", "R152 · Aluno sintético Gabriel (30d, ABC, 6x/sem, 7 ex, 3× 12-10-8, 90s)", async () => {
     const ds = egProGenerateGabrielDataset(30);
-    if (ds.student.name !== "Gabriel — Aluno Teste" || ds.sessions.length < 24 || ds.sessions[0].exercises.length !== 7) {
+    if (!egR205Assert("Não deve ocorrer: ds.student.name !== \"Gabriel — Aluno Teste\" || ds.sessions.length < 24 || ds.sessions[0].exercises.length !== 7",!((egR205Compare("ds.student.name !== \"Gabriel — Aluno Teste\"","!==",(ds.student.name),("Gabriel — Aluno Teste"))||egR205Compare("ds.sessions.length < 24","<",(ds.sessions.length),(24)))||egR205Compare("ds.sessions[0].exercises.length !== 7","!==",(ds.sessions[0].exercises.length),(7))))) {
       throw new Error("Dataset Gabriel fora da especificação.");
     }
     const sets0 = ds.sessions[0].exercises[0].sets;
-    if (sets0.length !== 3 || sets0[0].reps !== 12 || sets0[1].reps !== 10 || sets0[2].reps !== 8 || sets0[0].restSec !== 90) {
+    if (!egR205Assert("Não deve ocorrer: sets0.length !== 3 || sets0[0].reps !== 12 || sets0[1].reps !== 10 || sets0[2].reps !== 8 || sets0[0].restSec !== 90",!((((egR205Compare("sets0.length !== 3","!==",(sets0.length),(3))||egR205Compare("sets0[0].reps !== 12","!==",(sets0[0].reps),(12)))||egR205Compare("sets0[1].reps !== 10","!==",(sets0[1].reps),(10)))||egR205Compare("sets0[2].reps !== 8","!==",(sets0[2].reps),(8)))||egR205Compare("sets0[0].restSec !== 90","!==",(sets0[0].restSec),(90))))) {
       throw new Error("Estrutura de séries 12-10-8 / 90s divergente.");
     }
+    return `Sessões=${ds.sessions.length}; exercícios=${ds.sessions[0].exercises.length}; reps=${sets0.map(x=>x.reps).join("/")}; descanso=${sets0[0].restSec}s.`;
   });
 
   await runCheck("r153-student-pro-registration", "R153 · Idade automática, bloqueio data futura, histórico de peso e homônimos", async () => {
-    if (egProCalcAge("1998-05-14", "2026-12-23") !== 28) throw new Error("Cálculo de idade incorreto.");
-    if (egProCalcAge("2030-01-01", "2026-12-23") !== null) throw new Error("Data futura deveria ser rejeitada.");
+    if (!egR205Assert("Não deve ocorrer: egProCalcAge(\"1998-05-14\", \"2026-12-23\") !== 28",!egR205Compare("egProCalcAge(\"1998-05-14\", \"2026-12-23\") !== 28","!==",(egProCalcAge("1998-05-14", "2026-12-23")),(28)))) throw new Error("Cálculo de idade incorreto.");
+    if (!egR205Assert("Não deve ocorrer: egProCalcAge(\"2030-01-01\", \"2026-12-23\") !== null",!egR205Compare("egProCalcAge(\"2030-01-01\", \"2026-12-23\") !== null","!==",(egProCalcAge("2030-01-01", "2026-12-23")),(null)))) throw new Error("Data futura deveria ser rejeitada.");
     const errs = egProValidateStudentMeta({ birthDate: "2030-01-01", startDate: "2030-01-01", email: "invalido" }, "2026-12-23");
-    if (errs.length < 3) throw new Error("Validador R153 não rejeitou entradas inválidas.");
+    if (!egR205Assert("Não deve ocorrer: errs.length < 3",!egR205Compare("errs.length < 3","<",(errs.length),(3)))) throw new Error("Validador R153 não rejeitou entradas inválidas.");
     let m = egProNormalizeStudentMeta({ studentId: "u1" });
     m = egProAppendBodyweight(m, 75.0, "kg", "2026-11-01", "Inicial");
     m = egProAppendBodyweight(m, 76.2, "kg", "2026-12-01", "Atual");
-    if (m.weightHistory.length !== 2 || m.bodyweightKg !== 76.2) throw new Error("Histórico de peso sobrescreveu medição.");
+    if (!egR205Assert("Não deve ocorrer: m.weightHistory.length !== 2 || m.bodyweightKg !== 76.2",!(egR205Compare("m.weightHistory.length !== 2","!==",(m.weightHistory.length),(2))||egR205Compare("m.bodyweightKg !== 76.2","!==",(m.bodyweightKg),(76.2))))) throw new Error("Histórico de peso sobrescreveu medição.");
     const hom = egProFindHomonyms("Joao Silva", [{ id: "1", name: "João   Silva" }, { id: "2", name: "Maria" }], "9");
-    if (hom.length !== 1) throw new Error("Detecção de homônimos falhou.");
+    if (!egR205Assert("Não deve ocorrer: hom.length !== 1",!egR205Compare("hom.length !== 1","!==",(hom.length),(1)))) throw new Error("Detecção de homônimos falhou.");
+    return `Idade=${egProCalcAge("1998-05-14","2026-12-23")}; data futura=${egProCalcAge("2030-01-01","2026-12-23")}; erros=${errs.length}; pesagens=${m.weightHistory.length}; peso=${m.bodyweightKg}; homônimos=${hom.length}.`;
   });
 
-  await runCheck("r154-unified-profile-sync", "R154 · Perfil unificado com 10 abas e integração de metadados", async () => {
-    if (typeof EgUnifiedProfilePage !== "function" || typeof EgProStudentProForm !== "function") {
-      throw new Error("Componentes do Perfil Unificado ausentes.");
-    }
+  await runCheck("r154-unified-profile-sync", "R154 · Perfil unificado e integração de metadados", async () => {
+    const dbName="EvoluGymProDiagProfile_"+crypto.randomUUID();
+    try{
+      const student={id:"qa_profile_a",name:"Aluno sintético"},other={id:"qa_profile_b",name:"Aluno sintético"};
+      const m=egProNormalizeStudentMeta({studentId:student.id,frequencyTarget:6,heightCm:178,primaryGoal:"hipertrofia",bodyweightKg:75},student);
+      await egProPut("student_meta",m,dbName);
+      await egProPut("student_meta",egProNormalizeStudentMeta({studentId:other.id,frequencyTarget:3,bodyweightKg:60},other),dbName);
+      let updated=egProAppendBodyweight(m,77,"kg","2026-12-23","QA");
+      await egProPut("student_meta",updated,dbName);
+      const p=egProCreateEmptyPrescription(student.id);await egProSavePrescriptionAtomic(p,null,dbName);
+      const rows=await egProGetAll("student_meta",dbName);const a=rows.find(x=>x.studentId===student.id),b=rows.find(x=>x.studentId===other.id);
+      const ap=await egProGetByStudent("prescriptions",student.id,dbName),bp=await egProGetByStudent("prescriptions",other.id,dbName);
+      if(!egR205Assert("Não deve ocorrer: rows.length!==2||a?.bodyweightKg!==77||a?.frequencyTarget!==6||b?.bodyweightKg!==60||b?.frequencyTarget!==3",!((((egR205Compare("rows.length!==2","!==",(rows.length),(2))||egR205Compare("a?.bodyweightKg!==77","!==",(a?.bodyweightKg),(77)))||egR205Compare("a?.frequencyTarget!==6","!==",(a?.frequencyTarget),(6)))||egR205Compare("b?.bodyweightKg!==60","!==",(b?.bodyweightKg),(60)))||egR205Compare("b?.frequencyTarget!==3","!==",(b?.frequencyTarget),(3)))))throw Error("Metadados não preservados por aluno.");
+      if(!egR205Assert("Não deve ocorrer: ap.length!==1||bp.length!==0||ap[0].studentId!==student.id",!((egR205Compare("ap.length!==1","!==",(ap.length),(1))||egR205Compare("bp.length!==0","!==",(bp.length),(0)))||egR205Compare("ap[0].studentId!==student.id","!==",(ap[0].studentId),(student.id)))))throw Error("Ficha não isolada por perfil.");
+      return `Perfis=${rows.length}; peso A=${a.bodyweightKg}, B=${b.bodyweightKg}; frequência A=${a.frequencyTarget}, B=${b.frequencyTarget}; fichas A=${ap.length}, B=${bp.length}. Navegação integral verificada na regressão externa.`;
+    }finally{await egR205DeleteProbeDB(dbName);}
   });
 
   await runCheck("r156-full-flow-integrity", "R156 · Fluxo integrado cadastro → prescrição → execução → evolução → PDF", async () => {
-    const ds = egProGenerateGabrielDataset(30);
-    const ev = egProComputeEvolutionMetrics(ds.sessions);
-    if (ev.sessionsCount !== ds.sessions.length || ev.totalStrengthVolKg <= 0 || ev.topEvolving.length === 0) {
-      throw new Error("Fluxo de métricas inconsistente.");
-    }
+    const dbName="EvoluGymProDiagFlow_"+crypto.randomUUID(),restoreName="EvoluGymProDiagRestore_"+crypto.randomUUID();
+    try {
+      const student={id:"qa_flow_a",name:"Aluno sintético"},other={id:"qa_flow_b",name:"Aluno sintético"};
+      for(const st of [student,other])await egProPut("student_meta",egProNormalizeStudentMeta({studentId:st.id},st),dbName);
+      const program={id:"qa_program",name:"Programa sintético",version:1,days:[{id:"qa_day",name:"Treino A",exercises:[{id:"qa_ex",name:"Supino reto com barra",muscle:"Peitoral",block:"principal",sets:[{type:"trabalho",reps:"10",weightKg:40,rest:90,cadence:"3-1-2-0"}]}]}]};
+      await egProPut("programs",program,dbName);
+      const prescription=await egProApplyProgramAtomic(program,student,{startDate:"2026-12-20"},dbName);
+      const ex=prescription.days[0].exercises[0],done=egProExecutionSet(ex,ex.sets[0],{weightKg:45,reps:10,rir:2},true);
+      if(!egR205Assert("Não deve ocorrer: done.volumeKg!==450||done.done!==true||done.weightKg!==45",!((egR205Compare("done.volumeKg!==450","!==",(done.volumeKg),(450))||egR205Compare("done.done!==true","!==",(done.done),(true)))||egR205Compare("done.weightKg!==45","!==",(done.weightKg),(45)))))throw Error("Execução divergiu da carga real esperada.");
+      await egProPut("agenda",{id:"qa_appointment",studentId:student.id,date:"2026-12-23",time:"09:00",status:"scheduled",title:"Treino A",prescriptionId:prescription.id},dbName);
+      await egProCompleteSessionAtomic({id:"qa_session",studentId:student.id,prescriptionId:prescription.id,date:"2026-12-23",appointmentId:"qa_appointment",status:"completed",dayName:"Treino A",totalSetsDone:1,totalVolumeKg:450,immutableSnapshot:true,exercises:[{...ex,sets:[done]}]},dbName);
+      const sessions=await egProGetByStudent("sessions",student.id,dbName),foreign=await egProGetByStudent("sessions",other.id,dbName);
+      const agenda=await egProGetByStudent("agenda",student.id,dbName),ev=egProComputeEvolutionMetrics(sessions);
+      if(!egR205Assert("Não deve ocorrer: sessions.length!==1||foreign.length!==0||agenda[0]?.status!==\"completed\"||agenda[0]?.sessionId!==\"qa_session\"",!(((egR205Compare("sessions.length!==1","!==",(sessions.length),(1))||egR205Compare("foreign.length!==0","!==",(foreign.length),(0)))||egR205Compare("agenda[0]?.status!==\"completed\"","!==",(agenda[0]?.status),("completed")))||egR205Compare("agenda[0]?.sessionId!==\"qa_session\"","!==",(agenda[0]?.sessionId),("qa_session")))))throw Error("Conclusão, agenda ou isolamento divergente.");
+      if(!egR205Assert("Não deve ocorrer: ev.sessionsCount!==1||ev.totalStrengthVolKg!==450||ex.sets[0].weightKg!==40",!((egR205Compare("ev.sessionsCount!==1","!==",(ev.sessionsCount),(1))||egR205Compare("ev.totalStrengthVolKg!==450","!==",(ev.totalStrengthVolKg),(450)))||egR205Compare("ex.sets[0].weightKg!==40","!==",(ex.sets[0].weightKg),(40)))))throw Error("Histórico contaminado ou evolução incorreta.");
+      const pdf=egProBuildEvolutionPdfHtml({student,sessions,from:"2026-12-20",to:"2026-12-23",periodDays:4});
+      const pages=(pdf.match(/data-pdf-page="/g)||[]).length;
+      if(!egR205Assert("Não deve ocorrer: pages<2||pages>4||!pdf.includes(\"<svg \")||!pdf.includes(\"Supino reto com barra\")",!(((egR205Compare("pages<2","<",(pages),(2))||egR205Compare("pages>4",">",(pages),(4)))||(!egR205Observe("pdf.includes(\"<svg \")",(pdf.includes("<svg ")))))||(!egR205Observe("pdf.includes(\"Supino reto com barra\")",(pdf.includes("Supino reto com barra")))))))throw Error("Gerador nativo de evolução não incluiu sessão e gráficos.");
+      const backup=await egProExportBackup(dbName),res=await egProImportBackup(backup,restoreName);
+      const restored=await egProGetByStudent("sessions",student.id,restoreName),restoredOther=await egProGetByStudent("sessions",other.id,restoreName);
+      if(!egR205Assert("Não deve ocorrer: !res.ok||restored.length!==1||restored[0]?.totalVolumeKg!==450||restoredOther.length!==0",!((((!egR205Observe("res.ok",(res.ok)))||egR205Compare("restored.length!==1","!==",(restored.length),(1)))||egR205Compare("restored[0]?.totalVolumeKg!==450","!==",(restored[0]?.totalVolumeKg),(450)))||egR205Compare("restoredOther.length!==0","!==",(restoredOther.length),(0)))))throw Error("Restauração do cenário não preservou histórico.");
+      return `Programa aplicado, carga prescrita=${ex.sets[0].weightKg}, executada=${done.weightKg}; volume=${ev.totalStrengthVolKg}; agenda=${agenda[0].status}; sessões A=${sessions.length}, B=${foreign.length}; páginas HTML nativo=${pages}; restauração=${restored.length}. Impressão e UI ponta a ponta são verificadas externamente.`;
+    }finally{await egR205DeleteProbeDB(dbName);await egR205DeleteProbeDB(restoreName);}
   });
 
   await runCheck("r157-prescribed-vs-executed", "R157 · Separação cardio/força e exclusão de sessões canceladas/incompletas", async () => {
@@ -680,54 +713,62 @@ async function egProRunExtraDiagnostics(onResult) {
         { id: "c", name: "Esteira", block: "cardiovascular", sets: [{ durationMin: 25, distanceKm: 4.2, done: true }] }
       ]}
     ]);
-    if (ev.sessionsCount !== 1 || ev.totalStrengthVolKg !== 600 || ev.cardio.minutes !== 25 || ev.cardio.distanceKm !== 4.2) {
+    if (!egR205Assert("Não deve ocorrer: ev.sessionsCount !== 1 || ev.totalStrengthVolKg !== 600 || ev.cardio.minutes !== 25 || ev.cardio.distanceKm !== 4.2",!(((egR205Compare("ev.sessionsCount !== 1","!==",(ev.sessionsCount),(1))||egR205Compare("ev.totalStrengthVolKg !== 600","!==",(ev.totalStrengthVolKg),(600)))||egR205Compare("ev.cardio.minutes !== 25","!==",(ev.cardio.minutes),(25)))||egR205Compare("ev.cardio.distanceKm !== 4.2","!==",(ev.cardio.distanceKm),(4.2))))) {
       throw new Error("Contaminação entre cancelada/cardio/força.");
     }
+    return `Sessões válidas=${ev.sessionsCount}; força=${ev.totalStrengthVolKg}kg; cardio=${ev.cardio.minutes}min / ${ev.cardio.distanceKm}km.`;
   });
 
   await runCheck("r159-isolation-no-cross-leak", "R159 · Isolamento estrito entre alunos e homônimos no relatório", async () => {
-    const a = egProGenerateGabrielDataset(30);
-    const b = { ...a, student: { id: "outro-uuid", name: "Gabriel — Aluno Teste" }, sessions: a.sessions.slice(0, 2) };
-    const ma = egProComputeEvolutionMetrics(a.sessions);
-    const mb = egProComputeEvolutionMetrics(b.sessions);
-    if (ma.sessionsCount === mb.sessionsCount || ma.totalStrengthVolKg === mb.totalStrengthVolKg) {
-      throw new Error("Falha de isolamento entre homônimos.");
-    }
+    const dbName="EvoluGymProDiagHomonyms_"+crypto.randomUUID();
+    try{
+      const a={id:"qa_hom_a",name:"Aluno sintético"},b={id:"qa_hom_b",name:"Aluno sintético"};
+      for(const st of [a,b])await egProPut("student_meta",egProNormalizeStudentMeta({studentId:st.id},st),dbName);
+      const make=(st,id,name,w)=>({id,studentId:st.id,status:"completed",date:"2026-12-23",totalSetsDone:1,totalVolumeKg:w*10,exercises:[{id:"qa_"+id,name,muscle:"Peitoral",sets:[{type:"trabalho",weightKg:w,reps:10,done:true}]}]});
+      await egProPut("sessions",make(a,"qa_a_session","MARCADOR ALUNO A",40),dbName);
+      await egProPut("sessions",make(b,"qa_b_session","MARCADOR ALUNO B",70),dbName);
+      const sa=await egProGetByStudent("sessions",a.id,dbName),sb=await egProGetByStudent("sessions",b.id,dbName);
+      const ma=egProComputeEvolutionMetrics(sa),mb=egProComputeEvolutionMetrics(sb);
+      const pa=egProBuildEvolutionPdfHtml({student:a,sessions:sa,periodDays:30}),pb=egProBuildEvolutionPdfHtml({student:b,sessions:sb,periodDays:30});
+      if(!egR205Assert("Não deve ocorrer: sa.length!==1||sb.length!==1||ma.totalStrengthVolKg!==400||mb.totalStrengthVolKg!==700",!(((egR205Compare("sa.length!==1","!==",(sa.length),(1))||egR205Compare("sb.length!==1","!==",(sb.length),(1)))||egR205Compare("ma.totalStrengthVolKg!==400","!==",(ma.totalStrengthVolKg),(400)))||egR205Compare("mb.totalStrengthVolKg!==700","!==",(mb.totalStrengthVolKg),(700)))))throw Error("Isolamento de métricas falhou.");
+      if(!egR205Assert("Não deve ocorrer: !pa.includes(\"MARCADOR ALUNO A\")||pa.includes(\"MARCADOR ALUNO B\")||!pb.includes(\"MARCADOR ALUNO B\")||pb.includes(\"MARCADOR ALUNO A\")",!((((!egR205Observe("pa.includes(\"MARCADOR ALUNO A\")",(pa.includes("MARCADOR ALUNO A"))))||egR205Observe("pa.includes(\"MARCADOR ALUNO B\")",(pa.includes("MARCADOR ALUNO B"))))||(!egR205Observe("pb.includes(\"MARCADOR ALUNO B\")",(pb.includes("MARCADOR ALUNO B")))))||egR205Observe("pb.includes(\"MARCADOR ALUNO A\")",(pb.includes("MARCADOR ALUNO A"))))))throw Error("Relatórios misturaram homônimos.");
+      return `Sessões=${sa.length}/${sb.length}; volumes=${ma.totalStrengthVolKg}/${mb.totalStrengthVolKg}; relatórios contêm somente o marcador do próprio aluno.`;
+    }finally{await egR205DeleteProbeDB(dbName);}
   });
 
   await runCheck("r167-catalog-canonical", "R167 · Catálogo canônico >= 518 exercícios, 35 tríceps e busca sem acento", () => {
-    if (typeof egProCatalogService !== "object") throw new Error("egProCatalogService ausente.");
+    if (!egR205Assert("Não deve ocorrer: typeof egProCatalogService !== \"object\"",!egR205Compare("typeof egProCatalogService !== \"object\"","!==",(typeof egProCatalogService),("object")))) throw new Error("egProCatalogService ausente.");
     const st = egProCatalogService.getStats([]);
-    if (st.total < 518) throw new Error(`Catálogo insuficiente: ${st.total} (mínimo 518).`);
-    if (st.tricepsPrimaryIds.length < 35) throw new Error(`Tríceps primário esperado >= 35, obtido ${st.tricepsPrimaryIds.length}.`);
+    if (!egR205Assert("Não deve ocorrer: st.total < 518",!egR205Compare("st.total < 518","<",(st.total),(518)))) throw new Error(`Catálogo insuficiente: ${st.total} (mínimo 518).`);
+    if (!egR205Assert("Não deve ocorrer: st.tricepsPrimaryIds.length < 35",!egR205Compare("st.tricepsPrimaryIds.length < 35","<",(st.tricepsPrimaryIds.length),(35)))) throw new Error(`Tríceps primário esperado >= 35, obtido ${st.tricepsPrimaryIds.length}.`);
     const q1 = egProCatalogService.search("tríceps", { proCustoms: [] });
     const q2 = egProCatalogService.search("triceps", { proCustoms: [] });
-    if (q1.total !== q2.total || q1.total < 35) throw new Error(`Busca acentuada divergiu: ${q1.total} vs ${q2.total}.`);
-    if (egProCatalogService.normalize(q1.items[0].muscle) !== "triceps") throw new Error("Ranqueamento não priorizou grupo primário Tríceps.");
+    if (!egR205Assert("Não deve ocorrer: q1.total !== q2.total || q1.total < 35",!(egR205Compare("q1.total !== q2.total","!==",(q1.total),(q2.total))||egR205Compare("q1.total < 35","<",(q1.total),(35))))) throw new Error(`Busca acentuada divergiu: ${q1.total} vs ${q2.total}.`);
+    if (!egR205Assert("Não deve ocorrer: egProCatalogService.normalize(q1.items[0].muscle) !== \"triceps\"",!egR205Compare("egProCatalogService.normalize(q1.items[0].muscle) !== \"triceps\"","!==",(egProCatalogService.normalize(q1.items[0].muscle)),("triceps")))) throw new Error("Ranqueamento não priorizou grupo primário Tríceps.");
     return `${st.total} exercícios (${st.coreCount} base), ${st.tricepsPrimaryIds.length} Tríceps primários, busca tríceps/triceps=${q1.total}.`;
   });
 
   await runCheck("r168-mobile-nav-order", "R168 · Barra inferior mobile (Início, Alunos, Fichas, Treino, Mais)", () => {
     const ids = ["home", "students", "prescricao", "treinos"];
     const found = ids.map(id => EG_PRO_NAV_MODULES.find(m => m.id === id)).filter(Boolean);
-    if (found.length !== 4) throw new Error("Módulos primários mobile incompletos.");
+    if (!egR205Assert("Não deve ocorrer: found.length !== 4",!egR205Compare("found.length !== 4","!==",(found.length),(4)))) throw new Error("Módulos primários mobile incompletos.");
     return `Ordem primária: ${found.map(m => m.shortLabel).join(", ")}, Mais.`;
   });
 
   await runCheck("r169-no-legacy-duplication", "R169 · Remoção de telas legadas duplicadas nas páginas Pro", () => {
     const sSrc = String(EgProStudentsPage) + String(EgProTrainingPage) + String(EgProEvolutionPage) + String(EgProCatalogPage);
-    if (/(dTe|YTe|XTe|nEe)/.test(sSrc)) throw new Error("Renderização legada duplicada ainda detectada.");
+    if (!egR205Assert("Não deve ocorrer: /\b(dTe|YTe|XTe|nEe)\b/.test(sSrc)",!egR205Observe("/\b(dTe|YTe|XTe|nEe)\b/.test(sSrc)",(/(dTe|YTe|XTe|nEe)/.test(sSrc))))) throw new Error("Renderização legada duplicada ainda detectada.");
     return "Zero renderizações duplicadas de dTe/YTe/XTe/nEe.";
   });
 
   await runCheck("r170-profile-4-sections", "R170 · Perfil Unificado consolidado em 4 seções principais", () => {
     const pSrc = String(EgUnifiedProfilePage);
-    if (!pSrc.includes("visao_geral") || !pSrc.includes("evolucao_sec")) throw new Error("Consolidação em 4 seções ausente.");
+    if (!egR205Assert("Não deve ocorrer: !pSrc.includes(\"visao_geral\") || !pSrc.includes(\"evolucao_sec\")",!((!egR205Observe("pSrc.includes(\"visao_geral\")",(pSrc.includes("visao_geral"))))||(!egR205Observe("pSrc.includes(\"evolucao_sec\")",(pSrc.includes("evolucao_sec"))))))) throw new Error("Consolidação em 4 seções ausente.");
     return "4 seções principais preservando todas as 10 visões do perfil.";
   });
 
   await runCheck("r176-adherence-pdf-report", "R176 · PDF de aderência dedicado, período exato, SVG e abertura segura", () => {
-    if (typeof egProBuildAdherencePdfHtml !== "function") throw new Error("egProBuildAdherencePdfHtml ausente.");
+    if (!egR205Assert("Não deve ocorrer: typeof egProBuildAdherencePdfHtml !== \"function\"",!egR205Compare("typeof egProBuildAdherencePdfHtml !== \"function\"","!==",(typeof egProBuildAdherencePdfHtml),("function")))) throw new Error("egProBuildAdherencePdfHtml ausente.");
     const sampleAgenda = [
       { id: "a1", studentId: "s1", date: "2026-12-20", status: "completed", title: "Treino A" },
       { id: "a2", studentId: "s1", date: "2026-12-21", status: "missed", title: "Treino B" },
@@ -736,27 +777,27 @@ async function egProRunExtraDiagnostics(onResult) {
       { id: "a5", studentId: "s1", date: "data-invalida", status: "completed", title: "Inválida" }
     ];
     const adh = egProCalcAdherence(sampleAgenda, 30, "2026-12-23");
-    if (adh.planned !== 3 || adh.completed !== 1 || adh.missed !== 1 || adh.justified !== 1 || adh.excludedFuture !== 1 || adh.excludedInvalid !== 1 || adh.adherencePct !== 50) {
+    if (!egR205Assert("Não deve ocorrer: adh.planned !== 3 || adh.completed !== 1 || adh.missed !== 1 || adh.justified !== 1 || adh.excludedFuture !== 1 || adh.excludedInvalid !== 1 || adh.adherencePct !== 50",!((((((egR205Compare("adh.planned !== 3","!==",(adh.planned),(3))||egR205Compare("adh.completed !== 1","!==",(adh.completed),(1)))||egR205Compare("adh.missed !== 1","!==",(adh.missed),(1)))||egR205Compare("adh.justified !== 1","!==",(adh.justified),(1)))||egR205Compare("adh.excludedFuture !== 1","!==",(adh.excludedFuture),(1)))||egR205Compare("adh.excludedInvalid !== 1","!==",(adh.excludedInvalid),(1)))||egR205Compare("adh.adherencePct !== 50","!==",(adh.adherencePct),(50))))) {
       throw new Error(`Cálculo de aderência inconsistente: ${JSON.stringify(adh)}`);
     }
     const html = egProBuildAdherencePdfHtml({ student: { id: "s1", name: "Aluno Teste" }, periodDays: 30, adherence: adh, agenda: sampleAgenda });
-    if (!html.includes("<svg ") || !html.includes("Relatório de Frequência e Aderência") || html.includes("Distribuição Muscular (Séries de Trabalho)")) {
+    if (!egR205Assert("Não deve ocorrer: !html.includes(\"<svg \") || !html.includes(\"Relatório de Frequência e Aderência\") || html.includes(\"Distribuição Muscular (Séries de Trabalho)\")",!(((!egR205Observe("html.includes(\"<svg \")",(html.includes("<svg "))))||(!egR205Observe("html.includes(\"Relatório de Frequência e Aderência\")",(html.includes("Relatório de Frequência e Aderência")))))||egR205Observe("html.includes(\"Distribuição Muscular (Séries de Trabalho)\")",(html.includes("Distribuição Muscular (Séries de Trabalho)")))))) {
       throw new Error("HTML do PDF de aderência inválido ou misturado com distribuição muscular.");
     }
-    if (String(egProOpenPdfReport).includes("noopener,noreferrer")) {
+    if (!egR205Assert("Não deve ocorrer: String(egProOpenPdfReport).includes(\"noopener,noreferrer\")",!egR205Observe("String(egProOpenPdfReport).includes(\"noopener,noreferrer\")",(String(egProOpenPdfReport).includes("noopener,noreferrer"))))) {
       throw new Error("egProOpenPdfReport ainda usa noopener,noreferrer.");
     }
     return "Aderência 50% (1/2 efetivos, futuro/inválido ignorados), SVG presente e abertura segura sem noopener.";
   });
 
   await runCheck("r177-catalog-selectors-parity", "R177 · Catálogo 532 IDs unificado e busca sem inflação de sinônimos", () => {
-    if (typeof EgProCatalogPicker !== "function") throw new Error("EgProCatalogPicker ausente.");
+    if (!egR205Assert("Não deve ocorrer: typeof EgProCatalogPicker !== \"function\"",!egR205Compare("typeof EgProCatalogPicker !== \"function\"","!==",(typeof EgProCatalogPicker),("function")))) throw new Error("EgProCatalogPicker ausente.");
     const st = egProCatalogService.getStats([]);
-    if (st.total < 532) throw new Error(`Catálogo esperado >= 532, obtido ${st.total}.`);
+    if (!egR205Assert("Não deve ocorrer: st.total < 532",!egR205Compare("st.total < 532","<",(st.total),(532)))) throw new Error(`Catálogo esperado >= 532, obtido ${st.total}.`);
     const qCorda = egProCatalogService.search("corda", { proCustoms: [] });
     const qTesta = egProCatalogService.search("testa", { proCustoms: [] });
     const qFrances = egProCatalogService.search("frances", { proCustoms: [] });
-    if (qCorda.total > 20 || qTesta.total > 20 || qFrances.total > 20) {
+    if (!egR205Assert("Não deve ocorrer: qCorda.total > 20 || qTesta.total > 20 || qFrances.total > 20",!((egR205Compare("qCorda.total > 20",">",(qCorda.total),(20))||egR205Compare("qTesta.total > 20",">",(qTesta.total),(20)))||egR205Compare("qFrances.total > 20",">",(qFrances.total),(20))))) {
       throw new Error(`Inflação de sinônimos detectada: corda=${qCorda.total}, testa=${qTesta.total}, frances=${qFrances.total}.`);
     }
     return `Catálogo ${st.total} IDs, corda=${qCorda.total}, testa=${qTesta.total}, frances=${qFrances.total} (sem inflação).`;
@@ -764,14 +805,14 @@ async function egProRunExtraDiagnostics(onResult) {
 
   await runCheck("r178-prescription-cancel-cycle", "R178 · Cancelamento explícito, restauração e proteção de troca de aluno na Prescrição", () => {
     const src = String(EgPrescricaoModule);
-    if (!src.includes("requestCancelPrescription") || !src.includes("confirmDiscardAndExit") || !src.includes("handleSelectStudentChange")) {
+    if (!egR205Assert("Não deve ocorrer: !src.includes(\"requestCancelPrescription\") || !src.includes(\"confirmDiscardAndExit\") || !src.includes(\"handleSelectStudentChange\")",!(((!egR205Observe("src.includes(\"requestCancelPrescription\")",(src.includes("requestCancelPrescription"))))||(!egR205Observe("src.includes(\"confirmDiscardAndExit\")",(src.includes("confirmDiscardAndExit")))))||(!egR205Observe("src.includes(\"handleSelectStudentChange\")",(src.includes("handleSelectStudentChange"))))))) {
       throw new Error("Handlers de cancelamento/troca segura ausentes em EgPrescricaoModule.");
     }
     return "Cancelar/Voltar, modal de descarte/restauração e guarda de troca de aluno presentes.";
   });
 
   await runCheck("r179-atomic-program-apply", "R179 · Aplicação atômica de programa a aluno com rollback garantido", async () => {
-    if (typeof egProApplyProgramAtomic !== "function") throw new Error("egProApplyProgramAtomic ausente.");
+    if (!egR205Assert("Não deve ocorrer: typeof egProApplyProgramAtomic !== \"function\"",!egR205Compare("typeof egProApplyProgramAtomic !== \"function\"","!==",(typeof egProApplyProgramAtomic),("function")))) throw new Error("egProApplyProgramAtomic ausente.");
     const tmpApplyDb = "EvoluGymProDiagApply_" + Date.now();
     try {
       const stu = { id: "stu_atomic_1", name: "Aluno Atômico" };
@@ -786,20 +827,20 @@ async function egProRunExtraDiagnostics(onResult) {
       };
       let failed = false;
       try { await egProApplyProgramAtomic(prog, stu, { injectFailureAt: "after_insert" }, tmpApplyDb); } catch { failed = true; }
-      if (!failed) throw new Error("Falha injetada não abortou transação.");
+      if (!egR205Assert("Não deve ocorrer: !failed",!(!egR205Observe("failed",(failed))))) throw new Error("Falha injetada não abortou transação.");
       const afterRb = await egProGetByStudent("prescriptions", stu.id, tmpApplyDb);
       const oldStillActive = afterRb.find(p => p.id === "presc_old_1")?.active;
-      if (!oldStillActive || afterRb.length !== 1) throw new Error("Rollback falhou: ficha anterior não permaneceu íntegra/ativa.");
+      if (!egR205Assert("Não deve ocorrer: !oldStillActive || afterRb.length !== 1",!((!egR205Observe("oldStillActive",(oldStillActive)))||egR205Compare("afterRb.length !== 1","!==",(afterRb.length),(1))))) throw new Error("Rollback falhou: ficha anterior não permaneceu íntegra/ativa.");
 
       const created = await egProApplyProgramAtomic(prog, stu, { startDate: "2026-12-23", reviewDate: "2027-02-03" }, tmpApplyDb);
       const afterOk = await egProGetByStudent("prescriptions", stu.id, tmpApplyDb);
       const activeList = afterOk.filter(p => p.active);
-      if (activeList.length !== 1 || activeList[0].id !== created.id || created.sourceProgramId !== prog.id || created.days[0].id === "pd1") {
+      if (!egR205Assert("Não deve ocorrer: activeList.length !== 1 || activeList[0].id !== created.id || created.sourceProgramId !== prog.id || created.days[0].id === \"pd1\"",!(((egR205Compare("activeList.length !== 1","!==",(activeList.length),(1))||egR205Compare("activeList[0].id !== created.id","!==",(activeList[0].id),(created.id)))||egR205Compare("created.sourceProgramId !== prog.id","!==",(created.sourceProgramId),(prog.id)))||egR205Compare("created.days[0].id === \"pd1\"","===",(created.days[0].id),("pd1"))))) {
         throw new Error("Aplicação atômica não gerou cópia isolada vigente corretamente.");
       }
       return "Rollback em falha injetada OK + cópia independente vigente gravada atomicamente.";
     } finally {
-      try { indexedDB.deleteDatabase(tmpApplyDb); } catch {}
+      await egR205DeleteProbeDB(tmpApplyDb);
     }
   });
 

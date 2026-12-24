@@ -410,6 +410,13 @@ function egDiagInferModule(id) {
   return "Núcleo";
 }
 
+function egR205Proof(label,expected,observed){
+ return {tipo:"asserção",expressão:label,esperado:expected,observado:observed,resultado:expected===observed};
+}
+async function egR205CleanupDB(name){
+ if(!/^(EvoluGymProV2_DiagMA_|EvoluGymAuditIso_)/.test(name))throw Error("Banco de auditoria fora do escopo.");
+ await new Promise((ok,no)=>{const req=indexedDB.deleteDatabase(name),timer=setTimeout(()=>no(Error("Limpeza de auditoria bloqueada")),8000);req.onsuccess=()=>{clearTimeout(timer);ok()};req.onerror=()=>{clearTimeout(timer);no(req.error)};req.onblocked=()=>{};});
+}
 // Verificações R184 adicionais (executadas apenas em banco/contexto descartável ou somente leitura)
 const EG_DIAG_R184_CHECKS = [
   {
@@ -432,9 +439,9 @@ const EG_DIAG_R184_CHECKS = [
         if (listA.length !== 1 || listA[0].id !== "p_a" || listB.length !== 1 || listB[0].id !== "p_b") {
           throw new Error("Isolamento por studentId falhou no contexto de teste.");
         }
-        return { expected: "Isolamento 1:1 entre stu_a e stu_b", observed: "EgModoAlunoPage + isolamento por ID verificados" };
+        return { expected: "Isolamento 1:1 entre stu_a e stu_b", observed: `Fichas A=${listA.length}, B=${listB.length}; IDs correspondentes=${listA[0].id==="p_a"&&listB[0].id==="p_b"}`, assertions:[egR205Proof("Fichas de A",1,listA.length),egR205Proof("Fichas de B",1,listB.length),egR205Proof("IDs isolados",true,listA[0].id==="p_a"&&listB[0].id==="p_b")] };
       } finally {
-        try { indexedDB.deleteDatabase(tmpDb); } catch {}
+        await egR205CleanupDB(tmpDb);
       }
     }
   },
@@ -452,7 +459,7 @@ const EG_DIAG_R184_CHECKS = [
       if (topbarDiag || sidebarDiag) {
         throw new Error("Botões duplicados de diagnóstico detectados fora de Configurações.");
       }
-      return { expected: "0 links duplicados na topbar/sidebar", observed: "Entrada única em Configurações > Diagnóstico" };
+      return { expected: "0 links duplicados na topbar/sidebar", observed: `Links duplicados: barra superior=${Number(!!topbarDiag)}, lateral=${Number(!!sidebarDiag)}`,assertions:[egR205Proof("Links topbar",0,Number(!!topbarDiag)),egR205Proof("Links sidebar",0,Number(!!sidebarDiag))] };
     }
   },
   {
@@ -472,7 +479,7 @@ const EG_DIAG_R184_CHECKS = [
       if (!evo.includes("@media print")) {
         throw new Error("PDF Evolução sem bloco @media print.");
       }
-      return { expected: "@media print com .no-print !important", observed: "Regras de impressão limpas confirmadas" };
+      return { expected: "@media print com .no-print !important", observed: `Aderência sem controles=${adh.includes(".no-print")&&adh.includes("display: none !important")}; evolução @media print=${evo.includes("@media print")}`,assertions:[egR205Proof("CSS de ocultação Aderência",true,adh.includes(".no-print")&&adh.includes("display: none !important")),egR205Proof("CSS de impressão Evolução",true,evo.includes("@media print"))] };
     }
   },
   {
@@ -499,7 +506,7 @@ const EG_DIAG_R184_CHECKS = [
       if (rNull.status !== "FAIL" || rErr.status !== "FAIL" || rTo.status !== "FAIL") {
         throw new Error(`Motor atribuiu status indevido: null=${rNull.status}, err=${rErr.status}, timeout=${rTo.status}`);
       }
-      return { expected: "FAIL para null, exceção e timeout", observed: `null=${rNull.status}, err=${rErr.status}, timeout=${rTo.status}` };
+      return { expected: "FAIL para null, exceção e timeout", observed: `null=${rNull.status}, err=${rErr.status}, timeout=${rTo.status}`,assertions:[egR205Proof("Retorno nulo","FAIL",rNull.status),egR205Proof("Exceção","FAIL",rErr.status),egR205Proof("Timeout","FAIL",rTo.status)] };
     }
   },
   {
@@ -516,7 +523,7 @@ const EG_DIAG_R184_CHECKS = [
       if (clean.includes("teste@exemplo.com") || clean.includes("99999-8888") || clean.includes("123.456.789-01") || clean.includes("abc123xyz")) {
         throw new Error("Sanitizador deixou vazar dados sensíveis: " + clean);
       }
-      return { expected: "Dados sensíveis mascarados", observed: clean };
+      return { expected: "Dados sensíveis mascarados", observed: clean,assertions:["teste@exemplo.com","99999-8888","123.456.789-01","abc123xyz"].map((v,i)=>egR205Proof("Marcador sensível "+(i+1)+" ausente",false,clean.includes(v))) };
     }
   },
   {
@@ -553,12 +560,13 @@ const EG_DIAG_R184_CHECKS = [
       const customCount = all.filter(x => x.isCustom).length;
       const rawTri = typeof cat.search === "function" ? cat.search("triceps", {}) : all.filter(x => String(x.name || "").toLowerCase().includes("tric"));
       const triceps = Array.isArray(rawTri) ? rawTri : (rawTri && Array.isArray(rawTri.items) ? rawTri.items : []);
-      if (ids.size < 514) throw new Error(`Catálogo abaixo do piso mínimo: ${ids.size} IDs distintos`);
-      if (triceps.length < 15) throw new Error(`Busca tríceps insuficiente: ${triceps.length}`);
-      return {
-        expected: "IDs distintos >= 514 e busca tríceps >= 15",
-        observed: `total=${all.length}, idsDistintos=${ids.size}, base=${baseCount}, custom=${customCount}, triceps=${triceps.length}`
-      };
+      const accent=cat.search("tríceps",{}),plain=cat.search("triceps",{}),accentIds=(accent.items||accent).map(x=>x.id).sort(),plainIds=(plain.items||plain).map(x=>x.id).sort();
+      const sameSearch=JSON.stringify(accentIds)===JSON.stringify(plainIds);
+      if(baseCount!==532||ids.size!==all.length||!sameSearch||triceps.length<35)throw Error("Paridade de catálogo, IDs ou pesquisa divergente.");
+      return {expected:"532 exercícios base, total sem IDs repetidos e busca acentuada equivalente",
+        observed:`total=${all.length}, idsDistintos=${ids.size}, base=${baseCount}, custom=${customCount}, triceps=${triceps.length}, paridade=${sameSearch}`,
+        assertions:[egR205Proof("Base canônica",532,baseCount),egR205Proof("IDs distintos",all.length,ids.size),egR205Proof("Paridade da pesquisa",true,sameSearch),egR205Proof("Mínimo de tríceps",true,triceps.length>=35)]};
+
     }
   },
   {
@@ -570,23 +578,17 @@ const EG_DIAG_R184_CHECKS = [
     executionType: "auditoria_profunda",
     timeoutMs: 5000,
     run: async () => {
-      const [students, routines, sessions, appts] = await Promise.all([
-        (window.__egProQA && typeof window.__egProQA.listStudents === "function" ? window.__egProQA.listStudents() : Promise.resolve([])),
-        egProGetAll("prescriptions"),
-        egProGetAll("sessions"),
-        egProGetAll("agenda")
-      ]);
-      const stuIds = new Set(students.map(s => s.id));
-      const activeByStu = {};
-      for (const r of routines) {
-        if (r.active && r.studentId) activeByStu[r.studentId] = (activeByStu[r.studentId] || 0) + 1;
-      }
-      const multiActive = Object.entries(activeByStu).filter(([, c]) => c > 1).map(([id]) => id);
-      if (multiActive.length > 0) throw new Error(`Alunos com múltiplas fichas ativas: ${multiActive.length}`);
-      return {
-        expected: "Zero múltiplos ativos por aluno e integridade referencial consistente",
-        observed: `alunos=${students.length}, fichas=${routines.length}, sessoes=${sessions.length}, compromissos=${appts.length}, multiAtivos=${multiActive.length}, idsUnicos=${stuIds.size}`
-      };
+      const [students,routines,sessions,appts]=await Promise.all([egProListAllStudents(),egProGetAll("prescriptions"),egProGetAll("sessions"),egProGetAll("agenda")]);
+      const ids=new Set(students.map(s=>s.id)),counts=new Map();
+      const isLocal=id=>id==="local"||id==="sem_aluno";
+      const orphan=(rows)=>rows.filter(r=>!r?.studentId||(!ids.has(r.studentId)&&!isLocal(r.studentId))).length;
+      for(const r of routines)if(r.active&&r.studentId&&!isLocal(r.studentId))counts.set(r.studentId,(counts.get(r.studentId)||0)+1);
+      const multi=[...counts.values()].filter(x=>x>1).length,orp=orphan(routines),ors=orphan(sessions),ora=orphan(appts);
+      const assertions=[egR205Proof("IDs únicos",students.length,ids.size),egR205Proof("Fichas simultaneamente ativas",0,multi),egR205Proof("Fichas órfãs",0,orp),egR205Proof("Sessões órfãs",0,ors),egR205Proof("Compromissos órfãos",0,ora)];
+      return {status:assertions.every(x=>x.resultado)?"PASS":"FAIL",expected:"Zero identidade duplicada, fichas múltiplas ativas ou referências órfãs",
+        observed:`alunos=${students.length}, fichas=${routines.length}, sessões=${sessions.length}, agenda=${appts.length}, múltiplos=${multi}, órfãos ficha/sessão/agenda=${orp}/${ors}/${ora}`,
+        assertions,recommendation:"Se houver órfãos, analisar o backup e recuperar vínculos; jamais excluir automaticamente."};
+
     }
   },
   {
@@ -598,26 +600,20 @@ const EG_DIAG_R184_CHECKS = [
     executionType: "auditoria_profunda",
     timeoutMs: 5000,
     run: async () => {
-      const before = (await egProGetAll("sessions")).length;
-      const tmpName = `EvoluGymAuditIso_${Date.now()}`;
-      const db = await egProOpenDB(tmpName);
+      const digest=async rows=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(rows))))).map(x=>x.toString(16).padStart(2,"0")).join("");
+      const before=await egProGetAll("sessions",EG_PRO_DB_NAME,true),beforeHash=await digest(before);
+      const tmpName="EvoluGymAuditIso_"+crypto.randomUUID(),db=await egProOpenDB(tmpName);let tmpCount=0;
       try {
-        await new Promise((res, rej) => {
-          const tx = db.transaction("sessions", "readwrite");
-          tx.objectStore("sessions").put({ id: "audit_tmp_1", studentId: "tmp_stu", date: "2026-12-23", synthetic: true });
-          tx.oncomplete = () => res();
-          tx.onerror = () => rej(tx.error);
-        });
-      } finally {
-        try { db.close(); } catch {}
-        try { indexedDB.deleteDatabase(tmpName); } catch {}
-      }
-      const after = (await egProGetAll("sessions")).length;
-      if (before !== after) throw new Error(`Base real alterada: antes=${before}, depois=${after}`);
-      return {
-        expected: "Contagem de alunos reais idêntica antes e depois",
-        observed: `alunosReaisAntes=${before}, alunosReaisDepois=${after}, dbTemporarioLimpo=true`
-      };
+        await new Promise((res,rej)=>{const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").add({id:"audit_tmp_1",studentId:"tmp_stu",date:"2026-12-23",synthetic:true});tx.oncomplete=()=>res();tx.onabort=()=>rej(tx.error);});
+        tmpCount=(await egProGetAll("sessions",tmpName,true)).length;
+      }finally{db.close();await egR205CleanupDB(tmpName);}
+      const after=await egProGetAll("sessions",EG_PRO_DB_NAME,true),same=beforeHash===await digest(after);
+      const cleanup=typeof indexedDB.databases==="function"?!((await indexedDB.databases()).some(x=>x.name===tmpName)):null;
+      const assertions=[egR205Proof("Registro no banco isolado",1,tmpCount),egR205Proof("Conteúdo das sessões reais idêntico",true,same),egR205Proof("Quantidade real idêntica",before.length,after.length)];
+      if(cleanup!==null)assertions.push(egR205Proof("Banco descartável excluído",true,cleanup));
+      return {status:assertions.every(x=>x.resultado)?"PASS":"FAIL",expected:"Sessões reais idênticas, registro isolado e limpeza concluída",
+        observed:`sessões antes=${before.length}, depois=${after.length}, conteúdo igual=${same}, registro isolado=${tmpCount}, limpeza confirmada=${cleanup===null?"requisição nativa concluída":cleanup}`,assertions};
+
     }
   },
   {
@@ -640,7 +636,7 @@ const EG_DIAG_R184_CHECKS = [
       if (fakeTrunc.status !== "FAIL") throw new Error("Controle negativo não detectou truncamento");
       return {
         expected: "Mutante truncado rejeitado com FAIL",
-        observed: `controleNegativoStatus=${fakeTrunc.status}, detalhe=${fakeTrunc.observed}`
+        observed: `controleNegativoStatus=${fakeTrunc.status}, detalhe=${fakeTrunc.observed}`,assertions:[egR205Proof("Mutante de catálogo truncado","FAIL",fakeTrunc.status)]
       };
     }
   }
@@ -654,6 +650,8 @@ async function egDiagExecuteSingleCheck(def, signal) {
     module: def.module || egDiagInferModule(def.id),
     severity: def.severity || "P1",
     executionType: def.executionType || "integracao",
+    procedure: def.procedure || EG_R205_MANUAL_INSTRUCTIONS[def.id] || def.title || def.id,
+    assertions: [], evidence: {source:"r184",assertionCount:0},
     expected: "",
     observed: "",
     status: "FAIL",
@@ -684,6 +682,7 @@ async function egDiagExecuteSingleCheck(def, signal) {
       return {
         ...base,
         status: st,
+        assertions: Array.isArray(out.assertions)?out.assertions:[], evidence:{source:"r184",assertionCount:out.assertions?.length||0},
         expected: String(out.expected || ""),
         observed: String(out.observed || out.detail || ""),
         durationMs: dur,
@@ -695,6 +694,7 @@ async function egDiagExecuteSingleCheck(def, signal) {
       return {
         ...base,
         status: egDiagEvidenceStatus({ ...out, status: "PASS" }),
+        assertions: Array.isArray(out.assertions)?out.assertions:[], evidence:{source:"r184",assertionCount:out.assertions?.length||0},
         expected: String(out.expected || "Conforme contrato"),
         observed: String(out.observed || out.detail || "Observação objetiva ausente"),
         durationMs: dur
@@ -721,69 +721,62 @@ async function egDiagExecuteSingleCheck(def, signal) {
 }
 
 // Estresse sintético sob demanda em banco descartável (100 / 1.000 / 10.000 / 50.000) com progresso e cancelamento
+// Cenário de escala: alunos e fichas preservam identidade, sessões contêm séries reais.
+// Todas as gravações, restaurações e exclusões ocorrem exclusivamente em bancos descartáveis.
 async function egDiagRunSyntheticStress(targetCount = 1000, { onProgress, signal } = {}) {
-  const count = Math.max(100, Math.min(50000, Number(targetCount) || 1000));
-  const tmpDb = `EvoluGymProV2_Stress_${count}_${Date.now()}`;
-  const t0 = performance.now();
-  const batchSize = count >= 10000 ? 1000 : 250;
-  let written = 0;
-  let cancelled = false;
-  try {
-    const db = await egProOpenDB(tmpDb);
-    try {
-      for (let offset = 0; offset < count; offset += batchSize) {
-        if (signal?.aborted) {
-          cancelled = true;
-          break;
+  const count=Math.max(100,Math.min(50000,Math.trunc(Number(targetCount)||1000)));
+  const token=crypto.randomUUID(),tmpDb="EvoluGymProV2_Stress_"+token,dest=tmpDb+"_restore";
+  const t0=performance.now(),studentCount=50,batchSize=count>=10000?1000:250;
+  let db,written=0,readCount=0,writeMs=0,readMs=0,searchMs=0,metricMs=0,exportMs=0,restoreMs=0,backupBytes=0;
+  let volume=0,engineVolume=0,expectedVol=0,restoredCount=0,restoredEqual=false,distinct=0,isolated=false,profiles=0,prescriptions=0;
+  let assertions=[],cancelled=false,rollbackRejected=false,rollbackPreserved=false;
+  const assert=(name,expected,observed)=>assertions.push({tipo:"asserção",expressão:name,esperado:expected,observado:observed,resultado:expected===observed});
+  const runTx=(stores,write)=>new Promise((ok,no)=>{const tx=db.transaction(stores,"readwrite");tx.oncomplete=()=>ok();tx.onabort=()=>no(tx.error||new Error("Transação sintética abortada."));try{write(tx);}catch(e){tx.abort();no(e);}});
+  const cancel=()=>{if(signal?.aborted){cancelled=true;throw Object.assign(new Error("Cancelado"),{isCancel:true});}};
+  const cleanup=async(name)=>{if(name!==tmpDb&&name!==dest)throw Error("Banco fora do cenário sintético.");await new Promise((ok,no)=>{const req=indexedDB.deleteDatabase(name),timer=setTimeout(()=>no(Error("Limpeza do estresse bloqueada")),15000);req.onsuccess=()=>{clearTimeout(timer);ok()};req.onerror=()=>{clearTimeout(timer);no(req.error)};req.onblocked=()=>{};});};
+  const digest=async(value)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value))))).map(x=>x.toString(16).padStart(2,"0")).join("");
+  try{
+    db=await egProOpenDB(tmpDb);cancel();
+    await runTx(["student_meta","prescriptions"],tx=>{
+      for(let i=0;i<studentCount;i++){
+        const sid="stress-student-"+i,pid="stress-prescription-"+i;
+        tx.objectStore("student_meta").put({id:sid,studentId:sid,fullName:"Aluno sintético",frequencyTarget:3,status:"ativo"});
+        tx.objectStore("prescriptions").put({id:pid,studentId:sid,active:true,version:1,name:"Ficha sintética",days:[{id:"day-"+i,name:"Treino A",exercises:[{id:"ex-"+i,catalogId:"0025",name:"Supino reto",block:"principal",muscle:"Peitoral",method:"tradicional",sets:[{type:"trabalho",reps:"10",weightKg:30,rest:90,cadence:"2-0-2-0"}]}]}]});
+      }
+    });
+    for(let offset=0;offset<count;offset+=batchSize){
+      cancel();const end=Math.min(count,offset+batchSize);
+      await runTx(["sessions"],tx=>{
+        const st=tx.objectStore("sessions");
+        for(let i=offset;i<end;i++){
+          const j=i%studentCount,w=20+i%11,r=6+i%7,v=w*r;expectedVol+=v;
+          st.add({id:"stress-session-"+i,studentId:"stress-student-"+j,prescriptionId:"stress-prescription-"+j,date:"2026-12-01",status:"completed",dayLabel:"A",totalSetsDone:2,totalWorkingSets:1,totalVolumeKg:v,totalVolumeAllKg:v+100,synthetic:true,exercises:[{id:"ex-"+j,catalogId:"0025",executedCatalogId:"0025",executedName:"Supino reto",block:"principal",muscle:"Peitoral",sets:[{type:"preparatoria",done:true,weightKg:10,reps:"10",volumeKg:100},{type:"trabalho",done:true,weightKg:w,reps:String(r),volumeKg:v}]}]});
         }
-        const end = Math.min(count, offset + batchSize);
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction("sessions", "readwrite");
-          const store = tx.objectStore("sessions");
-          for (let i = offset; i < end; i++) {
-            store.put({
-              id: `stress_${i}`,
-              studentId: `stu_${i % 50}`,
-              date: "2026-12-01",
-              totalSetsDone: 9,
-              totalVolumeKg: 1265,
-              synthetic: true
-            });
-          }
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error || new Error("Erro de transação no estresse"));
-        });
-        written = end;
-        if (onProgress) onProgress({ written, total: count, pct: Math.round((written / count) * 100) });
-        await new Promise(r => setTimeout(r, 0));
-      }
-      const writeMs = Math.round(performance.now() - t0);
-      let readCount = 0;
-      let readMs = 0;
-      if (!cancelled) {
-        const tRead = performance.now();
-        const all = await egProGetAll("sessions", tmpDb);
-        readCount = all.length;
-        readMs = Math.round(performance.now() - tRead);
-      }
-      const memMB = performance?.memory?.usedJSHeapSize ? Math.round(performance.memory.usedJSHeapSize / (1024 * 1024) * 10) / 10 : null;
-      return {
-        status: cancelled ? "SKIPPED" : (readCount === count ? "PASS" : "FAIL"),
-        targetCount: count,
-        written,
-        readCount,
-        writeMs,
-        readMs,
-        totalMs: Math.round(performance.now() - t0),
-        memMB,
-        cancelled
-      };
-    } finally {
-      try { db.close(); } catch {}
+      });
+      written=end;onProgress?.({written,total:count,pct:Math.round(written/count*100)});await new Promise(r=>setTimeout(r,0));
     }
-  } finally {
-    try { indexedDB.deleteDatabase(tmpDb); } catch {}
-  }
+    writeMs=Math.round(performance.now()-t0);db.close();db=null;cancel();
+    const tRead=performance.now();const rows=await egProGetAll("sessions",tmpDb,true);
+    readCount=rows.length;distinct=new Set(rows.map(x=>x.id)).size;volume=rows.reduce((a,x)=>a+x.totalVolumeKg,0);
+    profiles=(await egProGetAll("student_meta",tmpDb,true)).length;prescriptions=(await egProGetAll("prescriptions",tmpDb,true)).length;readMs=Math.round(performance.now()-tRead);cancel();
+    const tSearch=performance.now(),indexed=await egProGetByStudent("sessions","stress-student-0",tmpDb);
+    isolated=indexed.length===Math.ceil(count/studentCount)&&indexed.every(x=>x.studentId==="stress-student-0"&&x.prescriptionId==="stress-prescription-0");searchMs=Math.round(performance.now()-tSearch);cancel();
+    const tMetric=performance.now(),metric=egProComputeEvolutionMetrics(rows,{fromDate:"2026-12-01",toDate:"2026-12-01"});
+    engineVolume=metric.totalStrengthVolKg;metricMs=Math.round(performance.now()-tMetric);cancel();
+    const tExport=performance.now(),backup=await egProExportBackup(tmpDb,{includeLegacy:false});const parsed=JSON.parse(backup);backupBytes=new Blob([backup]).size;const origDigest=await digest(parsed.stores);exportMs=Math.round(performance.now()-tExport);cancel();
+    const tRestore=performance.now();await egProImportBackup(backup,dest);const restored=JSON.parse(await egProExportBackup(dest,{includeLegacy:false}));
+    restoredCount=restored.counts.sessions;restoredEqual=await digest(restored.stores)===origDigest;restoreMs=Math.round(performance.now()-tRestore);cancel();
+    // Controle negativo: transação de restauração falha antes do commit e não altera o banco restaurado.
+    try{await egProImportBackup(backup,dest,{injectFailureAt:"commit"});}catch{rollbackRejected=true;}
+    const after=JSON.parse(await egProExportBackup(dest,{includeLegacy:false}));rollbackPreserved=await digest(after.stores)===origDigest;
+    assert("Sessões escritas",count,written);assert("Sessões lidas após fechar e reabrir",count,readCount);assert("IDs únicos",count,distinct);
+    assert("Alunos sintéticos",studentCount,profiles);assert("Fichas vinculadas",studentCount,prescriptions);assert("Volume por oráculo independente",expectedVol,volume);
+    assert("Motor de evolução exclui séries preparatórias",expectedVol,engineVolume);assert("Sessões do motor",count,metric.sessionsCount);assert("Isolamento por índice do aluno",true,isolated);
+    assert("Sessões restauradas",count,restoredCount);assert("Digest dos stores restaurados",true,restoredEqual);assert("Rollback negativo rejeitado",true,rollbackRejected);assert("Rollback preservou os stores",true,rollbackPreserved);
+  }catch(e){if(e?.isCancel||signal?.aborted)cancelled=true;else throw e;}
+  finally{try{db?.close();}catch{}await cleanup(tmpDb);await cleanup(dest);}
+  const memMB=performance?.memory?.usedJSHeapSize?Math.round(performance.memory.usedJSHeapSize/1048576*10)/10:null;
+  return {status:cancelled?"SKIPPED":assertions.length===13&&assertions.every(x=>x.resultado)?"PASS":"FAIL",targetCount:count,written,readCount,writeMs,readMs,searchMs,metricMs,exportMs,restoreMs,backupBytes,memMB,totalMs:Math.round(performance.now()-t0),cancelled,profiles,prescriptions,distinct,volume,expectedVol,engineVolume,restoredCount,restoredEqual,isolated,rollbackRejected,rollbackPreserved,assertions};
 }
 
 // Subconjunto leve do modo Rápido (inicialização, estrutura, catálogo, armazenamento e preferências)
@@ -801,6 +794,7 @@ function egDiagEvidenceStatus(raw) {
   const status = allowed.includes(raw?.status) ? raw.status : "FAIL";
   const observed = String(raw?.observed ?? raw?.detail ?? raw?.message ?? raw?.summary ?? "").trim().toLowerCase();
   if (status === "PASS" && ["", "pass", "ok", "true", "done", "sucesso", "aprovado"].includes(observed)) return "WARN";
+  if (status === "PASS" && raw.assertions?.some(a=>a.tipo==="asserção" && a.resultado!==true)) return "FAIL";
   return status;
 }
 
@@ -814,7 +808,7 @@ function egDiagFormatObserved(raw, mod, st, source, dur) {
   }
   const title = egDiagSanitizeText((raw && (raw.title || raw.name || raw.id)) || "check");
   if (raw?.status === "PASS") {
-    return `Resultado declarado PASS pelo núcleo: "${title}" (${mod}, origem=${source}); observação objetiva não fornecida.`;
+    return `A verificação "${title}" não registrou observação objetiva; exige investigação.`;
   }
   if (st === "MANUAL") {
     return `Verificação "${title}" requer validação manual/física externa em ${mod} (origem=${source})`;
@@ -825,6 +819,29 @@ function egDiagFormatObserved(raw, mod, st, source, dur) {
   return `Status ${st} em "${title}" (${mod}, origem=${source}, ${dur} ms)`;
 }
 
+// Verifica evidência técnica de cache, sem declarar teste físico de reabertura offline.
+async function egR205OfflineProbe(){
+  const t=performance.now(),id="offline",expected="Service Worker ativo e os sete CORE_ASSETS (raiz, index, manifesto e ícones) no cache da própria origem";
+  if(location.protocol==="file:" || !navigator.serviceWorker || !window.caches)return {id,status:"MANUAL",expected,detail:"HTML isolado ou API PWA indisponível; testar instalação e reabertura em HTTPS.",ms:Math.round(performance.now()-t)};
+  try{
+    const reg=await navigator.serviceWorker.getRegistration(),controlled=!!navigator.serviceWorker.controller,active=!!reg?.active;
+    const urls=["./","index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/icon.svg"];
+    const found=[];
+    if(reg?.scope)for(const path of urls){const url=new URL(path,reg.scope);if(url.origin===location.origin && (await caches.match(url.href))?.ok)found.push(path);}
+    const assertions=[{tipo:"asserção",expressão:"Service Worker controlando a página",esperado:true,observado:controlled,resultado:controlled},{tipo:"asserção",expressão:"Registro ativo",esperado:true,observado:active,resultado:active},{tipo:"asserção",expressão:"Recursos PWA no cache",esperado:urls.length,observado:found.length,resultado:found.length===urls.length}];
+    return {id,status:assertions.every(a=>a.resultado)?"PASS":"WARN",expected,detail:`Controle=${controlled}; ativo=${active}; cache=${found.length}/${urls.length}; ausentes=${urls.filter(x=>!found.includes(x)).join(",")||"nenhum"}; reabertura física continua MANUAL.`,assertions,ms:Math.round(performance.now()-t)};
+  }catch(e){return {id,status:"BLOCKED",expected,detail:egDiagSafeException(e),ms:Math.round(performance.now()-t)};}
+}
+
+const EG_R205_MANUAL_INSTRUCTIONS = {
+ "pro-physical-accessibility":"UX-06: no Android físico, navegar por toque/teclado, abrir teclado virtual e girar; verificar foco, contraste, leitura e acesso aos botões.",
+ "pro-physical-responsive":"UX-06: no Android físico testar 320–412 px, retrato/paisagem e teclado aberto em cadastro e ficha; verificar conteúdo não cortado.",
+ "pro-physical-media":"PDF-14: em modo avião gerar PDF nativo, salvar, abrir no leitor e compartilhar via Android; conferir páginas e dados.",
+ "pro-external-csv":"Usar arquivos reais exportados de Strong/Hevy/FitNotes/OpenGym; pré-visualizar em base descartável e validar mapeamento e deduplicação. Casos documentados sintéticos são cobertos por pro-external-format.",
+ "disk-device":"PDF-14/PWA-03: salvar backup em disco Android, fechar e reabrir arquivo, validar checksum e restaurar somente em base de teste, nunca substituir base real.",
+ "device":"PWA-03/TRE-21/PDF-14: instalar PWA pelo Chrome Android, iniciar sessão sintética, bloquear tela durante descanso, retomar, gerar PDF e reabrir offline.",
+ "r184-external-physical-scope-honest":"TRE-21/PDF-14/PWA-03/UX-06: executar checklist físico no aparelho; emulação não é prova física."
+};
 // Executor unificado da Central de Diagnóstico (preserva 105 legados + 28 Pro + R184 + R188 sem duplicar IDs)
 async function egDiagRunSuite({ mode = "quick", moduleFilter = "all", onlyIds = null, onProgress, onResult, signal } = {}) {
   const runId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -838,97 +855,44 @@ async function egDiagRunSuite({ mode = "quick", moduleFilter = "all", onlyIds = 
     if (onResult) onResult(item);
   }
 
-  // 1. Executa checks legados via NTe (preservando os 105 IDs históricos R165)
-  if (!signal?.aborted && typeof NTe === "function" && (!onlyIds || onlyIds.some(id => !id.startsWith("r184-")))) {
-    const coreChecks = await NTe({
-      mode: mode === "audit" ? "full" : mode,
-      onResult: raw => {
-        if (signal?.aborted) return;
-        if (mode === "quick" && !onlyIds && !EG_DIAG_QUICK_CORE_IDS.has(raw.id)) return;
-        const mod = egDiagInferModule(raw.id);
-        if (moduleFilter !== "all" && mod !== moduleFilter) return;
-        if (onlyIds && !onlyIds.includes(raw.id)) return;
-        const st = egDiagEvidenceStatus(raw);
-        const dur = Number(raw.durationMs || raw.ms || 0);
-        emit({
-          id: raw.id,
-          title: raw.title || raw.name || raw.id,
-          module: mod,
-          severity: raw.severity || "P1",
-          executionType: st === "MANUAL" ? "manual_externo" : "nucleo",
-          expected: "Contrato do núcleo EvoluGym",
-          observed: egDiagFormatObserved(raw, mod, st, "core", dur),
-          status: st,
-          durationMs: dur,
-          error: st === "FAIL" ? egDiagSanitizeText(raw.detail || raw.error || "Falha no núcleo") : null,
-          source: "core"
-        });
-      }
-    }).catch(err => {
-      emit({
-        id: "core-runner-error",
-        title: "Execução do núcleo de diagnóstico",
-        module: "Núcleo",
-        severity: "P0",
-        executionType: "infra",
-        expected: "Execução sem exceção não tratada",
-        observed: egDiagSafeException(err),
-        status: "FAIL",
-        durationMs: 0,
-        error: egDiagSafeException(err),
-        source: "core"
-      });
-      return [];
-    });
-    if (Array.isArray(coreChecks)) {
-      for (const raw of coreChecks) {
-        if (signal?.aborted) break;
-        if (byId.has(raw.id)) continue;
-        if (mode === "quick" && !onlyIds && !EG_DIAG_QUICK_CORE_IDS.has(raw.id)) continue;
-        const mod = egDiagInferModule(raw.id);
-        if (moduleFilter !== "all" && mod !== moduleFilter) continue;
-        if (onlyIds && !onlyIds.includes(raw.id)) continue;
-        const st = egDiagEvidenceStatus(raw);
-        const dur = Number(raw.durationMs || raw.ms || 0);
-        emit({
-          id: raw.id,
-          title: raw.title || raw.name || raw.id,
-          module: mod,
-          severity: raw.severity || "P1",
-          executionType: st === "MANUAL" ? "manual_externo" : "nucleo",
-          expected: "Contrato do núcleo EvoluGym",
-          observed: egDiagFormatObserved(raw, mod, st, "core", dur),
-          status: st,
-          durationMs: dur,
-          error: st === "FAIL" ? egDiagSanitizeText(raw.detail || raw.error || "Falha no núcleo") : null,
-          source: "core"
-        });
-      }
-    }
-  }
-
-  // 2. Executa os 28 checks Pro (egProRunExtraDiagnostics) em modo Completo/Auditoria ou filtro compatível
-  if (!signal?.aborted && (mode === "full" || mode === "audit" || onlyIds) && typeof egProRunExtraDiagnostics === "function") {
-    await egProRunExtraDiagnostics(raw => {
-      if (signal?.aborted) return;
-      const mod = egDiagInferModule(raw.id);
-      if (moduleFilter !== "all" && mod !== moduleFilter) return;
-      if (onlyIds && !onlyIds.includes(raw.id)) return;
-      const st = egDiagEvidenceStatus(raw);
-      emit({
-        id: raw.id,
-        title: raw.title || raw.id,
-        module: mod,
-        severity: raw.severity || "P1",
-        executionType: "pro_integracao",
-        expected: "Contrato EvoluGym Pro",
-        observed: egDiagFormatObserved(raw, mod, st, "pro", Number(raw.durationMs || 0)),
-        status: st,
-        durationMs: Number(raw.durationMs || 0),
-        error: st === "FAIL" ? egDiagSanitizeText(raw.detail || "Falha Pro") : null,
-        source: "pro"
-      });
-    });
+  // Executa o núcleo uma única vez; o runner histórico já inclui as verificações Pro.
+  // Seleção limita as asserções legadas; verificações Pro dependentes mantêm o banco isolado.
+  const eligible = raw => {
+    if (!onlyIds && mode === "quick" && !EG_DIAG_QUICK_CORE_IDS.has(raw.id)) return false;
+    if (moduleFilter !== "all" && egDiagInferModule(raw.id) !== moduleFilter) return false;
+    if (onlyIds && !onlyIds.includes(raw.id)) return false;
+    return true;
+  };
+  if (!signal?.aborted && typeof NTe === "function" && (!onlyIds || onlyIds.some(id => !id.startsWith("r184-") && !id.startsWith("r188-")))) {
+    if (egR205DiagnosticSignal !== null) throw new Error("Outro diagnóstico está em andamento.");
+    egR205DiagnosticSignal = signal || new AbortController().signal;
+    egR205DiagnosticQuickOnly=mode==="quick"&&!onlyIds;
+    egR205DiagnosticSelection = onlyIds ? new Set(onlyIds) : mode === "quick" ? EG_DIAG_QUICK_CORE_IDS : moduleFilter !== "all" ? new Set(E9.filter(([id])=>egDiagInferModule(id)===moduleFilter).map(([id])=>id)) : null;
+    const accept = raw => {
+      if(!eligible(raw) || byId.has(raw.id))return;
+      const mod=egDiagInferModule(raw.id);
+      const title=raw.title || raw.name || E9.find(x=>x[0]===raw.id)?.[1] || raw.id;
+      const st=egDiagEvidenceStatus(raw);
+      const source=raw.source || "core";
+      const assertions=Array.isArray(raw.assertions)?raw.assertions:[];
+      emit({id:raw.id,title,module:mod,severity:raw.severity||"P1",
+        executionType:st==="MANUAL"?"manual_externo":source==="pro"?"pro_integracao":"nucleo",
+        procedure:EG_R205_MANUAL_INSTRUCTIONS[raw.id] || raw.procedure || title,
+        expected:raw.expected || (st==="MANUAL"?"Validação humana ou dispositivo físico":title),
+        observed:egDiagFormatObserved(raw,mod,st,source,Number(raw.durationMs||raw.ms||0)),
+        assertions,evidence:{source,assertionCount:raw.assertionCount||assertions.filter(a=>a.tipo==="asserção").length,traceCount:raw.traceCount||assertions.length},
+        status:st,durationMs:Number(raw.durationMs||raw.ms||0),
+        error:st==="FAIL"?egDiagSanitizeText(raw.code||raw.detail||"Falha em asserção"):null,
+        recommendation:st==="FAIL"||st==="WARN"?"Reproduzir as condições individuais e investigar a divergência.":st==="MANUAL"?(EG_R205_MANUAL_INSTRUCTIONS[raw.id]||"Executar o procedimento físico indicado."):"",
+        source});
+    };
+    try{
+      const rows=await NTe({mode:mode==="quick"?"quick":mode==="audit"?"audit":"full",onResult:accept});
+      if(Array.isArray(rows))for(const raw of rows)accept(raw);
+    }catch(err){
+      if(/^Limpeza de banco de diagnóstico bloqueada\.$|^Banco fora do escopo descartável\.$/.test(err?.message||""))console.warn("Diagnóstico: "+err.message);
+      emit({id:"core-runner-error",title:"Execução do núcleo de diagnóstico",module:"Núcleo",severity:"P0",executionType:"infra",procedure:"Executar NTe",expected:"Execução sem exceção",observed:egDiagSafeException(err),status:"FAIL",durationMs:0,error:egDiagSafeException(err),source:"core"});
+    }finally{egR205DiagnosticSignal=null;egR205DiagnosticSelection=null;egR205DiagnosticQuickOnly=false;}
   }
 
   // 3. Executa verificações R184 adicionais
@@ -1005,6 +969,12 @@ function egDiagBuildMarkdown(report) {
   ];
   for (const c of report.checks || []) {
     lines.push(`| ${c.id} | ${c.module} | ${c.severity} | ${c.status} | ${c.durationMs || 0} | ${String(c.observed || "").replace(/\|/g, "/").replace(/\n/g, " ")} |`);
+  }
+  lines.push("", "## Evidências por verificação", "");
+  for(const c of report.checks||[]){
+    lines.push(`### ${c.id} — ${c.title}`,`Procedimento: ${c.procedure||c.title}`,`Esperado: ${c.expected||"não informado"}`,`Observado: ${c.observed||"não informado"}`,`Recomendação: ${c.recommendation||"—"}`);
+    for(const a of c.assertions||[])lines.push(`- ${a.tipo||"asserção"}: ${a.expressão||""} | esperado=${JSON.stringify(a.esperado)} | observado=${JSON.stringify(a.observado)} | resultado=${a.resultado}`);
+    lines.push("");
   }
   lines.push(``, `## Logs Sanitizados (${(report.sanitizedErrorLogs || []).length})`, ``);
   if (!(report.sanitizedErrorLogs || []).length) {
@@ -1248,7 +1218,7 @@ function EgProDiagnosticCenter() {
             style: { marginTop: 10, marginBottom: 0, fontSize: "0.84rem" },
             children: stressState.status === "RUNNING"
               ? `Progresso: ${stressState.written}/${stressState.total} (${stressState.pct}%)…`
-              : `Status: ${stressState.status} · Gravados: ${stressState.written || 0} · Lidos: ${stressState.readCount || 0} · Escrita: ${stressState.writeMs || 0}ms · Leitura: ${stressState.readMs || 0}ms${stressState.memMB != null ? ` · Heap: ${stressState.memMB} MB` : ""}`
+              : `Status: ${stressState.status} · Gravados: ${stressState.written || 0} · Lidos: ${stressState.readCount || 0} · Escrita: ${stressState.writeMs || 0}ms · Leitura: ${stressState.readMs || 0}ms · Busca: ${stressState.searchMs||0}ms · Cálculo: ${stressState.metricMs||0}ms · Backup: ${stressState.exportMs||0}ms · Restauração: ${stressState.restoreMs||0}ms${stressState.memMB != null ? ` · Heap: ${stressState.memMB} MB` : ""}`
           })
         ]
       }),

@@ -171,7 +171,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
     const generation = ++trainingReadGeneration.current;
     const [list, sess, students] = await Promise.all([
       egProGetAll("prescriptions").catch(() => []),
-      egProGetAll("sessions").catch(() => []), egProListAllStudents().catch(()=>[])
+      egProGetAll("sessions").catch(() => []), egProListOperationalStudents().catch(()=>[])
     ]);
     if (generation !== trainingReadGeneration.current) return;
     // Outra aba pode ter concluído o mesmo ID de sessão. Nunca restaurar uma cópia local já confirmada.
@@ -349,7 +349,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
     try{
       const previous=activePresc;
       if(!previous.active||previous.archived||previous.progressionHistory?.some(x=>x.sessionId===progressionSession.id))throw new Error("Ficha ou sessão já alterada.");
-      const native=await egProListAllStudents();if(!native.some(x=>x.id===previous.studentId&&!x.archivedAt))throw new Error("Aluno indisponível.");
+      await egProRequireActiveStudent(previous.studentId);
       const next=JSON.parse(JSON.stringify(previous));
       for(const item of chosen){
         const ex=next.days[item.dayIdx].exercises.find(x=>x.id===item.exerciseId);
@@ -1056,7 +1056,7 @@ function EgAgendaModule() {
 
   async function reload() {
     const [stus, ag, fb, ck] = await Promise.all([
-      n5().catch(() => []),
+      egProListOperationalStudents().catch(() => []),
       egProGetAll("agenda").catch(() => []),
       egProGetAll("feedbacks").catch(() => []),
       egProGetAll("checkins").catch(() => [])
@@ -1275,9 +1275,9 @@ function EgAgendaModule() {
                                 !a.sessionId&&activeAgendaIds.has(a.studentId)&&Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:agendaBusy,onClick:()=>openAgendaEdit(a),children:a.status==="scheduled"?"Editar compromisso":"Reagendar"}),
                                 a.editHistory?.length>0&&Z9.jsx("small",{className:"eg-muted",children:`${a.editHistory.length} alteração(ões) registrada(s)`}),
                                 Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled:agendaBusy||!!a.sessionId||!activeAgendaIds.has(a.studentId),onClick: () => setAgendaStatus(a, "completed"), children: "✓" }),
-                                Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled:agendaBusy||!!a.sessionId||!activeAgendaIds.has(a.studentId),onClick: () => setAgendaStatus(a, "missed"), children: "Falta" }),
-                                Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled:agendaBusy||!!a.sessionId||!activeAgendaIds.has(a.studentId),onClick: () => setAgendaStatus(a, "justified"), children: "Justif." }),
-                                Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled:agendaBusy||!!a.sessionId||!activeAgendaIds.has(a.studentId),onClick: () => setAgendaStatus(a, "canceled"), children: "Cancelar" })
+                                Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled:agendaBusy||!!a.sessionId,onClick: () => setAgendaStatus(a, "missed"), children: "Falta" }),
+                                Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled:agendaBusy||!!a.sessionId,onClick: () => setAgendaStatus(a, "justified"), children: "Justif." }),
+                                Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled:agendaBusy||!!a.sessionId,onClick: () => setAgendaStatus(a, "canceled"), children: "Cancelar" })
                               ]
                             })
                           ]

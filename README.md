@@ -1,6 +1,6 @@
-# EvoluGym Professional 2.0 (R200)
+# EvoluGym Professional 2.0 (R216)
 
-**Versão atual:** leia [EvoluGym R200](EVOLUGYM-R200.md) para executar a PWA, acessar o HTML portátil e recompilar o código-fonte.
+**Versão atual:** leia [EvoluGym R216](EVOLUGYM-R216.md) para executar a PWA, acessar o HTML portátil e recompilar o código-fonte.
 
 ---
 

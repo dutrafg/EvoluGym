@@ -883,3 +883,11 @@ textarea.eg-input {
   .eg-students-list td[data-label="Aluno"],.eg-students-list td[data-label="Ações"]{grid-column:1/-1;}
   .eg-students-list td[data-label="Ações"]::before{display:none;}
 }
+
+/* R216: campos do perfil não podem ultrapassar a largura disponível. */
+.eg-student-professional-form,.eg-student-professional-form fieldset,.eg-student-professional-form .eg-fields,.eg-student-professional-form label{min-width:0;max-width:100%;box-sizing:border-box}
+.eg-student-professional-form .eg-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.eg-student-professional-form label input,.eg-student-professional-form label select,.eg-student-professional-form label textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.eg-student-professional-form .eg-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.eg-student-professional-form .eg-actions input{min-width:0;max-width:100%}
+@media(max-width:600px){.eg-student-professional-form .eg-fields{grid-template-columns:minmax(0,1fr)}.eg-student-professional-form label input,.eg-student-professional-form label select,.eg-student-professional-form label textarea{min-height:44px;font-size:16px}.eg-student-professional-form fieldset{padding:10px!important}}

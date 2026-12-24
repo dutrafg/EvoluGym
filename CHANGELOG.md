@@ -4148,3 +4148,10 @@ First public release. A complete, self-hostable gym & body-weight tracker.
 **Notes**
 - Exercise media (~140 MB) is fetched from [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) on first run.
 - Licensed under GNU AGPL v3.0.
+
+## EvoluGym Professional — 0.1-R216
+- PDF de aderência real, prévia interna, download e compartilhamento offline (Web Share quando suportada).
+- Situação dos alunos: ativo, inativo, bloqueado; restrições operacionais e história preservada.
+- Compartilhamento de ficha completa ou divisão; identidade profissional e PDF local.
+- Três cadastros demonstrativos opcionais, histórico de 30 dias, agenda e programas; backup validado e remoção exclusiva.
+- Diagnóstico com testes binários e regressão específica; exercícios e fórmulas preservados.

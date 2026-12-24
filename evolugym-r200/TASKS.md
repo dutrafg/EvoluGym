@@ -7,3 +7,11 @@
 - R216: fora de escopo.
 
 Validação técnica R215 concluída: 309 classificados, 305 PASS/4 MANUAL, 115 recibos íntegros. Publicação em campo autorizada, condicional às verificações físicas documentadas. 
+
+## R216
+- [x] Reproduzir falha de PDF de aderência e corrigir relatório binário; preservar cálculos.
+- [x] Situações ativo/inativo/bloqueado, filtros, confirmação, motivo/data, isolamento e restrições operacionais.
+- [x] Compartilhamento ficha completa/divisão pelo perfil e Prescrição, PDF offline e fallback.
+- [x] Carregar/remover os três demonstrativos sem duplicar/sobrescrever; backup exclusivo restaurável.
+- [x] Testes integrados, regressões aplicáveis e diagnóstico.
+- [ ] Testes exclusivamente físicos permanecem MANUAL.

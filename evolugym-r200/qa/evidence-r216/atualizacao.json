@@ -1,0 +1,51 @@
+{
+  "pwaHash": "9c2f2218788b52c70366e874ae69927b944144608ff4c9537d8d06bac0f0f94b",
+  "testVersion": "marcador sintético; mesmo aplicativo, SW distinto em localhost",
+  "steps": [
+    {
+      "step": "falha temporária precache",
+      "observed": {
+        "http503": 2,
+        "oldWorkerActive": true,
+        "oldCachePreserved": true,
+        "offlineReloadPreservedDraft": true,
+        "sameDraft": true,
+        "retryOnline": true
+      }
+    },
+    {
+      "step": "worker instalado aguardando",
+      "observed": {
+        "waiting": "installed",
+        "installing": null,
+        "active": "activated",
+        "caches": [
+          "evolugym-r216-v1",
+          "evolugym-r216-v1-test-update"
+        ]
+      }
+    },
+    {
+      "step": "atendimento ativo bloqueia atualização",
+      "observed": {
+        "sessionId": "sess_5b9abb66-a57f-44c1-aaf7-7bca6c096668",
+        "waiting": true,
+        "oldBuild": true
+      }
+    },
+    {
+      "step": "atualização explícita após concluir",
+      "observed": {
+        "cache": [
+          "evolugym-r216-v1-test-update"
+        ],
+        "sessionId": "sess_5b9abb66-a57f-44c1-aaf7-7bca6c096668"
+      }
+    },
+    {
+      "step": "reabertura offline nova versão",
+      "observed": true
+    }
+  ],
+  "errors": []
+}

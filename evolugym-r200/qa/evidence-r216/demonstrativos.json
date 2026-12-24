@@ -1,0 +1,291 @@
+{
+  "sha256": "ae20175becd06d3dfec295e6398ab26c83239dd725792da960cd7d8bb49908cf",
+  "steps": [
+    {
+      "step": "carga offline idempotente",
+      "observed": {
+        "alunos": 4,
+        "real_intacto": true
+      }
+    },
+    {
+      "step": "backup de demonstração",
+      "observed": {
+        "programs": 3,
+        "prescriptions": 3,
+        "cycles": 0,
+        "agenda": 56,
+        "feedbacks": 0,
+        "checkins": 0,
+        "custom_exercises": 0,
+        "student_meta": 3,
+        "sessions": 47
+      }
+    },
+    {
+      "step": "Gabriel Martins",
+      "observed": {
+        "divisoes": 3,
+        "exercicios": 21,
+        "sessoes": 13,
+        "agendamentos": 13,
+        "aderencia": 100.0,
+        "volume_independente": 102375.5,
+        "ficha_valida": true
+      }
+    },
+    {
+      "step": "1-ficha.pdf",
+      "observed": {
+        "pages": 3,
+        "bytes": 33237,
+        "sha256": "d765c1e1382904582ec852fbb49a8953da358908c5d3aaff31c8eb5d563f589f"
+      }
+    },
+    {
+      "step": "1-divisao.pdf",
+      "observed": {
+        "pages": 1,
+        "bytes": 13099,
+        "sha256": "e984a21b98cb400d7f7449712a4b8a0acbd10b21557fd64da980eeed35f7e239"
+      }
+    },
+    {
+      "step": "compartilhar Gabriel Martins",
+      "observed": {
+        "api_mock": {
+          "name": "EvoluGym-ficha-Gabriel_Martins.pdf",
+          "type": "application/pdf",
+          "header": "%PDF-"
+        },
+        "físico": "MANUAL"
+      }
+    },
+    {
+      "step": "1-aderencia.pdf",
+      "observed": {
+        "pages": 1,
+        "bytes": 18347,
+        "sha256": "8d111d10ff656c77a711e3e7dd6551318fb65059266be8be47be07eb5e3b98f1"
+      }
+    },
+    {
+      "step": "1-evolucao.pdf",
+      "observed": {
+        "pages": 3,
+        "bytes": 105783,
+        "sha256": "118314939e307460503d04ad6a7315e84f16e114872acdbc51c1eb930d81ef4d"
+      }
+    },
+    {
+      "step": "1-sessao.pdf",
+      "observed": {
+        "pages": 2,
+        "bytes": 27479,
+        "sha256": "12ba11030110d283c3f4712483c06aad83b1610ebc2abc9fa6441c1a3c852176"
+      }
+    },
+    {
+      "step": "Mariana Oliveira",
+      "observed": {
+        "divisoes": 4,
+        "exercicios": 28,
+        "sessoes": 15,
+        "agendamentos": 19,
+        "aderencia": 88.2,
+        "volume_independente": 100041.5,
+        "ficha_valida": true
+      }
+    },
+    {
+      "step": "2-ficha.pdf",
+      "observed": {
+        "pages": 4,
+        "bytes": 44392,
+        "sha256": "2f47b48542f0e2783c8d7eb43bb37f941449456052459a3213f97b14c6fe72c4"
+      }
+    },
+    {
+      "step": "2-divisao.pdf",
+      "observed": {
+        "pages": 1,
+        "bytes": 13580,
+        "sha256": "a63f8ab7ef0e1e4288e275c9a5f12c1cc576d752255c9f4ecf37e43b9709d66c"
+      }
+    },
+    {
+      "step": "compartilhar Mariana Oliveira",
+      "observed": {
+        "api_mock": {
+          "name": "EvoluGym-ficha-Mariana_Oliveira.pdf",
+          "type": "application/pdf",
+          "header": "%PDF-"
+        },
+        "físico": "MANUAL"
+      }
+    },
+    {
+      "step": "2-aderencia.pdf",
+      "observed": {
+        "pages": 1,
+        "bytes": 22344,
+        "sha256": "fc10da17cae1dda160069780ed1c59acbd92c63f19d454e3876a7bbc6aac64f4"
+      }
+    },
+    {
+      "step": "2-evolucao.pdf",
+      "observed": {
+        "pages": 3,
+        "bytes": 105785,
+        "sha256": "b236303aa4d6267509155a002b0bac8f7229fb93a4719159c35d6cc2599ea765"
+      }
+    },
+    {
+      "step": "2-sessao.pdf",
+      "observed": {
+        "pages": 2,
+        "bytes": 27931,
+        "sha256": "997cc36080c387b7516c2592fba1bdfcb6e5398ec5c73b5fa0673e61af4a8665"
+      }
+    },
+    {
+      "step": "Rafael Almeida",
+      "observed": {
+        "divisoes": 5,
+        "exercicios": 35,
+        "sessoes": 19,
+        "agendamentos": 24,
+        "aderencia": 86.4,
+        "volume_independente": 254883.8,
+        "ficha_valida": true
+      }
+    },
+    {
+      "step": "3-ficha.pdf",
+      "observed": {
+        "pages": 6,
+        "bytes": 59242,
+        "sha256": "928868fe744dea250fa5ebc5e753436087e297067aaaab788f9ca7d8d3d86af9"
+      }
+    },
+    {
+      "step": "3-divisao.pdf",
+      "observed": {
+        "pages": 2,
+        "bytes": 15647,
+        "sha256": "852a3d205e8521ab2fe1f5cbb388e685f1a8f82769e92ad3063d467569f5bf9e"
+      }
+    },
+    {
+      "step": "compartilhar Rafael Almeida",
+      "observed": {
+        "api_mock": {
+          "name": "EvoluGym-ficha-Rafael_Almeida.pdf",
+          "type": "application/pdf",
+          "header": "%PDF-"
+        },
+        "físico": "MANUAL"
+      }
+    },
+    {
+      "step": "3-aderencia.pdf",
+      "observed": {
+        "pages": 1,
+        "bytes": 23553,
+        "sha256": "e717a5b8180109741ac64ab43cba2db845395286bcd43e88f408869d8aa1da01"
+      }
+    },
+    {
+      "step": "3-evolucao.pdf",
+      "observed": {
+        "pages": 3,
+        "bytes": 106653,
+        "sha256": "98a575be4481946fbeb32648256c259e904607815bbbbc313a5b0b8d7b9f7044"
+      }
+    },
+    {
+      "step": "3-sessao.pdf",
+      "observed": {
+        "pages": 2,
+        "bytes": 27492,
+        "sha256": "9e0a3a20adfb31d654ab3fe339fb3283dd200dbca7b107abfe2399b622aee24a"
+      }
+    },
+    {
+      "step": "status inativo",
+      "observed": {
+        "persistido": "inativo",
+        "motivo": "Teste inativo",
+        "historico_intacto": true,
+        "agenda_intacta": true
+      }
+    },
+    {
+      "step": "status ativo",
+      "observed": {
+        "persistido": "ativo",
+        "motivo": "Teste ativo",
+        "historico_intacto": true,
+        "agenda_intacta": true
+      }
+    },
+    {
+      "step": "status bloqueado",
+      "observed": {
+        "persistido": "bloqueado",
+        "motivo": "Teste bloqueado",
+        "historico_intacto": true,
+        "agenda_intacta": true
+      }
+    },
+    {
+      "step": "status ativo",
+      "observed": {
+        "persistido": "ativo",
+        "motivo": "Teste ativo",
+        "historico_intacto": true,
+        "agenda_intacta": true
+      }
+    },
+    {
+      "step": "prescricao 390",
+      "observed": {
+        "ficha": "ABC · Gabriel Martins (Demonstrativo)"
+      }
+    },
+    {
+      "step": "prescricao 768",
+      "observed": {
+        "ficha": "ABC · Gabriel Martins (Demonstrativo)"
+      }
+    },
+    {
+      "step": "prescricao 1366",
+      "observed": {
+        "ficha": "ABC · Gabriel Martins (Demonstrativo)"
+      }
+    },
+    {
+      "step": "remoção exclusiva",
+      "observed": {
+        "real_preservado": true,
+        "stores_iguais_ao_snapshot_anterior": true
+      }
+    },
+    {
+      "step": "restauração isolada e reabertura",
+      "observed": {
+        "programs": 3,
+        "prescriptions": 3,
+        "cycles": 0,
+        "agenda": 56,
+        "feedbacks": 0,
+        "checkins": 0,
+        "custom_exercises": 0,
+        "student_meta": 3,
+        "sessions": 47
+      }
+    }
+  ],
+  "errors": []
+}

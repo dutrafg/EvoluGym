@@ -1,0 +1,64 @@
+{
+  "hash": "ae20175becd06d3dfec295e6398ab26c83239dd725792da960cd7d8bb49908cf",
+  "steps": [
+    {
+      "step": "CFG-02",
+      "observed": {
+        "trainer": "Prof. Áurea QA",
+        "cref": "123456-G/PR QA",
+        "place": "Estúdio QA",
+        "logoPersisted": true,
+        "dataUnchanged": true
+      }
+    },
+    {
+      "step": "PDF R216 binário profissional",
+      "observed": {
+        "logo": true,
+        "identidade": true,
+        "paginas": 1
+      }
+    },
+    {
+      "step": "PDF-10",
+      "observed": {
+        "identityPresent": true,
+        "logoDimensions": [
+          48,
+          32
+        ],
+        "styleSaved": "classic",
+        "accentSaved": "blue",
+        "renderedStyleChanged": true,
+        "renderedBlue": true,
+        "classicFont": true,
+        "pdfPages": 3,
+        "noteLiteral": true
+      }
+    },
+    {
+      "step": "PDF-11",
+      "observed": {
+        "literalHtml": true,
+        "noHtmlExecution": true,
+        "individualNoteControl": true,
+        "globalDefaultB": true,
+        "AIsolated": true,
+        "BclearFallback": true,
+        "reloadPreserved": true,
+        "returnA": true
+      }
+    },
+    {
+      "step": "CFG-09",
+      "observed": {
+        "logoStillVisible": true,
+        "noteVisibleWhenAllowed": true,
+        "noteHiddenWhenPrivate": true,
+        "privacyMessage": true,
+        "dataUnchanged": true
+      }
+    }
+  ],
+  "errors": []
+}

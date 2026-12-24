@@ -428,7 +428,7 @@ function EgPrescricaoModule() {
     return()=>window.removeEventListener("beforeunload",warn);
   },[isDirty,draftSync]);
   X9.useEffect(() => {
-    n5().then(list => {
+    egProListOperationalStudents().then(list => {
       setStudents(list || []);
       if (!selectedStudentId && list && list[0] && !initParams.prescriptionId && !initParams.explicitStudent) {
         setSelectedStudentId(list[0].id);
@@ -835,7 +835,8 @@ function EgPrescricaoModule() {
                 Z9.jsxs("div",{className:"eg-pro-actions eg-presc-secondary",children:[
                   Z9.jsx("button", { type: "button", className: "eg-btn", onClick: startNewPrescription, children: "+ Nova ficha" }),
                   Z9.jsx("button", { type: "button", className: "eg-btn", disabled: !ready || saving, onClick: () => savePrescription(true), children: "Salvar nova versão" }),
-                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => egProOpenPdfReport("ficha", { student: students.find(s => String(s.id) === String(selectedStudentId)), prescription: doc }), children: "PDF A4" })
+                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => egProOpenPdfReport("ficha", { student: students.find(s => String(s.id) === String(selectedStudentId)), prescription: doc }), children: "PDF A4" }),
+                  Z9.jsx("button",{type:"button",className:"eg-btn",onClick:()=>egProShareFicha(students.find(s=>String(s.id)===String(selectedStudentId)),doc),children:"Compartilhar ficha de treino"})
                 ]})
               ]})
             ]
@@ -1466,7 +1467,7 @@ function EgProgramasModule() {
   async function reload() {
     const [progs, stus, cycs] = await Promise.all([
       egProSeedProgramsIfEmpty(),
-      n5().catch(() => []),
+      egProListOperationalStudents().catch(() => []),
       egProGetAll("cycles").catch(() => [])
     ]);
     setPrograms(progs);

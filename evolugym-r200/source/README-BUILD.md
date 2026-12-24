@@ -29,3 +29,10 @@ Base oficial da R210: candidata R205, commit ab8739ba43de2b39510caee45588373cad5
 Base oficial: main c3cec61b619df50c38bb51a5556fd44e6986437e (R210), compilação reproduzida byte a byte. Compilar com:
 `python source/build_r215.py -o EvoluGym-R215-CANDIDATA.html --pwa-output pwa/index.html`
 A revisão 0.1-R215 corrige os alvos e controles duplicados da busca de Configurações; preserva dados, fórmulas, exercícios e funcionalidade. Manifesto e SW coordenados para R215. Repositório mantém histórico do OpenGym e dos marcos anteriores.
+
+## R216
+Base oficial: R215 publicada, commit 3ed891421aef0e8e2e13f2312bf966130cfb24a1. Compilar na raiz do pacote:
+```bash
+python3 source/build_r216.py -o EvoluGym-R216-CANDIDATA.html --pwa-output pwa/index.html
+```
+O compilador incorpora jsPDF 3.0.4 localmente (MIT; licença em source/vendor/jspdf-LICENSE.txt); não requer npm, rede ou servidor para gerar a build. Os módulos 10 e 11 contêm gerador PDF binário e dados demonstrativos isolados, respectivamente. Manifesto/SW R216 coordenados. O HTML portátil funciona por arquivo; instalação PWA requer origem segura HTTPS/localhost.

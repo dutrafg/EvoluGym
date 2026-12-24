@@ -14,11 +14,7 @@ function egProBuildAdherencePdfHtml(payload = {}) {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const fmtBr = iso => (typeof egProFmtDateBr === "function" ? egProFmtDateBr(iso) : String(iso || "—"));
 
-  const periodDays = Math.max(1, Number(payload.periodDays || payload.adherence?.periodDays || cfg.statsPeriod || 30));
-  const rawAgenda = Array.isArray(payload.agenda) ? payload.agenda : (Array.isArray(payload.rows) ? payload.rows : []);
-  const adh = (payload.adherence && Number(payload.adherence.periodDays) === periodDays && Array.isArray(payload.adherence.items))
-    ? payload.adherence
-    : egProCalcAdherence(rawAgenda, periodDays, payload.refDateIso || null);
+  const {periodDays,adh}=egProAdherenceReportData(payload);
 
   const studentLabel = payload.student?.name
     ? esc(payload.student.name)
@@ -217,7 +213,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
 
       let bodyHtml = "";
       if (reportType === "ficha" && payload.prescription) {
-        const p = payload.prescription;
+        const p = payload.dayId?{...payload.prescription,days:payload.prescription.days.filter(d=>String(d.id)===String(payload.dayId))}:payload.prescription;
         const summary = egProAnalyzePrescription(p);
         bodyHtml = `
           <section class="box">
@@ -332,6 +328,13 @@ function egProOpenPdfReport(reportType, payload = {}) {
     html=egProApplyPdfAppearance(html,payload.settings||(typeof W6==="function"?W6():{}));
     const safeSlug = String(payload.student?.name || "consolidado").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
     const fileName = `EvoluGym-${typeof k !== "undefined" ? k : "0.1-R185"}-${reportType}-${safeSlug}.html`;
+    // R216: arquivo binário e prévia interna independem de pop-up.
+    const nativePdf=(reportType==="aderencia"||(reportType==="ficha"&&payload.forceNative))?egProBuildNativePdf(reportType,payload):null;
+    if(nativePdf){
+      if(payload.diagnostic===true)return {ok:true,mode:"diagnostic",nativePdf,pdfBytes:nativePdf.bytes.byteLength,pdfPages:nativePdf.pages};
+      window.dispatchEvent(new CustomEvent("eg-pro-pdf-preview",{detail:{reportType,title:titles[reportType],html,fileName,nativePdf,nativePayload:reportType==="ficha"?payload:null,popupBlocked:false}}));
+      return {ok:true,mode:"preview_modal",popupBlocked:false,reportType,html,pdfBytes:nativePdf.bytes.byteLength,pdfPages:nativePdf.pages};
+    }
     let openedWindow = null;
     if (!payload.forcePreviewModal) {
       try {
@@ -467,6 +470,8 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
     const res = egProOpenPdfReport(kind, payload);
     if (!res.ok) {
       setPdfFeedback(`Erro ao gerar ${label}: ${res.error || "tente novamente."}`);
+    } else if(res.mode==="preview_modal"&&!res.popupBlocked){
+      setPdfFeedback(label+" pronto na pré-visualização: baixar ou compartilhar PDF.");
     } else if (res.popupBlocked) {
       setPdfFeedback(`Pop-up bloqueado pelo navegador — ${label} aberto na pré-visualização interna para impressão/PDF.`);
     } else {
@@ -891,6 +896,7 @@ function EgProSettingsPage() {
   const [statusKind, setStatusKind] = X9.useState("ok");
   const [pendingBackup, setPendingBackup] = X9.useState(null);
   const [showProPanel, setShowProPanel] = X9.useState(false);
+  const [demoBusy,setDemoBusy]=X9.useState(false);
   const [history,setHistory]=X9.useState([]);
   const [autoError,setAutoError]=X9.useState("");
   X9.useEffect(()=>{
@@ -916,6 +922,19 @@ function EgProSettingsPage() {
   function downloadPro(text,name) {
     const blob=new Blob([text],{type:"application/json"}),a=document.createElement("a");
     a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  }
+  async function handleDemos(remove=false){
+    if(!window.confirm(remove?"Remover exclusivamente os três alunos demonstrativos e seus registros? Os dados reais serão preservados.":"Carregar três alunos fictícios completos com histórico de 30 dias? Não altera os alunos reais nem duplica demonstrações existentes."))return;
+    setDemoBusy(true);
+    try{const result=await egProChangeDemos(remove);setStatusKind("ok");setStatus(result.changed?(remove?result.changed+" alunos demonstrativos removidos. Dados reais preservados.":result.changed+" alunos demonstrativos carregados. Dados reais preservados."):(remove?"Nenhum aluno demonstrativo para remover.":"Alunos demonstrativos já carregados. Nenhum cadastro duplicado."));}
+    catch(e){setStatusKind("danger");setStatus((remove?"Remoção":"Carregamento")+" não concluído: "+e.message);}
+    finally{setDemoBusy(false);}
+  }
+  async function downloadDemo(){
+    setDemoBusy(true);
+    try{const text=await egProDemoBackup();downloadPro(text,"EvoluGym-R216-Demonstrativos.json");setStatusKind("ok");setStatus("Backup exclusivamente demonstrativo gerado. A restauração integral substitui os dados locais; para acrescentar sem substituir, use Carregar alunos demonstrativos.");}
+    catch(e){setStatusKind("danger");setStatus("Backup demonstrativo não gerado: "+e.message);}
+    finally{setDemoBusy(false);}
   }
   async function handleExportPro() {
     let text;
@@ -1066,6 +1085,15 @@ function EgProSettingsPage() {
           ] })
         ]
       }),
+      Z9.jsxs("section",{className:"eg-card",style:{marginBottom:18},children:[
+        Z9.jsx("h2",{children:"Dados demonstrativos"}),
+        Z9.jsx("p",{className:"eg-muted",children:"Três alunos fictícios com fichas, programas e histórico de 30 dias para conhecer o aplicativo. Seus dados reais permanecem separados."}),
+        Z9.jsxs("div",{className:"eg-pro-actions",children:[
+          Z9.jsx("button",{type:"button",className:"eg-btn",disabled:demoBusy,onClick:()=>handleDemos(false),children:"Carregar alunos demonstrativos"}),
+          Z9.jsx("button",{type:"button",className:"eg-btn",disabled:demoBusy,onClick:()=>downloadDemo(),children:"Baixar backup demonstrativo"}),
+          Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:demoBusy,onClick:()=>handleDemos(true),children:"Remover alunos demonstrativos"})
+        ]})
+      ]}),
       // Preserva integralmente a Central de Configurações estilo OpenGym 1.4.7 da R111
       Z9.jsx(CEe, {})
     ]

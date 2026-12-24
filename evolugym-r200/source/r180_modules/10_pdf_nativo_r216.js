@@ -1,0 +1,118 @@
+/* R216 — Exportação PDF binária offline. jsPDF MIT embarcado no build.
+ * O mesmo motor de domínio fornece os valores da prévia e do arquivo. */
+function egProAdherenceReportData(payload={}) {
+  const cfg=payload.settings||(typeof W6==="function"?W6():{});
+  const days=Math.max(1,Number(payload.periodDays||payload.adherence?.periodDays||cfg.statsPeriod||30));
+  const raw=Array.isArray(payload.agenda)?payload.agenda:Array.isArray(payload.rows)?payload.rows:[];
+  const id=payload.student?.id;
+  // Não confiar em agregados fornecidos pelo estado da tela; derive novamente da agenda isolada.
+  const agenda=id?raw.filter(a=>String(a.studentId)===String(id)):raw;
+  const adh=egProCalcAdherence(agenda,days,payload.refDateIso||payload.adherence?.toDate||null);
+  return {cfg,adh,periodDays:days,student:payload.student||null,studentMap:new Map((payload.students||[]).map(s=>[String(s.id),s.name]))};
+}
+function egProPdfNativeSlug(v){return String(v||"consolidado").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,60)||"relatorio";}
+function egProPdfNativeText(v){
+  // Helvetica padrão cobre acentos PT-BR; não inventar glifos ausentes.
+  return String(v??"").replace(/[–—]/g,"-").replace(/×/g,"x").replace(/✓/g,"OK").replace(/→/g,"->").replace(/[^\x20-\x7e\xa0-\xff\n]/g,"");
+}
+function egProBuildNativePdf(kind,payload={}) {
+  const ctor=globalThis.jspdf?.jsPDF;
+  if(typeof ctor!=="function")throw new Error("Motor PDF offline indisponível.");
+  if(!["aderencia","ficha"].includes(kind))throw new Error("Tipo de PDF nativo não suportado.");
+  const cfg=payload.settings||(typeof W6==="function"?W6():{});
+  const doc=new ctor({unit:"mm",format:"a4",orientation:"portrait",compress:false});
+  const palette={green:"#4d7c0f",blue:"#1d4ed8",slate:"#334155",teal:"#0f766e"};
+  const ink=palette[cfg.pdfAccent]||palette.green,muted="#475569",black="#111827",border="#d1d5db",soft="#f8fafc";
+  const title=kind==="aderencia"?"Relatório de Frequência e Aderência":"Ficha de Prescrição de Treinamento";
+  const student=payload.student?.name|| (kind==="aderencia"?"Todos os alunos":"Modelo sem aluno vinculado");
+  let y=0;
+  const txt=(text,x,yy,size=10,color=black,bold=false)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(color);doc.text(egProPdfNativeText(text),x,yy);};
+  const wrap=(text,width,size=9,bold=false)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);return doc.splitTextToSize(egProPdfNativeText(text),width);};
+  function header(first=false){
+    // Preservar identidade profissional configurada, inclusive logotipo, sem depender da rede.
+    const classic=cfg.pdfStyle==="classic",compact=cfg.pdfStyle==="compact";
+    if(classic){doc.setFillColor(soft);doc.rect(14,13,182,34,"F");}
+    doc.setFillColor(ink);doc.rect(14,13,182,1.1,"F");
+    let logoWidth=0;
+    if(typeof cfg.pdfLogo==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(cfg.pdfLogo)){
+      try{const props=doc.getImageProperties(cfg.pdfLogo),scale=Math.min(26/props.width,22/props.height);if(Number.isFinite(scale)&&scale>0){const w=props.width*scale,h=props.height*scale;doc.addImage(cfg.pdfLogo,props.fileType,196-w,17,w,h);logoWidth=30;}}catch{/* Um logotipo inválido não impede exportar o relatório. */}
+    }
+    const width=182-logoWidth;
+    txt("EVOLUGYM PROFESSIONAL 2.0",14,19,8,ink,true);
+    let h=26;
+    for(const row of wrap(title,width,16,true)){txt(row,14,h,16,black,true);h+=6;}
+    for(const row of wrap("Aluno / escopo: "+student,width,10)){txt(row,14,h,10,muted);h+=4.5;}
+    const prof=[cfg.trainer,cfg.cref&&"CREF "+cfg.cref,cfg.place].filter(Boolean).join(" | ");
+    for(const row of wrap(prof||"Profissional não informado",width,9)){txt(row,14,h,9,muted);h+=4.5;}
+    h=Math.max(h,logoWidth?40:0);
+    doc.setDrawColor(border);doc.line(14,h,196,h);y=h+(compact?4:6);
+  }
+  function page(){doc.addPage();header();}
+  function need(height){if(y+height>280)page();}
+  function line(text,size=9,color=black,bold=false,indent=0){
+    const lines=wrap(text,182-indent,size,bold);
+    for(const l of lines){need(5);txt(l,14+indent,y,size,color,bold);y+=kind==="ficha"?4.3:4.8;}
+  }
+  function section(text){need(9);txt(text,14,y,12,ink,true);y+=6;}
+  function gap(n=3){y+=n;}
+  header(true);
+  if(kind==="aderencia"){
+    const {adh,periodDays,studentMap}=egProAdherenceReportData(payload);
+    line("Período: "+egProFmtDateBr(adh.fromDate)+" a "+egProFmtDateBr(adh.toDate)+" ("+periodDays+" dias)",10,muted);gap();
+    const kpis=[["Taxa de aderência",adh.adherencePct==null?"Sem dados":adh.adherencePct+"%",adh.completed+" de "+adh.effectiveDenominator+" efetivos"],["Previstos",adh.planned,"Frequência "+adh.weeklyFreq+"x/sem"],["Realizados / Faltas",adh.completed+" / "+adh.missed,"Justificadas "+adh.justified],["Cancelados / Pendentes",adh.canceled+" / "+adh.pending,"Excluídos "+(adh.canceled+adh.justified)]];
+    need(25);
+    kpis.forEach((a,i)=>{const x=14+i*46;doc.setFillColor(soft);doc.setDrawColor(border);doc.roundedRect(x,y,44,22,2,2,"FD");txt(a[0],x+2,y+5,7.5,muted);txt(a[1],x+2,y+12,13,ink,true);txt(a[2],x+2,y+18,7.2,muted);});y+=28;
+    section("Distribuição de frequência");
+    const bars=[["Realizados",adh.completed,"#16a34a"],["Faltas",adh.missed,"#dc2626"],["Faltas justificadas",adh.justified,"#d97706"],["Cancelados",adh.canceled,"#64748b"],["Pendentes",adh.pending,"#2563eb"]];
+    const max=Math.max(1,...bars.map(a=>a[1]));
+    for(const [label,n,color] of bars){need(8);txt(label,14,y+4,9);doc.setFillColor("#e5e7eb");doc.roundedRect(65,y,112,5,1,1,"F");if(n){doc.setFillColor(color);doc.roundedRect(65,y,112*n/max,5,1,1,"F");}txt(n,181,y+4,9,black,true);y+=8;}
+    gap();line("Critério: "+adh.formula+". Denominador efetivo: "+adh.effectiveDenominator+" de "+adh.planned+" previstos.",9,muted);
+    if(adh.excludedFuture||adh.excludedInvalid)line("Datas futuras ignoradas: "+adh.excludedFuture+"; inválidas: "+adh.excludedInvalid+".",9,muted);
+    gap();section("Detalhamento de agendamentos ("+adh.items.length+")");
+    const status={completed:"Realizado",missed:"Falta",justified:"Falta justificada",canceled:"Cancelado",scheduled:"Pendente / Agendado",pending:"Pendente / Agendado"};
+    if(!adh.items.length)line("Nenhum agendamento registrado no período.",10,muted);
+    for(const a of adh.items){
+      const label=egProFmtDateBr(a.date)+(a.time?" "+a.time:"")+" | "+(payload.student?.id?"":(studentMap.get(String(a.studentId))||"Aluno não identificado")+" | ")+(a.title||"Sessão de treino")+" | "+(status[a.status]||"Pendente");
+      const ls=wrap(label,178,9);need(Math.min(7+ls.length*4.8,220));doc.setDrawColor(border);doc.line(14,y-2,196,y-2);line(label,9,black,false,2);
+    }
+  }else{
+    const p=payload.prescription;if(!p||!Array.isArray(p.days)||!p.days.length)throw new Error("Ficha sem divisões.");
+    if(payload.student?.id&&p.studentId&&!["local","sem_aluno"].includes(p.studentId)&&String(p.studentId)!==String(payload.student.id))throw new Error("Ficha não pertence ao aluno selecionado.");
+    const days=payload.dayId?p.days.filter(d=>String(d.id)===String(payload.dayId)):p.days;
+    if(!days.length)throw new Error("Divisão selecionada não encontrada.");
+    line(p.name+" | Elaborada: "+egProFmtDateBr(String(p.createdAt||p.startDate||"").slice(0,10)),11,black,true);
+    const w=cfg.weightUnit==="lb"?"lb":"kg",d=cfg.distanceUnit==="mi"?"mi":"km",hide=Boolean(cfg.pdfPrivacyHideSensitive||cfg.privacyHideSensitive||cfg.pdfHideSensitive);
+    const catalog=new Map((payload.catalog||egProCatalogService.getAll([])).map(e=>[String(e.id),e]));
+    for(const division of days){
+      need(38);gap();section(division.name||"Treino");
+      for(const ex of division.exercises||[]){
+        const guide=catalog.get(String(ex.catalogId||""))?.guidance||ex.guidance||"";
+        const details=(ex.sets||[]).map((s,i)=>(egProPdfSetText(ex,s,i+1,w,d)+(s.notes&&!hide?" · "+String(s.notes).trim():"")).replace("(preparatoria)","(Preparatória)").replace("(trabalho)","(Efetiva)").replace("(backoff)","(Back-off)").replace("(topset)","(Top set)").replace("(complementar)","(Complementar)"));
+        const note=hide?"":String(ex.notes||"").trim();
+        const head=(ex.name||"Exercício")+" | "+(ex.muscle||"Grupo não informado")+" | "+(EG_PRO_BLOCKS.find(x=>x[0]===ex.block)?.[1]||"Principal")+" / "+(EG_PRO_METHODS.find(x=>x[0]===ex.method)?.[1]||"Tradicional");
+        const len=wrap(head,180,10,true).length+details.reduce((sum,x)=>sum+wrap(x,178,8.5).length,0)+(guide?wrap("Execução: "+guide,178,8.5).length:0)+(note?wrap("Observação: "+note,178,8.5).length:0);
+        const required=Math.min(len*4.3+7,220);if(y+required>280){page();section((division.name||"Treino")+" (continuação)");}doc.setDrawColor(border);doc.line(14,y-2,196,y-2);
+        line(head,10,ink,true);for(const detail of details)line(detail,8.5,black,false,2);
+        if(guide)line("Execução: "+guide,8.5,muted,false,2);
+        if(note)line("Observação: "+note,8.5,muted,false,2);gap(2);
+      }
+    }
+  }
+  if(cfg.pdfOpinion&&!Boolean(cfg.pdfPrivacyHideSensitive||cfg.privacyHideSensitive||cfg.pdfHideSensitive)){gap();section("Parecer técnico");line(cfg.pdfOpinion,9,muted);}
+  const pages=doc.getNumberOfPages();
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(border);doc.line(14,284,196,284);txt("EvoluGym "+(typeof k!=="undefined"?k:"0.1-R216")+" | Página "+i+" de "+pages,14,289,8,muted);}
+  const bytes=doc.output("arraybuffer"),sig=new TextDecoder().decode(new Uint8Array(bytes,0,5));
+  if(sig!=="%PDF-"||bytes.byteLength<1000||pages<1)throw new Error("O gerador não produziu um PDF válido.");
+  return {bytes,pages,fileName:"EvoluGym-"+kind+"-"+egProPdfNativeSlug(student)+".pdf"};
+}
+
+/** Carrega o catálogo local para a ficha selecionada; não depende de rede. */
+async function egProShareFicha(student,prescription){
+  try{
+    const catalog=egProCatalogService.getAll(await egProGetAll("custom_exercises"));
+    return egProOpenPdfReport("ficha",{student,prescription,catalog,forceNative:true,forcePreviewModal:true});
+  }catch(err){
+    window.dispatchEvent(new CustomEvent("eg-pro-pdf-preview",{detail:{reportType:"ficha",title:"Ficha de treinamento",error:err?.message||"Não foi possível preparar a ficha."}}));
+    return {ok:false,error:String(err)};
+  }
+}

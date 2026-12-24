@@ -40,11 +40,12 @@ function EgNavIcon({ id }) {
  */
 function EgProPdfPreviewModal() {
   const [preview, setPreview] = X9.useState(null);
+  const [pdfMsg,setPdfMsg]=X9.useState("");
   const iframeRef = X9.useRef(null);
 
   X9.useEffect(() => {
     function onPreview(ev) {
-      if (ev && ev.detail) setPreview(ev.detail);
+      if (ev && ev.detail) {setPreview(ev.detail);setPdfMsg("");}
     }
     window.addEventListener("eg-pro-pdf-preview", onPreview);
     return () => window.removeEventListener("eg-pro-pdf-preview", onPreview);
@@ -55,8 +56,8 @@ function EgProPdfPreviewModal() {
   function handlePrintIframe() {
     try {
       const win = iframeRef.current?.contentWindow;
-      if (win) { win.focus(); win.print(); }
-    } catch {}
+      if (win) { win.focus(); win.print(); } else setPdfMsg("Prévia indisponível; baixe o PDF para imprimir.");
+    } catch {setPdfMsg("Impressão indisponível; baixe o PDF e abra em um leitor.");}
   }
 
   function handleOpenNewTab() {
@@ -69,6 +70,29 @@ function EgProPdfPreviewModal() {
     } catch {}
   }
 
+  function pdfFile(){
+    if(!preview.nativePdf?.bytes)throw new Error("PDF indisponível.");
+    return new File([preview.nativePdf.bytes],preview.nativePdf.fileName,{type:"application/pdf"});
+  }
+  function handleDownloadPdf(){
+    try{
+      const file=pdfFile(),url=URL.createObjectURL(file),a=document.createElement("a");
+      a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);setPdfMsg("PDF preparado para download.");
+    }catch(err){setPdfMsg("Não foi possível baixar o PDF: "+(err?.message||"tente novamente."));}
+  }
+  async function handleSharePdf(){
+    try{
+      const file=pdfFile();
+      if(typeof navigator.canShare==="function"&&typeof navigator.share==="function"&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:preview.title});setPdfMsg("Compartilhamento solicitado ao aparelho.");
+      }else{handleDownloadPdf();setPdfMsg("Compartilhamento de arquivos indisponível; PDF pronto para baixar e enviar pelo WhatsApp.");}
+    }catch(err){if(err?.name==="AbortError")setPdfMsg("Compartilhamento cancelado.");else{handleDownloadPdf();setPdfMsg("Não foi possível compartilhar; PDF pronto para baixar.");}}
+  }
+  function handleOpenPdf(){
+    try{const url=URL.createObjectURL(pdfFile()),w=window.open(url,"_blank");if(w){try{w.opener=null}catch{}}else setPdfMsg("O navegador bloqueou a aba. Use Baixar PDF.");setTimeout(()=>URL.revokeObjectURL(url),120000);}
+    catch{setPdfMsg("Não foi possível abrir uma aba. Use Baixar PDF.");}
+  }
   function handleDownloadHtml() {
     try {
       const blob = new Blob([preview.html || ""], { type: "text/html;charset=utf-8" });
@@ -111,6 +135,13 @@ function EgProPdfPreviewModal() {
                   className: "eg-alert eg-alert-warn",
                   children: "O navegador bloqueou a abertura automática em nova aba (pop-up bloqueado). Use os botões abaixo para imprimir / salvar como PDF diretamente ou abrir a versão de impressão."
                 }),
+                preview.nativePayload?.prescription?.days?.length>1&&Z9.jsxs("label",{className:"eg-field",children:["Divisão da ficha",Z9.jsxs("select",{className:"eg-select","aria-label":"Divisão da ficha",value:preview.nativePayload.dayId||"",onChange:e=>egProOpenPdfReport("ficha",{...preview.nativePayload,dayId:e.target.value,forceNative:true,forcePreviewModal:true}),children:[Z9.jsx("option",{value:"",children:"Todas as divisões"}),preview.nativePayload.prescription.days.map(d=>Z9.jsx("option",{value:d.id,children:d.name},d.id))]})]}),
+                preview.nativePdf&&Z9.jsxs("div",{className:"eg-pro-actions",children:[
+                  Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-primary",onClick:handleDownloadPdf,children:"Baixar PDF"}),
+                  Z9.jsx("button",{type:"button",className:"eg-btn",onClick:handleSharePdf,children:"Compartilhar PDF"}),
+                  Z9.jsx("button",{type:"button",className:"eg-btn",onClick:handleOpenPdf,children:"Abrir PDF"})
+                ]}),
+                pdfMsg&&Z9.jsx("p",{role:"status",className:"eg-muted",children:pdfMsg}),
                 Z9.jsxs("div", {
                   className: "eg-pro-actions",
                   children: [
@@ -823,7 +854,10 @@ async function egProRunExtraDiagnostics(onResult) {
     if (!egR205Assert("Não deve ocorrer: String(egProOpenPdfReport).includes(\"noopener,noreferrer\")",!egR205Observe("String(egProOpenPdfReport).includes(\"noopener,noreferrer\")",(String(egProOpenPdfReport).includes("noopener,noreferrer"))))) {
       throw new Error("egProOpenPdfReport ainda usa noopener,noreferrer.");
     }
-    return "Aderência 50% (1/2 efetivos, futuro/inválido ignorados), SVG presente e abertura segura sem noopener.";
+    const native=egProOpenPdfReport("aderencia",{student:{id:"s1",name:"Aluno Teste"},agenda:sampleAgenda,periodDays:30,refDateIso:"2026-12-23",diagnostic:true});
+    const pdfText=native.nativePdf?.bytes?new TextDecoder("windows-1252").decode(native.nativePdf.bytes):"";
+    if(!egR205Assert("PDF real gerado com assinatura, trailer, páginas e taxa correta",native.ok===true&&native.pdfPages>=1&&pdfText.startsWith("%PDF-")&&pdfText.trimEnd().endsWith("%%EOF")&&pdfText.includes("(50%)")&&pdfText.includes("Aluno Teste")&&!pdfText.includes("(Futuro")))throw new Error("Geração binária de aderência inválida.");
+    return `Aderência 50% (1/2 efetivos), SVG e PDF real: ${native.pdfBytes} bytes, ${native.pdfPages} página(s), conteúdo validado.`;
   });
 
   await runCheck("r177-catalog-selectors-parity", "R177 · Catálogo 532 IDs unificado e busca sem inflação de sinônimos", () => {

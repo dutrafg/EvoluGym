@@ -24,7 +24,7 @@ const EG_PRO_LEVEL_OPTIONS = Object.freeze([
 const EG_PRO_STATUS_OPTIONS = Object.freeze([
   { id: "ativo", label: "Ativo" },
   { id: "inativo", label: "Inativo" },
-  { id: "arquivado", label: "Arquivado" }
+  { id: "bloqueado", label: "Bloqueado" }
 ]);
 
 /**
@@ -72,7 +72,10 @@ function egProNormalizeStudentMeta(raw = {}, student = null) {
     phone: String(raw.phone || "").trim(),
     email: String(raw.email || "").trim(),
     startDate: String(raw.startDate || "").trim(),
-    status: ["ativo", "inativo", "arquivado"].includes(raw.status) ? raw.status : (student?.archived ? "arquivado" : "ativo"),
+    status: raw.status==="bloqueado"?"bloqueado":raw.status==="arquivado"?"inativo":["ativo","inativo"].includes(raw.status)?raw.status:(student?.archivedAt||student?.archived?"inativo":"ativo"),
+    demoDataset:raw.demoDataset==="evolugym-r216-demo-v1"?raw.demoDataset:"",
+    statusReason:String(raw.statusReason||"").trim().slice(0,300),
+    statusChangedAt:Number.isFinite(Date.parse(raw.statusChangedAt||student?.archivedAt||""))?String(raw.statusChangedAt||student?.archivedAt):"",
     bodyweightKg: latestWeight,
     heightCm: Number.isFinite(Number(raw.heightCm)) && Number(raw.heightCm) > 0 ? Math.round(Number(raw.heightCm) * 10) / 10 : null,
     weightHistory,

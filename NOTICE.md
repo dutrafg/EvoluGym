@@ -188,3 +188,6 @@ store requires for a feature (such as Google Play services' Wearable Data Layer 
 system frameworks), without the Corresponding Source of those libraries. Everything else stays
 under the AGPL: openGym's own source, including the code that talks to these libraries, must
 remain available as the license requires.
+
+## R216 — geração local de PDF
+O módulo `source/vendor/jspdf.umd.min.js` incorpora jsPDF 3.0.4, licença MIT (copyright dos titulares indicados no arquivo original). Licença integral em `evolugym-r200/source/vendor/jspdf-LICENSE.txt`, incluída também no pacote-fonte. O gerador executa no dispositivo, não envia documentos a serviços remotos.

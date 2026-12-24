@@ -1,4 +1,4 @@
-# EvoluGym Professional 2.0 (0.1-R210) — Pacote PWA Offline-First
+# EvoluGym Professional 2.0 (0.1-R216) — Pacote PWA Offline-First
 
 ## Conteúdo
 - `index.html`: compilado da mesma fonte R200 do HTML portátil, acrescido exclusivamente de `<link rel="manifest">`, ícones (`192x192`, `512x512`, `SVG`) e registro controlado do Service Worker (diferença determinada pelo build reprodutível).

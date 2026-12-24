@@ -1,2 +1,5 @@
 # Continuidade
 Ler STATE.md, TASKS.md, BUGS.md e TESTS.md. Base publicada R210 c3cec61b619df50c38bb51a5556fd44e6986437e. Clone principal evolugym-r215, trabalho evolugym-r215-work. Fonte e testes originais preservados. R215 não publicada ainda: concluir 309 casos, regressões, evidências visuais/PDF, pacotes, confirmação de ausência de P0/P1; preservar referência de recuperação da main e publicar sem force push, validar Vercel. Não tocar EvoluForce. Não iniciar R216.
+
+## R216
+Ponto de recuperação R215: branch recuperacao-r215-pre-r216. Reproduzir com source/build_r216.py. QA de novas funções: qa/demo_integrated_r216.py, qa/r216_pwa_operations.py, qa/adherence_ui_r216.py e qa/r205_diag_live.py. As três pessoas demonstrativas são reconhecidas por UUIDs reservados e metadado explícito; não remover por nome. Dados não são inseridos automaticamente. Relatório binário usa jsPDF vendorizado, prévia HTML e arquivo offline. Preservar MANUAL para compartilhamento físico, leitor PDF/diálogo Android e instalação física. Não iniciar R217 sem nova solicitação.

@@ -1,0 +1,60 @@
+{
+  "sha256": "3c4bc8d0ba7f106029fae69831d63d4c6a804e3d26e2a84c505bac6548c75975",
+  "steps": [
+    {
+      "step": "SW controlado e carregamento offline",
+      "observed": "activated"
+    },
+    {
+      "step": "inativo",
+      "observed": {
+        "filtros": true,
+        "dashboard": 2,
+        "agenda": true,
+        "prescricao": true,
+        "programas": true,
+        "modoAluno": "impedido",
+        "compromissoPreservado": true
+      }
+    },
+    {
+      "step": "bloqueado",
+      "observed": {
+        "filtros": true,
+        "dashboard": 2,
+        "agenda": true,
+        "prescricao": true,
+        "programas": true,
+        "modoAluno": "impedido",
+        "compromissoPreservado": true
+      }
+    },
+    {
+      "step": "cancelamento manual existente",
+      "observed": true
+    },
+    {
+      "step": "modo aluno reativado",
+      "observed": true
+    },
+    {
+      "step": "fallback nativo pelo botão compartilhar",
+      "observed": {
+        "bytes": 33237,
+        "offline": true
+      }
+    },
+    {
+      "step": "biblioteca offline",
+      "observed": true
+    },
+    {
+      "step": "perfil sem overflow",
+      "observed": {
+        "width": 390,
+        "scroll": 390
+      }
+    }
+  ],
+  "errors": []
+}

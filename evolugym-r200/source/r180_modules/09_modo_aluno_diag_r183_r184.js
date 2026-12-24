@@ -120,9 +120,9 @@ function EgModoAlunoPage() {
     });
   }
 
-  if(student.archivedAt)return Z9.jsxs("section",{className:"eg-card",role:"status",children:[
-    Z9.jsx("h1",{children:"Aluno arquivado"}),
-    Z9.jsx("p",{children:"O histórico permanece disponível. Restaure o cadastro antes de iniciar atendimento."}),
+  if(egProStudentStatus(student,meta)!=="ativo")return Z9.jsxs("section",{className:"eg-card",role:"status",children:[
+    Z9.jsx("h1",{children:"Aluno "+egProStudentStatus(student,meta)}),
+    Z9.jsx("p",{children:"O histórico permanece disponível. Reative ou desbloqueie o cadastro antes de iniciar atendimento."}),
     Z9.jsx(hr,{className:"eg-btn",to:`/alunos/${encodeURIComponent(studentId)}`,children:"Voltar ao perfil"})
   ]});
   // R196 — Um rascunho ativo não pode ser sobrescrito pelo atendimento de outro aluno.
@@ -479,7 +479,11 @@ const EG_DIAG_R184_CHECKS = [
       if (!evo.includes("@media print")) {
         throw new Error("PDF Evolução sem bloco @media print.");
       }
-      return { expected: "@media print com .no-print !important", observed: `Aderência sem controles=${adh.includes(".no-print")&&adh.includes("display: none !important")}; evolução @media print=${evo.includes("@media print")}`,assertions:[egR205Proof("CSS de ocultação Aderência",true,adh.includes(".no-print")&&adh.includes("display: none !important")),egR205Proof("CSS de impressão Evolução",true,evo.includes("@media print"))] };
+      const native=egProOpenPdfReport("aderencia",{student:{id:"diag",name:"Aluno Teste"},periodDays:30,agenda:[],diagnostic:true});
+      const bytes=native.nativePdf?.bytes?new TextDecoder("windows-1252").decode(native.nativePdf.bytes):"";
+      const valid=native.ok===true&&bytes.startsWith("%PDF-")&&bytes.trimEnd().endsWith("%%EOF")&&bytes.includes("Sem dados")&&native.pdfPages===1;
+      if(!valid)throw new Error("PDF de aderência vazio não gerado corretamente.");
+      return {expected:"PDF real de aderência sem dados e CSS de impressão sem controles",observed:`PDF ${native.pdfBytes} bytes / ${native.pdfPages} página; sem dados; CSS validado`,assertions:[egR205Proof("PDF real sem dados",true,valid),egR205Proof("CSS de ocultação Aderência",true,adh.includes(".no-print")&&adh.includes("display: none !important")),egR205Proof("CSS de impressão Evolução",true,evo.includes("@media print"))]};
     }
   },
   {
@@ -638,6 +642,37 @@ const EG_DIAG_R184_CHECKS = [
         expected: "Mutante truncado rejeitado com FAIL",
         observed: `controleNegativoStatus=${fakeTrunc.status}, detalhe=${fakeTrunc.observed}`,assertions:[egR205Proof("Mutante de catálogo truncado","FAIL",fakeTrunc.status)]
       };
+    }
+  },
+  {
+    id:"r216-student-operational-state",title:"R216 · Situação operacional e compatibilidade de cadastro",module:"Alunos e identidade",modes:["quick","full","audit"],severity:"P1",executionType:"unitario",timeoutMs:3000,
+    run:async()=>{
+      const student={id:"diag-a",name:"Teste",archivedAt:null},expected=["ativo","inativo","bloqueado","inativo","inativo"];
+      const actual=[egProStudentStatus(student,{}),egProStudentStatus(student,{status:"inativo"}),egProStudentStatus(student,{status:"bloqueado"}),egProStudentStatus({...student,archivedAt:"2026-01-01"},{status:"ativo"}),egProNormalizeStudentMeta({studentId:student.id,status:"arquivado"},student).status];
+      const assertions=expected.map((v,i)=>egR205Proof("Situação "+(i+1),v,actual[i]));
+      const norm=egProNormalizeStudentMeta({studentId:student.id,status:"bloqueado",statusReason:"Teste",statusChangedAt:"2026-01-01T12:00:00Z"},student);
+      assertions.push(egR205Proof("Identidade preservada",student.id,norm.id),egR205Proof("Motivo preservado","Teste",norm.statusReason),egR205Proof("Data preservada","2026-01-01T12:00:00Z",norm.statusChangedAt));
+      return {expected:"Classificação ativa/inativa/bloqueada, migração de arquivado e metadados de alteração preservados",observed:actual.join(", ")+"; metadados testados em memória; operação UI em teste externo",assertions};
+    }
+  },
+  {
+    id:"r216-native-ficha-pdf",title:"R216 · PDF binário da ficha inteira e divisão escolhida",module:"Relatórios e PDFs",modes:["full","audit"],severity:"P1",executionType:"integracao",timeoutMs:5000,
+    run:async()=>{
+      const data=egProGenerateDemoDataset("2026-12-24"),pres=data.stores.prescriptions[0],student=data.rows[0].student;
+      const entire=egProOpenPdfReport("ficha",{student,prescription:pres,forceNative:true,diagnostic:true,catalog:egProCatalogService.getAll([])}),one=egProOpenPdfReport("ficha",{student,prescription:pres,forceNative:true,diagnostic:true,dayId:pres.days[0].id,catalog:egProCatalogService.getAll([])});
+      const str=r=>r.nativePdf?.bytes?new TextDecoder("windows-1252").decode(r.nativePdf.bytes):"",full=str(entire),part=str(one);
+      const asserts=[egR205Proof("PDF completo válido",true,full.startsWith("%PDF-")&&full.trimEnd().endsWith("%%EOF")),egR205Proof("PDF divisão válido",true,part.startsWith("%PDF-")&&part.trimEnd().endsWith("%%EOF")),egR205Proof("Divisão B presente no completo",true,full.includes("Treino B")),egR205Proof("Divisão B ausente na seleção",false,part.includes("Treino B")),egR205Proof("Divisão A selecionada",true,part.includes("Treino A")),egR205Proof("Aluno correto",true,full.includes(student.name)&&part.includes(student.name)),egR205Proof("Geração de arquivo, não só HTML",true,entire.pdfBytes>one.pdfBytes&&one.pdfBytes>1000)];
+      return {expected:"PDF real completo, uma divisão isolada, identificação correta",observed:`Completo ${entire.pdfBytes} bytes/${entire.pdfPages} páginas; divisão ${one.pdfBytes} bytes/${one.pdfPages} páginas`,assertions:asserts};
+    }
+  },
+  {
+    id:"r216-demo-dataset-integrity",title:"R216 · Backup demonstrativo válido e persistência isolada",module:"Armazenamento e backup",modes:["full","audit"],severity:"P1",executionType:"integracao",timeoutMs:10000,
+    run:async()=>{
+      const data=egProGenerateDemoDataset("2026-12-24"),backup=await egProDemoBackup(data),parsed=await egProPreviewBackup(backup),tmp="EvoluGymAuditIso_demo_"+crypto.randomUUID();
+      const assertions=[egR205Proof("Alunos isolados",3,parsed.legacyStudents),egR205Proof("Fichas 3/4/5 divisões","3,4,5",data.stores.prescriptions.map(p=>p.days.length).join(",")),egR205Proof("Sete exercícios por divisão",true,data.stores.prescriptions.every(p=>p.days.every(d=>d.exercises.length===7))),egR205Proof("Prescrições válidas",true,data.stores.prescriptions.every(p=>egProAnalyzePrescription(p).valid)),egR205Proof("Sessões vinculadas a agenda",true,data.stores.sessions.every(s=>data.stores.agenda.some(a=>a.id===s.appointmentId&&a.studentId===s.studentId&&a.status==="completed"&&a.sessionId===s.id))),egR205Proof("Sessões simuladas calculadas",47,data.stores.sessions.length)];
+      try{await egProImportBackup(backup,tmp);const stored=await egProGetAll("sessions",tmp,true);assertions.push(egR205Proof("Sessões efetivamente persistidas no banco de teste",data.stores.sessions.length,stored.length));const owners=new Set(data.rows.map(r=>r.student.id));assertions.push(egR205Proof("Nenhum registro de outro aluno",true,stored.every(s=>owners.has(s.studentId))));}
+      finally{await egR205CleanupDB(tmp);}
+      return {expected:"Três cadastros e programas, 84 exercícios, 47 sessões com agenda em 30 dias; importação em banco descartável",observed:`Backup validado SHA-256; ${data.stores.sessions.length} sessões, ${data.stores.agenda.length} agendamentos; IndexedDB isolado`,assertions};
     }
   }
 ];

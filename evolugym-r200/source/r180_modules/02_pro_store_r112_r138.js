@@ -346,8 +346,10 @@ async function egProSaveAgendaAtomic(form, previous = null, newStatus = null, db
   const allowedStatus=["scheduled","completed","missed","justified","canceled"];
   const studentId=previous?.studentId || form.studentId;
   if(typeof studentId!=="string"||!studentId.trim())throw new Error("Selecione um aluno.");
-  const student=dbName===EG_PRO_DB_NAME?(await egProListAllStudents()).find(s=>s.id===studentId):{id:studentId,name:form.studentName||"Teste"};
-  if(!student || student.archivedAt)throw new Error("Aluno inexistente ou arquivado.");
+  // A restrição operacional não impede registrar cancelamento/falta de um compromisso já existente.
+  const closingExisting=Boolean(previous&&["canceled","missed","justified"].includes(newStatus));
+  const student=dbName===EG_PRO_DB_NAME?(closingExisting?(await egProListAllStudents()).find(s=>s.id===studentId):await egProRequireActiveStudent(studentId)):{id:studentId,name:form.studentName||"Teste"};
+  if(!student)throw new Error("Aluno inexistente.");
   const status=newStatus||"scheduled";
   if(!allowedStatus.includes(status))throw new Error("Situação inválida.");
   const weeks=previous?1:Number(form.repeatWeeks);
@@ -389,8 +391,7 @@ async function egProCompleteSessionAtomic(record, dbName = EG_PRO_DB_NAME, expec
     throw new Error("Sessão sem séries realizadas ou identidade inválida.");
   }
   if(dbName===EG_PRO_DB_NAME && !["local","sem_aluno"].includes(record.studentId)){
-    const student=(await egProListAllStudents()).find(x=>x.id===record.studentId);
-    if(!student || student.archivedAt)throw new Error("Aluno arquivado ou inexistente; atendimento não concluído.");
+    await egProRequireActiveStudent(record.studentId);
   }
   const db = await egProOpenDB(dbName);
   return new Promise((resolve, reject) => {
@@ -422,6 +423,7 @@ async function egProSavePrescriptionAtomic(record, previous = null, dbName = EG_
   if(draftKey)await egProPrescriptionDraftChain;
   const expectedDraft=draftKey?localStorage.getItem(draftKey):null;
   const item = egProNormalizeTrainingRecord({ ...record, updatedAt: new Date().toISOString() }, true);
+  if(dbName===EG_PRO_DB_NAME&&!["local","sem_aluno"].includes(item.studentId))await egProRequireActiveStudent(item.studentId);
   const db = await egProOpenDB(dbName);
   return new Promise((resolve, reject) => {
     const tx = db.transaction(draftKey?["prescriptions",EG_PRO_ACTIVE_DRAFT_STORE]:"prescriptions", "readwrite"), store = tx.objectStore("prescriptions");
@@ -450,7 +452,7 @@ async function egProSavePrescriptionAtomic(record, previous = null, dbName = EG_
 /** Salva ciclo sem alterar aluno ou sobrescrever edições concorrentes. */
 async function egProSaveCycleAtomic(record, previous=null, dbName=EG_PRO_DB_NAME) {
   if(!record?.id||!record.studentId)throw new Error("Identidade de ciclo inválida.");
-  if(dbName===EG_PRO_DB_NAME && !(await egProListAllStudents()).some(s=>s.id===record.studentId&&!s.archivedAt))throw new Error("Aluno inexistente ou arquivado.");
+  if(dbName===EG_PRO_DB_NAME)await egProRequireActiveStudent(record.studentId);
   const item={...record,updatedAt:new Date().toISOString()};
   const db=await egProOpenDB(dbName);
   return new Promise((resolve,reject)=>{
@@ -927,7 +929,7 @@ function egProCalcAdherence(agendaItems = [], periodDays = 30, refDateIso = null
   for (const item of (agendaItems || [])) {
     if (!item || typeof item !== "object") { excludedInvalid++; continue; }
     const rawDate = String(item.date || (item.createdAt ? String(item.createdAt).slice(0, 10) : "")).slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) { excludedInvalid++; continue; }
+    if (!egProValidCivilDate(rawDate)) { excludedInvalid++; continue; }
     const itemMs = Date.parse(rawDate + "T12:00:00Z");
     if (!Number.isFinite(itemMs)) { excludedInvalid++; continue; }
     if (itemMs > endMs) { excludedFuture++; continue; }
@@ -945,7 +947,7 @@ function egProCalcAdherence(agendaItems = [], periodDays = 30, refDateIso = null
     includedItems.push({ ...item, date: rawDate, status: st });
   }
 
-  // R176 — Critério auditável: cancelados, faltas justificadas e pendentes não penalizam o denominador realizado
+  // R176 — Critério auditável: cancelados e faltas justificadas são excluídos; pendentes permanecem no denominador
   const effectiveDenominator = Math.max(0, planned - canceled - justified);
   const adherencePct = effectiveDenominator > 0 ? Math.round((completed / effectiveDenominator) * 1000) / 10 : null;
   const weeklyFreq = days > 0 ? Math.round((completed / (days / 7)) * 10) / 10 : 0;
@@ -1152,6 +1154,7 @@ let egProDraftWriteChain=Promise.resolve();
 function egProQueueDurableDraft(draft,owner){
   const snapshot=structuredClone(draft);
   const task=egProDraftWriteChain.catch(()=>{}).then(async()=>{
+    if(snapshot.studentId&&!["local","sem_aluno"].includes(snapshot.studentId))await egProRequireActiveStudent(snapshot.studentId);
     const db=await egProOpenDB();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction([EG_PRO_ACTIVE_DRAFT_STORE,"sessions"],"readwrite"),store=tx.objectStore(EG_PRO_ACTIVE_DRAFT_STORE);
@@ -1320,6 +1323,27 @@ async function egProListAllStudents() {
     req.onerror=()=>fail(req.error);
   });
 }
+/** Situação operacional local; arquivamento legado é apresentado como inatividade.
+ * O metadado bloqueado é preservado mesmo quando a camada nativa usa archivedAt. */
+function egProStudentStatus(student,meta={}){
+  if(meta?.status==="bloqueado")return "bloqueado";
+  if(student?.archivedAt||student?.archived||["inativo","arquivado"].includes(meta?.status))return "inativo";
+  return "ativo";
+}
+const egProStudentStatusLabel=status=>({ativo:"Ativo",inativo:"Inativo",bloqueado:"Bloqueado"})[status]||"Inativo";
+async function egProListOperationalStudents(){
+  const [students,metas]=await Promise.all([egProListAllStudents(),egProGetAll("student_meta")]);
+  const byId=new Map(metas.map(m=>[String(m.studentId||m.id),m]));
+  return students.filter(s=>egProStudentStatus(s,byId.get(String(s.id)))==="ativo");
+}
+async function egProRequireActiveStudent(studentId){
+  const [students,meta]=await Promise.all([egProListAllStudents(),egProGetByStudent("student_meta",studentId)]);
+  const student=students.find(x=>String(x.id)===String(studentId));
+  if(!student)throw new Error("Aluno inexistente.");
+  const status=egProStudentStatus(student,meta[0]||{});
+  if(status!=="ativo")throw new Error("Aluno "+status+"; reative ou desbloqueie antes de iniciar nova operação.");
+  return student;
+}
 async function egProWriteNativeProfile(student, requireIdle=false) {
   return iCe(e5, ["students","training"], "readwrite", (tx,done,fail)=>{
     const st=tx.objectStore("students"), req=st.get(student.id);
@@ -1328,7 +1352,7 @@ async function egProWriteNativeProfile(student, requireIdle=false) {
       const tr=tx.objectStore("training").get(student.id);
       tr.onsuccess=()=>{
         if(!tr.result || tr.result.id!==student.id)return fail(new Error("Histórico do aluno ausente ou divergente."));
-        if(requireIdle && tr.result.state?.active)return fail(new Error("Finalize ou descarte o treino antes de arquivar."));
+        if(requireIdle && tr.result.state?.active)return fail(new Error("Finalize ou descarte o treino antes de inativar ou bloquear."));
         st.put(student);done(student);
       };
       tr.onerror=()=>fail(tr.error);
@@ -1349,10 +1373,15 @@ async function egProSaveStudentProfile(meta) {
     const previousStudent=(await egProListAllStudents()).find(x=>x.id===meta.studentId);
     if(!previousStudent || meta.id!==previousStudent.id)throw new Error("Aluno não encontrado ou identidade divergente.");
     const previousMeta=await egProTx("student_meta","readonly",st=>st.get(meta.id));
-    const archived=meta.status==="arquivado";
+    const anteriorStatus=egProStudentStatus(previousStudent,previousMeta||{});
+    const nextStatus=meta.status==="arquivado"?"inativo":meta.status;
+    if(!["ativo","inativo","bloqueado"].includes(nextStatus))throw new Error("Situação do aluno inválida.");
+    const changed=anteriorStatus!==nextStatus;
+    meta={...meta,status:nextStatus,statusChangedAt:changed?new Date().toISOString():(previousMeta?.statusChangedAt||previousStudent.archivedAt||meta.statusChangedAt||""),statusReason:changed?String(meta.statusReason||"").trim().slice(0,300):String(previousMeta?.statusReason||meta.statusReason||"").trim().slice(0,300)};
+    const archived=nextStatus!=="ativo";
     const changeArchive=archived!==Boolean(previousStudent.archivedAt);
     const draft=egProReadDraftPayload().active;
-    if(archived && changeArchive && draft?.studentId===meta.id)throw new Error("Finalize ou descarte o atendimento em andamento antes de arquivar.");
+    if(archived && changeArchive && draft?.studentId===meta.id)throw new Error("Finalize ou descarte o atendimento em andamento antes de inativar ou bloquear.");
     const nextNative={...previousStudent,name:meta.fullName,goals:meta.primaryGoal,restrictions:meta.restrictions,notes:meta.quickNotes,
       archivedAt:archived?(previousStudent.archivedAt||new Date().toISOString()):null};
     const journal={id:"pending",kind:"student-profile-v1",previousStudent,previousMeta:previousMeta||null};
@@ -2177,7 +2206,8 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
 
   if(dbName===EG_PRO_DB_NAME){
     const verified=(await egProListAllStudents()).find(x=>x.id===student.id);
-    if(!verified||verified.archivedAt)throw new Error("Aluno inexistente ou arquivado.");
+    if(!verified)throw new Error("Aluno inexistente.");
+    await egProRequireActiveStudent(student.id);
   }
   if(program.archived)throw new Error("Restaure o programa antes de aplicar.");
   const nowIso = new Date().toISOString();
@@ -2277,6 +2307,7 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
  */
 async function egProSetActivePrescriptionAtomic(studentId, prescriptionId, dbName = EG_PRO_DB_NAME) {
   if (!studentId || !prescriptionId) throw new Error("Aluno e ficha são obrigatórios.");
+  if(dbName===EG_PRO_DB_NAME&&!["local","sem_aluno"].includes(studentId))await egProRequireActiveStudent(studentId);
   const nowIso = new Date().toISOString();
   const db = await egProOpenDB(dbName);
   return new Promise((resolve, reject) => {

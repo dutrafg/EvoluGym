@@ -1,0 +1,115 @@
+{
+  "sha256": "3c4bc8d0ba7f106029fae69831d63d4c6a804e3d26e2a84c505bac6548c75975",
+  "modes": {
+    "quick": {
+      "total": 23,
+      "counts": {
+        "PASS": 23
+      },
+      "notPass": []
+    },
+    "full": {
+      "total": 122,
+      "counts": {
+        "PASS": 115,
+        "MANUAL": 7
+      },
+      "notPass": [
+        {
+          "id": "pro-physical-accessibility",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-physical-accessibility\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "pro-physical-responsive",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-physical-responsive\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "pro-physical-media",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-physical-media\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "pro-external-csv",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-external-csv\" requer validação manual/física externa em Armazenamento e Backup (origem=core)",
+          "error": null
+        },
+        {
+          "id": "disk-device",
+          "status": "MANUAL",
+          "observed": "Verificação \"disk-device\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "device",
+          "status": "MANUAL",
+          "observed": "Verificação \"device\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "r184-external-physical-scope-honest",
+          "status": "MANUAL",
+          "observed": "Não executável internamente via JS no navegador; requer runner externo ou dispositivo físico.",
+          "error": null
+        }
+      ]
+    },
+    "audit": {
+      "total": 126,
+      "counts": {
+        "PASS": 119,
+        "MANUAL": 7
+      },
+      "notPass": [
+        {
+          "id": "pro-physical-accessibility",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-physical-accessibility\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "pro-physical-responsive",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-physical-responsive\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "pro-physical-media",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-physical-media\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "pro-external-csv",
+          "status": "MANUAL",
+          "observed": "Verificação \"pro-external-csv\" requer validação manual/física externa em Armazenamento e Backup (origem=core)",
+          "error": null
+        },
+        {
+          "id": "disk-device",
+          "status": "MANUAL",
+          "observed": "Verificação \"disk-device\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "device",
+          "status": "MANUAL",
+          "observed": "Verificação \"device\" requer validação manual/física externa em PWA e Desempenho (origem=core)",
+          "error": null
+        },
+        {
+          "id": "r184-external-physical-scope-honest",
+          "status": "MANUAL",
+          "observed": "Não executável internamente via JS no navegador; requer runner externo ou dispositivo físico.",
+          "error": null
+        }
+      ]
+    }
+  },
+  "console": []
+}

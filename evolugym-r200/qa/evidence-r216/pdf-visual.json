@@ -1,0 +1,77 @@
+[
+  {
+    "file": "1-ficha.pdf",
+    "pages": 3,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "2-ficha.pdf",
+    "pages": 4,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "3-ficha.pdf",
+    "pages": 6,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "1-aderencia.pdf",
+    "pages": 1,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "2-aderencia.pdf",
+    "pages": 1,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "3-aderencia.pdf",
+    "pages": 1,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "1-evolucao.pdf",
+    "pages": 3,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "2-evolucao.pdf",
+    "pages": 3,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "3-evolucao.pdf",
+    "pages": 3,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "1-sessao.pdf",
+    "pages": 2,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "2-sessao.pdf",
+    "pages": 2,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "3-sessao.pdf",
+    "pages": 2,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "1-divisao.pdf",
+    "pages": 1,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "2-divisao.pdf",
+    "pages": 1,
+    "outOfBoundsWords": 0
+  },
+  {
+    "file": "3-divisao.pdf",
+    "pages": 2,
+    "outOfBoundsWords": 0
+  }
+]

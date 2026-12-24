@@ -1,6 +1,6 @@
-/* EvoluGym Professional 2.0 (0.1-R215) — Service Worker Offline-First Seguro */
+/* EvoluGym Professional 2.0 (0.1-R216) — Service Worker Offline-First Seguro */
 const CACHE_PREFIX = 'evolugym-';
-const CACHE_NAME = 'evolugym-r215-v1';
+const CACHE_NAME = 'evolugym-r216-v1';
 const CORE_ASSETS = [
   './',
   './index.html',

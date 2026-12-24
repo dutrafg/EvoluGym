@@ -27,7 +27,7 @@ function EgProDashboard() {
 
   X9.useEffect(() => {
     let alive = true;
-    Promise.all([
+    const load=()=>Promise.all([
       egProGetAll("agenda").catch(() => []),
       egProGetAll("prescriptions").catch(() => []),
       egProGetAll("feedbacks").catch(() => []),
@@ -42,12 +42,14 @@ function EgProDashboard() {
       for (const m of meta) map[m.studentId || m.id] = m;
       setMetaMap(map);
     });
-    return () => { alive = false; };
+    load();const unsub=egProOnSync(load);
+    return () => { alive = false;unsub(); };
   }, []);
 
   const todayIso = egProLocalDateIso();
-  const activeStudents = rows.filter(r => !r.archived);
-  const archivedStudents = nativeStudents.filter(r => r.archivedAt);
+  const activeStudents=rows.filter(r=>egProStudentStatus(r,metaMap[r.id])==="ativo");
+  const archivedStudents=nativeStudents.filter(r=>egProStudentStatus(r,metaMap[r.id])!=="ativo");
+  const blockedCount=archivedStudents.filter(r=>egProStudentStatus(r,metaMap[r.id])==="bloqueado").length;
   const todayAgenda = agenda.filter(a => a.date === todayIso);
   const validPro = proSessions.filter(s => (!s.status || s.status === "completed") && s.totalSetsDone > 0);
   const start30 = egProCalendarWindow(30, todayIso).fromDate;
@@ -85,7 +87,7 @@ function EgProDashboard() {
   }
 
   const allKpis = [
-    { id: "activeStudents", label: "Alunos ativos", value: loading ? "—" : String(activeStudents.length), sub: `${archivedStudents.length} arquivado(s)` },
+    { id: "activeStudents", label: "Alunos ativos", value: loading ? "—" : String(activeStudents.length), sub: `${archivedStudents.length-blockedCount} inativo(s) · ${blockedCount} bloqueado(s)` },
     { id: "todayWorkouts", label: "Treinos de hoje", value: loading ? "—" : `${completedToday} / ${completedToday + pendingToday}`, sub: `${pendingToday} pendente(s) na agenda` },
     { id: "reviewsDue", label: "Revisões próximas / vencidas", value: String(reviewsDue.length), sub: "Janela de 7 dias" },
     { id: "adherence", label: "Aderência (30 dias)", value: adherence.adherencePct != null ? `${adherence.adherencePct}%` : "Sem dados", sub: `${adherence.completed} concluído(s) de ${adherence.effectiveDenominator}` },
@@ -364,7 +366,7 @@ function EgProStudentsPage() {
 
   X9.useEffect(() => {
     let alive = true;
-    Promise.all([
+    const load=()=>Promise.all([
       egProGetAll("student_meta").catch(() => []),
       egProGetAll("prescriptions").catch(() => []), egProGetAll("sessions").catch(() => [])
     ]).then(([metas, prescs, sess]) => {
@@ -379,21 +381,24 @@ function EgProStudentsPage() {
       const counts = {}; for (const s of sess) if ((!s.status || s.status === "completed") && s.totalSetsDone > 0 && s.date >= cutoff && s.date <= today) counts[s.studentId] = (counts[s.studentId] || 0) + 1;
       setStudentSessions(counts);
     });
-    return () => { alive = false; };
+    load();const unsub=egProOnSync(load);
+    return () => { alive = false;unsub(); };
   }, []);
 
   const nowMs = Date.now();
   const mergedRows = X9.useMemo(() => {
     const map = new Map();
     for (const r of rows || []) map.set(r.id, r);
-    for (const s of extraRows || []) map.set(s.id, { ...(map.get(s.id)||{sessions:0}), id:s.id, name:s.name, goal:s.goals||s.goal||"", archived:Boolean(s.archivedAt) });
+    for (const s of extraRows || []) map.set(s.id, { ...(map.get(s.id)||{sessions:0}), id:s.id, name:s.name, goal:s.goals||s.goal||"", archived:egProStudentStatus(s,metaMap[s.id])!=="ativo",operationalStatus:egProStudentStatus(s,metaMap[s.id]) });
     return Array.from(map.values()).map(r => ({ ...r, sessions: (r.sessions || 0) + (studentSessions[r.id] || 0) }));
-  }, [rows, extraRows, studentSessions]);
+  }, [rows, extraRows, studentSessions,metaMap]);
   const filtered = mergedRows
     .filter(r => {
       if (search && !egProNormText(r.name).includes(egProNormText(search))) return false;
-      if (statusFilter === "active" && r.archived) return false;
-      if (statusFilter === "archived" && !r.archived) return false;
+      const status=r.operationalStatus||egProStudentStatus(r,metaMap[r.id]);
+      if(statusFilter==="active"&&status!=="ativo")return false;
+      if(statusFilter==="inactive"&&status!=="inativo")return false;
+      if(statusFilter==="blocked"&&status!=="bloqueado")return false;
       if (statusFilter === "review_due") {
         if(r.archived) return false;
         const rd = prescMap[r.id]?.reviewDate || metaMap[r.id]?.reviewDate;
@@ -479,8 +484,9 @@ function EgProStudentsPage() {
                     onChange: e => setStatusFilter(e.target.value),
                     children: [
                       Z9.jsx("option", { value: "active", children: "Ativos" }),
-                      Z9.jsx("option", { value: "all", children: "Todos (ativos e arquivados)" }),
-                      Z9.jsx("option", { value: "archived", children: "Somente arquivados" }),
+                      Z9.jsx("option", { value: "all", children: "Todos" }),
+                      Z9.jsx("option",{value:"inactive",children:"Inativos"}),
+                      Z9.jsx("option",{value:"blocked",children:"Bloqueados"}),
                       Z9.jsx("option", { value: "review_due", children: "Fichas vencidas ou revisão em 7d" })
                     ]
                   })
@@ -531,8 +537,8 @@ function EgProStudentsPage() {
                     const overdue = rd && Date.parse(rd) < nowMs;
                     return Z9.jsxs("tr", {
                       children: [
-                        Z9.jsx("td", {"data-label":"Aluno", children: Z9.jsx("strong", { children: egProStudentLabel(r, mergedRows) }) }),
-                        Z9.jsx("td", {"data-label":"Status", children: Z9.jsx("span", { className: `eg-badge ${r.archived ? "eg-badge-neutral" : "eg-badge-ok"}`, children: r.archived ? "○ Arquivado" : "● Ativo" }) }),
+                        Z9.jsxs("td", {"data-label":"Aluno", children: [Z9.jsx("strong", { children: egProStudentLabel(r, mergedRows) }),egProIsDemoStudent(r.id,metaMap[r.id])&&Z9.jsx("span",{className:"eg-badge eg-badge-info",style:{marginLeft:6},children:"Demonstrativo"})] }),
+                        Z9.jsx("td", {"data-label":"Status", children: Z9.jsx("span", { className:`eg-badge ${r.operationalStatus==="bloqueado"?"eg-badge-danger":r.archived?"eg-badge-neutral":"eg-badge-ok"}`,children:egProStudentStatusLabel(r.operationalStatus||egProStudentStatus(r,metaMap[r.id])) }) }),
                         Z9.jsx("td", {"data-label":"Ficha vigente", children: p ? p.name : "Nativa / não vinculada" }),
                         Z9.jsx("td", {"data-label":"Revisão", children: rd ? Z9.jsx("span", { className: `eg-badge ${overdue ? "eg-badge-danger" : "eg-badge-info"}`, children: `${overdue ? "⚠ " : ""}${rd.split("-").reverse().join("/")}` }) : "—" }),
                         Z9.jsx("td", {"data-label":"Sessões / 30d", children: String(r.sessions || 0) }),
@@ -714,14 +720,18 @@ function EgUnifiedProfilePage() {
           Z9.jsxs("div", {
             children: [
               Z9.jsx("h1", { children: student ? student.name : "Perfil do Aluno" }),
+              egProIsDemoStudent(id,meta)&&Z9.jsx("span",{className:"eg-badge eg-badge-info",children:"Demonstrativo"}),
+              student&&egProStudentStatus(student,meta)!=="ativo"&&Z9.jsx("p",{className:"eg-muted",children:"Aluno "+egProStudentStatus(student,meta)+" — histórico preservado"}),
               Z9.jsx("p", { children: student ? `Objetivo: ${student.goals || student.goal || "Não informado"} · Experiência: ${meta.experience || "—"} · Frequência planejada: ${meta.frequencyTarget || 3}x/sem` : "Carregando contexto isolado do aluno…" })
             ]
           }),
           Z9.jsxs("div", {
             className: "eg-pro-actions",
             children: [
-              student?.archivedAt ? Z9.jsx("span",{className:"eg-badge eg-badge-neutral",children:"Aluno arquivado — histórico preservado"}) : Z9.jsx(hr, { className: "eg-btn eg-btn-primary", to: `/aluno/${encodeURIComponent(id)}`, children: "Iniciar atendimento" }),
-              !student?.archivedAt && Z9.jsx(hr, { className: "eg-btn", to: `/prescricao?student=${encodeURIComponent(id)}`, children: "Abrir no Construtor 3.0" }),
+              Z9.jsx("span",{className:`eg-badge ${egProStudentStatus(student,meta)==="bloqueado"?"eg-badge-danger":egProStudentStatus(student,meta)==="inativo"?"eg-badge-neutral":"eg-badge-ok"}`,children:egProStudentStatusLabel(egProStudentStatus(student,meta))}),
+              Z9.jsx("button",{type:"button",className:"eg-btn",onClick:()=>setTab("dados"),children:"Alterar situação"}),
+              egProStudentStatus(student,meta)==="ativo"&&Z9.jsx(hr,{className:"eg-btn eg-btn-primary",to:`/aluno/${encodeURIComponent(id)}`,children:"Iniciar atendimento"}),
+              egProStudentStatus(student,meta)==="ativo" && Z9.jsx(hr, { className: "eg-btn", to: `/prescricao?student=${encodeURIComponent(id)}`, children: "Abrir no Construtor 3.0" }),
               Z9.jsx(hr, { className: "eg-btn", to: "/personal-local", children: "← Alunos" })
             ]
           })
@@ -820,7 +830,7 @@ function EgUnifiedProfilePage() {
                         className: "eg-pro-actions",
                         children: [
                           Z9.jsx(hr, { className: "eg-btn eg-btn-sm eg-btn-primary", to: `/prescricao?student=${encodeURIComponent(id)}&prescriptionId=${encodeURIComponent(p.id)}`, children: "Editar ficha" }),
-                          !student?.archivedAt && Z9.jsx(hr, { className: "eg-btn eg-btn-sm", to: `/aluno/${encodeURIComponent(id)}?prescriptionId=${encodeURIComponent(p.id)}`, children: "Iniciar atendimento" }),
+                          egProStudentStatus(student,meta)==="ativo" && Z9.jsx(hr, { className: "eg-btn eg-btn-sm", to: `/aluno/${encodeURIComponent(id)}?prescriptionId=${encodeURIComponent(p.id)}`, children: "Iniciar atendimento" }),
                           !p.active && Z9.jsx("button", {
                             type: "button",
                             className: "eg-btn eg-btn-sm",
@@ -832,7 +842,8 @@ function EgUnifiedProfilePage() {
                             },
                             children: "Tornar vigente"
                           }),
-                          Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => egProOpenPdfReport("ficha", { student, prescription: p }), children: "PDF da ficha" })
+                          Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => egProOpenPdfReport("ficha", { student, prescription: p }), children: "PDF da ficha" }),
+                          Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProShareFicha(student,p),children:"Compartilhar ficha de treino"})
                         ]
                       })
                     ]
@@ -888,7 +899,7 @@ function EgUnifiedProfilePage() {
         Z9.jsx(EgProStudentProForm,{studentId:id,student,meta,onSaved:(updated,native)=>{
           setMeta(updated);if(native)setStudent(native);setSavedMsg("Cadastro profissional atualizado e sincronizado.");egProNotifySync("student_meta");
         }}),
-        !student?.archivedAt && Z9.jsxs("section",{className:"eg-card",children:[
+        egProStudentStatus(student,meta)==="ativo" && Z9.jsxs("section",{className:"eg-card",children:[
           Z9.jsx("h2",{children:"Ferramentas de histórico legado"}),
           Z9.jsx("p",{className:"eg-muted",children:"Use estas ferramentas somente para importar ou exportar registros antigos e backup individual. As sessões profissionais e o histórico importado ficam nas abas Histórico e Evolução."}),
           Z9.jsx("button",{type:"button",className:"eg-btn","aria-expanded":showLegacy,onClick:()=>setShowLegacy(v=>!v),children:showLegacy?"Ocultar ferramentas legadas":"Abrir ferramentas legadas"}),
@@ -1042,7 +1053,7 @@ function EgUnifiedProfilePage() {
  * Somente o nome é obrigatório.
  */
 function EgProStudentProForm({ studentId, student, meta, onSaved }) {
-  const loadForm=()=>({...egProNormalizeStudentMeta(meta,student),fullName:student?.name||meta.fullName||"",status:student?.archivedAt?"arquivado":meta.status==="inativo"?"inativo":"ativo"});
+  const loadForm=()=>({...egProNormalizeStudentMeta(meta,student),fullName:student?.name||meta.fullName||"",status:egProStudentStatus(student,meta)});
   const [form, setForm] = X9.useState(loadForm);
   const [newW, setNewW] = X9.useState("");
   const [newWDate, setNewWDate] = X9.useState(() => egProLocalDateIso());
@@ -1077,7 +1088,7 @@ function EgProStudentProForm({ studentId, student, meta, onSaved }) {
     if(form.heightCm!==null && form.heightCm!=="" && (!Number.isFinite(Number(form.heightCm))||Number(form.heightCm)<90||Number(form.heightCm)>250))errs.push("Altura deve estar entre 90 cm e 250 cm.");
     if (errs.length) { setErr(errs.join(" ")); return; }
     try {
-      if(Boolean(student?.archivedAt)!==(normalized.status==="arquivado") && !window.confirm(normalized.status==="arquivado"?"Arquivar aluno? Fichas, agenda e histórico serão preservados.":"Restaurar aluno? O histórico e o mesmo ID serão mantidos."))return;
+      if(egProStudentStatus(student,meta)!==normalized.status&&!window.confirm(normalized.status==="ativo"?"Reativar ou desbloquear aluno? Histórico e ID mantidos.":"Alterar situação para "+egProStudentStatusLabel(normalized.status)+"? Fichas, agenda e histórico serão preservados. Não será possível iniciar novo atendimento."))return;
       busyProfileRef.current=true;setBusyProfile(true);
       const result=await egProSaveStudentProfile(normalized);
       setOk("Dados profissionais salvos localmente.");
@@ -1109,7 +1120,7 @@ function EgProStudentProForm({ studentId, student, meta, onSaved }) {
   const upd = (k2, v2) => setForm(prev => ({ ...prev, [k2]: v2 }));
 
   return Z9.jsxs("form", {
-    className: "eg-card",
+    className: "eg-card eg-student-professional-form",
     onSubmit: handleSave,
     style: { display: "grid", gap: 14 },
     children: [
@@ -1151,11 +1162,13 @@ function EgProStudentProForm({ studentId, student, meta, onSaved }) {
                 children: [
                   "Situação",
                   Z9.jsx("select", {
-                    value: form.status, onChange: e => upd("status", e.target.value),
+                    "aria-label":"Situação", value: form.status, onChange: e => setForm(prev=>({...prev,status:e.target.value,statusReason:""})),
                     children: EG_PRO_STATUS_OPTIONS.map(o => Z9.jsx("option", { value: o.id, children: o.label }, o.id))
                   })
                 ]
-              })
+              }),
+              Z9.jsxs("label",{children:["Motivo da alteração (opcional)",Z9.jsx("input",{maxLength:300,value:form.statusReason||"",onChange:e=>upd("statusReason",e.target.value)})]}),
+              Z9.jsx("p",{className:"eg-muted",children:form.statusChangedAt?"Última alteração da situação: "+new Date(form.statusChangedAt).toLocaleString("pt-BR"):"Última alteração da situação: não registrada"})
             ]
           })
         ]

@@ -674,7 +674,50 @@ const EG_DIAG_R184_CHECKS = [
       finally{await egR205CleanupDB(tmp);}
       return {expected:"Três cadastros e programas, 84 exercícios, 47 sessões com agenda em 30 dias; importação em banco descartável",observed:`Backup validado SHA-256; ${data.stores.sessions.length} sessões, ${data.stores.agenda.length} agendamentos; IndexedDB isolado`,assertions};
     }
+  },
+  {
+    id:"r230-scope-cohort",title:"R230 · Escopos por identidade, incluindo homônimos",module:"Alunos e identidade",modes:["quick","full","audit"],severity:"P1",executionType:"unitario",
+    run:async()=>{
+      const demo=EG_DEMO_PROFILES[0],students=[{id:"real-sintetico",name:demo.name},{id:demo.id,name:demo.name}],meta=[{id:demo.id,demoDataset:EG_DEMO_TAG}],rows=[{studentId:"real-sintetico",volume:7},{studentId:demo.id,volume:40}];
+      const sums=["real","demo","all"].map(scope=>egProScopeRows(rows,egProScopedStudentIds(students,meta,scope)).reduce((n,r)=>n+r.volume,0));
+      return {expected:"Volumes real 7, demonstrativo 40, todos 47, sem usar nomes",observed:sums.join(", "),assertions:sums.map((n,i)=>egR205Proof("Escopo "+i,[7,40,47][i],n))};
+    }
+  },
+  {
+    id:"r230-pse-cr10",title:"R230 · Carga interna e entradas ausentes",module:"Treinamento",modes:["quick","full","audit"],severity:"P1",executionType:"unitario",
+    run:async()=>{
+      const result=[egPerfSessionLoad(7,3600),egPerfSessionLoad(0,3600),egPerfSessionLoad(null,3600),egPerfSessionLoad(11,3600),egPerfSessionLoad(5,0)];
+      return {expected:"420, 0, null, null, null",observed:JSON.stringify(result),assertions:result.map((x,i)=>egR205Proof("PSE e duração "+i,[420,0,null,null,null][i],x))};
+    }
+  },
+  {
+    id:"r230-advanced-load",title:"R230 · Carga aguda/crônica, monotonia, strain e cobertura",module:"Evolução e Estatística",modes:["full","audit"],severity:"P1",executionType:"unitario",
+    run:async()=>{
+      const daily=Array.from({length:28},(_,i)=>({load:i%7<4?100:0,knownLoad:i%7<4?100:0,sessions:i%7<4?1:0,withPse:i%7<4?1:0}));
+      const m=egPerfAdvanced(daily),missing=egPerfAdvanced(daily.map((d,i)=>i===27?{...d,load:null}:d)),zero=egPerfAdvanced(daily.map(d=>({...d,load:0,knownLoad:0})));
+      // 4 dias de 100 e 3 dias de 0: média=400/7, DP=sqrt(4*3)*100/7, razão=4/sqrt(12).
+      return {expected:"Aguda 400, crônica 400, ACWR 1, monotonia 4/sqrt(12), strain 400×monotonia; ausente e zero indefinidos",observed:JSON.stringify({a:m.acute,c:m.chronic,ratio:m.acwr,mono:m.monotony,strain:m.strain,missing:missing.acute,zero:zero.acwr}),assertions:[egR205Proof("Carga aguda",400,m.acute),egR205Proof("Crônica",400,m.chronic),egR205Proof("Razão",1,m.acwr),egR205Proof("Monotonia",true,Math.abs(m.monotony-4/Math.sqrt(12))<1e-9),egR205Proof("Strain",true,Math.abs(m.strain-1600/Math.sqrt(12))<1e-9),egR205Proof("Ausência",null,missing.acute),egR205Proof("Denominador zero",null,zero.acwr)]};
+    }
+  },
+  {
+    id:"r230-readiness-normalization",title:"R230 · Prontidão, direção das escalas e incompletude",module:"Treinamento",modes:["full","audit"],severity:"P2",executionType:"unitario",
+    run:async()=>{
+      const good={sleepQuality:10,disposition:10,fatigue:0,stress:0,soreness:0,motivation:10,recovery:10};
+      const bad={sleepQuality:0,disposition:0,fatigue:10,stress:10,soreness:10,motivation:0,recovery:0};
+      const values=[egPerfReadinessScore(good),egPerfReadinessScore(bad),egPerfReadinessScore({...good,soreness:null})];
+      return {expected:"Extremos 10/0; incompleto null",observed:JSON.stringify(values),assertions:values.map((v,i)=>egR205Proof("Prontidão "+i,[10,0,null][i],v))};
+    }
+  },
+  {
+    id:"r230-performance-pdf",title:"R230 · Relatório de performance real em PDF, isolamento",module:"Relatórios e PDFs",modes:["full","audit"],severity:"P1",executionType:"integracao",timeoutMs:12000,
+    run:async()=>{
+      const data=egProGenerateDemoDataset("2026-12-24"),s=data.rows[0].student,z=data.stores;
+      const m=egPerfMetrics(s.id,z.sessions,z.feedbacks,z.checkins,z.agenda,"2026-11-25","2026-12-24");
+      const res=egProOpenPdfReport("performance",{student:s,metrics:m,cycles:z.cycles,diagnostic:true}),txt=new TextDecoder("latin1").decode(res.nativePdf.bytes);
+      return {expected:"PDF binário 2–4 páginas, aluno correto, sem demais alunos",observed:res.pdfBytes+" bytes / "+res.pdfPages+" páginas",assertions:[egR205Proof("PDF binário",true,txt.startsWith("%PDF-")&&txt.trimEnd().endsWith("%%EOF")),egR205Proof("Páginas",true,res.pdfPages>=2&&res.pdfPages<=4),egR205Proof("Identidade",true,txt.includes(s.name)),egR205Proof("Sem terceiros",true,data.rows.slice(1).every(x=>!txt.includes(x.student.name))),egR205Proof("Cobertura fictícia",30,m.periodLoad.knownDays)]};
+    }
   }
+
 ];
 
 async function egDiagExecuteSingleCheck(def, signal) {

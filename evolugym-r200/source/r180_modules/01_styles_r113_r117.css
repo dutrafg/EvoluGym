@@ -891,3 +891,54 @@ textarea.eg-input {
 .eg-student-professional-form .eg-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .eg-student-professional-form .eg-actions input{min-width:0;max-width:100%}
 @media(max-width:600px){.eg-student-professional-form .eg-fields{grid-template-columns:minmax(0,1fr)}.eg-student-professional-form label input,.eg-student-professional-form label select,.eg-student-professional-form label textarea{min-height:44px;font-size:16px}.eg-student-professional-form fieldset{padding:10px!important}}
+
+/* R218 — seletor de dados, compacto e acessível. */
+.eg-scope-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--separator);background:var(--surface)}
+.eg-scope-bar label{display:flex;align-items:center;gap:8px;font-size:.82rem;flex-wrap:wrap}
+.eg-scope-bar select{min-height:44px;width:auto;max-width:100%}
+.eg-scope-bar .eg-badge{width:auto;max-width:100%}
+@media(max-width:480px){.eg-scope-bar{padding:6px 10px;gap:6px}.eg-scope-bar label{flex:1 1 100%}.eg-scope-bar select{flex:1}.eg-scope-bar .eg-btn{min-height:44px}}
+
+/* R220 — acabamento contextual; mantém área de toque e dados editáveis. */
+.eg-presc-identity #eg-presc-identity-fields[hidden]{display:none!important}
+.eg-presc-identity #eg-presc-identity-fields{margin-top:12px}
+.eg-students-list .eg-demo-badge{width:max-content;max-width:100%;align-self:flex-start;margin:4px 0 0}
+.eg-students-list td[data-label="Ações"] .eg-pro-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px}
+.eg-students-list td[data-label="Ações"] .eg-btn{min-height:44px;justify-content:center}
+.eg-kpi-value{font-variant-numeric:tabular-nums}
+[data-eg-real-volume] .eg-kpi-value{white-space:nowrap;font-size:clamp(1.05rem,2vw,1.65rem)}
+#dados-demonstrativos{scroll-margin-top:70px}
+@container (min-width:750px){.eg-presc-series td[data-label="Cadência / TUT"]>div{flex-wrap:wrap}.eg-presc-series input[aria-label="Cadência"]{min-width:88px!important;font-size:15px}}
+@media(max-width:767px){
+ .eg-presc-identity>button{width:100%;min-height:44px;white-space:normal;text-align:left}
+ .eg-prescricao-page>.eg-pro-header{position:sticky;top:var(--eg-topbar-h);background:var(--surface);z-index:20;padding:8px 0;gap:6px}
+ .eg-prescricao-page>.eg-pro-header h1{font-size:1.12rem}
+ .eg-prescricao-page>.eg-pro-header p{font-size:.75rem}
+ .eg-prescricao-page:has(input:focus,textarea:focus,select:focus)>.eg-pro-header{position:static}
+}
+@media print{.eg-scope-bar{display:none!important}}
+/* R220 — o valor completo de cadência deve caber mesmo no editor com barra lateral. */
+@media(min-width:1024px){
+ .eg-presc-series td[data-label="Cadência / TUT"]>div{flex-wrap:wrap}
+ .eg-presc-series .eg-table td input[aria-label="Cadência"]{width:88px!important;min-width:82px!important;flex-shrink:0;padding-inline:6px;font-size:15px}
+}
+
+/* R222–R226 — Performance e periodização: detalhes sob demanda, sem novo módulo. */
+.eg-perf-capture{margin:10px 0;min-width:0}
+.eg-perf-capture>summary{cursor:pointer;padding:10px 0;font-weight:700}
+.eg-perf-capture form,.eg-perf-capture label,.eg-perf-panel label{min-width:0;max-width:100%}
+.eg-perf-capture .eg-field input,.eg-perf-panel .eg-field input,.eg-perf-panel textarea{min-width:0;width:100%}
+.eg-perf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;margin:12px 0}
+.eg-perf-kpis>div{padding:8px 10px;border-bottom:1px solid var(--sep-op);min-width:0}
+.eg-perf-kpis dt{font-size:.8rem;color:var(--label-2)}
+.eg-perf-kpis dd{margin:3px 0 0;font-size:1.05rem;font-weight:700;overflow-wrap:anywhere}
+.eg-perf-chart{margin:12px 0;padding:10px 0;border-bottom:1px solid var(--sep-op)}
+.eg-perf-chart svg{display:block;width:100%;max-height:180px;color:var(--label)}
+.eg-perf-chart h3{font-size:1rem;margin:0 0 8px}
+.eg-perf-chart ul,.eg-perf-timeline{max-height:360px;overflow:auto}
+.eg-perf-timeline li{padding:10px 0;border-bottom:1px solid var(--sep-op)}
+@media(max-width:767px){.eg-perf-capture summary,.eg-perf-panel summary,.eg-perf-capture .eg-btn,.eg-perf-panel .eg-btn{min-height:44px}.eg-perf-capture .eg-grid-2{grid-template-columns:1fr}.eg-perf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* R230: a orientação inicial é navegação operacional; alvos de toque amplos. */
+.eg-first-use-guide ol{margin-block:.35rem .65rem}
+.eg-first-use-guide li>a{display:inline-flex;align-items:center;min-height:44px;padding:4px 6px;box-sizing:border-box}

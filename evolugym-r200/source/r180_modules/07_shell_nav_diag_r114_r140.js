@@ -365,6 +365,7 @@ function EgAdaptiveShell() {
             ]
           }),
 
+          !isStudentMode && ["home","students","prescricao","programas","treinos","agenda","evolucao"].includes(activeMod.id) && Z9.jsx(EgProScopePicker,{}),
           Z9.jsx("div", {
             className: "eg-pro-content",
             children: hiddenModule?Z9.jsxs("section",{id:"eg-main-content",className:"eg-card",role:"status",children:[Z9.jsx("h1",{children:"Módulo desativado"}),Z9.jsx("p",{children:activeMod.label+" está desativado no perfil de módulos. Nenhum dado foi excluído."}),Z9.jsx(hr,{className:"eg-btn",to:"/settings",children:"Gerenciar módulos"})]}):Z9.jsx(EEe, {
@@ -958,6 +959,7 @@ if (typeof window !== "undefined") {
   window.__egProQA = {
     revision: typeof k !== "undefined" ? k : "0.1-R180",
     catalog: egProCatalogService,
+    performanceMetrics:egPerfMetrics,performanceLoad:egPerfSessionLoad,performanceDaily:egPerfDailyLoads,performanceAdvanced:egPerfAdvanced,performanceReadiness:egPerfReadinessScore,
     getAll: egProGetAll,
     put: egProPut,
     getByStudent: egProGetByStudent,

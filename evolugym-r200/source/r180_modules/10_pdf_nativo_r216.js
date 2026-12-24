@@ -6,7 +6,7 @@ function egProAdherenceReportData(payload={}) {
   const raw=Array.isArray(payload.agenda)?payload.agenda:Array.isArray(payload.rows)?payload.rows:[];
   const id=payload.student?.id;
   // Não confiar em agregados fornecidos pelo estado da tela; derive novamente da agenda isolada.
-  const agenda=id?raw.filter(a=>String(a.studentId)===String(id)):raw;
+  const agenda=id?raw.filter(a=>String(a.studentId)===String(id)):payload.scope&&Array.isArray(payload.scopeStudentIds)?egProScopeRows(raw,new Set(payload.scopeStudentIds.map(String))):raw;
   const adh=egProCalcAdherence(agenda,days,payload.refDateIso||payload.adherence?.toDate||null);
   return {cfg,adh,periodDays:days,student:payload.student||null,studentMap:new Map((payload.students||[]).map(s=>[String(s.id),s.name]))};
 }
@@ -18,13 +18,13 @@ function egProPdfNativeText(v){
 function egProBuildNativePdf(kind,payload={}) {
   const ctor=globalThis.jspdf?.jsPDF;
   if(typeof ctor!=="function")throw new Error("Motor PDF offline indisponível.");
-  if(!["aderencia","ficha"].includes(kind))throw new Error("Tipo de PDF nativo não suportado.");
+  if(!["aderencia","ficha","performance"].includes(kind))throw new Error("Tipo de PDF nativo não suportado.");
   const cfg=payload.settings||(typeof W6==="function"?W6():{});
   const doc=new ctor({unit:"mm",format:"a4",orientation:"portrait",compress:false});
   const palette={green:"#4d7c0f",blue:"#1d4ed8",slate:"#334155",teal:"#0f766e"};
   const ink=palette[cfg.pdfAccent]||palette.green,muted="#475569",black="#111827",border="#d1d5db",soft="#f8fafc";
-  const title=kind==="aderencia"?"Relatório de Frequência e Aderência":"Ficha de Prescrição de Treinamento";
-  const student=payload.student?.name|| (kind==="aderencia"?"Todos os alunos":"Modelo sem aluno vinculado");
+  const title=kind==="performance"?"Relatório de Performance e Controle de Carga":kind==="aderencia"?"Relatório de Frequência e Aderência":"Ficha de Prescrição de Treinamento";
+  const student=payload.student?.name|| (kind==="aderencia"?(payload.scope?EG_PRO_SCOPE_LABELS[payload.scope]:"Todos os alunos"):"Modelo sem aluno vinculado");
   let y=0;
   const txt=(text,x,yy,size=10,color=black,bold=false)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(color);doc.text(egProPdfNativeText(text),x,yy);};
   const wrap=(text,width,size=9,bold=false)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);return doc.splitTextToSize(egProPdfNativeText(text),width);};
@@ -58,8 +58,9 @@ function egProBuildNativePdf(kind,payload={}) {
   header(true);
   if(kind==="aderencia"){
     const {adh,periodDays,studentMap}=egProAdherenceReportData(payload);
+    if(payload.scope)line(egProReportScopeLabel(payload),9,muted);
     line("Período: "+egProFmtDateBr(adh.fromDate)+" a "+egProFmtDateBr(adh.toDate)+" ("+periodDays+" dias)",10,muted);gap();
-    const kpis=[["Taxa de aderência",adh.adherencePct==null?"Sem dados":adh.adherencePct+"%",adh.completed+" de "+adh.effectiveDenominator+" efetivos"],["Previstos",adh.planned,"Frequência "+adh.weeklyFreq+"x/sem"],["Realizados / Faltas",adh.completed+" / "+adh.missed,"Justificadas "+adh.justified],["Cancelados / Pendentes",adh.canceled+" / "+adh.pending,"Excluídos "+(adh.canceled+adh.justified)]];
+    const kpis=[["Taxa de aderência",adh.adherencePct==null?"Sem dados":egProPctBr(adh.adherencePct),adh.completed+" de "+adh.effectiveDenominator+" efetivos"],["Previstos",adh.planned,"Frequência "+egProNumberBr(adh.weeklyFreq)+"x/sem"],["Realizados / Faltas",adh.completed+" / "+adh.missed,"Justificadas "+adh.justified],["Cancelados / Pendentes",adh.canceled+" / "+adh.pending,"Excluídos "+(adh.canceled+adh.justified)]];
     need(25);
     kpis.forEach((a,i)=>{const x=14+i*46;doc.setFillColor(soft);doc.setDrawColor(border);doc.roundedRect(x,y,44,22,2,2,"FD");txt(a[0],x+2,y+5,7.5,muted);txt(a[1],x+2,y+12,13,ink,true);txt(a[2],x+2,y+18,7.2,muted);});y+=28;
     section("Distribuição de frequência");
@@ -75,6 +76,25 @@ function egProBuildNativePdf(kind,payload={}) {
       const label=egProFmtDateBr(a.date)+(a.time?" "+a.time:"")+" | "+(payload.student?.id?"":(studentMap.get(String(a.studentId))||"Aluno não identificado")+" | ")+(a.title||"Sessão de treino")+" | "+(status[a.status]||"Pendente");
       const ls=wrap(label,178,9);need(Math.min(7+ls.length*4.8,220));doc.setDrawColor(border);doc.line(14,y-2,196,y-2);line(label,9,black,false,2);
     }
+  }else if(kind==="performance"){
+    const model=egPerfReportModel(payload);
+    const table=rows=>{for(const [label,value] of rows){need(8);txt(label,14,y,9,muted);line(value,9,black,true,82);}};
+    const chart=c=>{
+      section(c.title);const points=c.values.filter(x=>x.value!=null&&Number.isFinite(x.value));
+      if(!points.length){line("Dados insuficientes.",9,muted);return;}
+      need(34);const max=Math.max(1,...points.map(x=>x.value)),n=Math.max(1,c.values.length);
+      doc.setDrawColor(border);doc.line(14,y+25,196,y+25);doc.setFillColor(ink);
+      c.values.forEach((p,i)=>{if(p.value==null||!Number.isFinite(p.value))return;const h=24*p.value/max;if(h>0)doc.rect(14+i*182/n,y+25-h,Math.max(.3,182/n-.4),h,"F");});
+      y+=29;line(points.length+"/"+c.values.length+" pontos informados | max. "+egProNumberBr(Math.max(...points.map(x=>x.value))),8,muted);
+    };
+    line("Período: "+model.period,10,muted);line("Objetivo: "+model.objective,9,muted);gap();
+    section("Resumo e controle de carga");table(model.summary);gap();line(model.coverage,9,muted);gap();chart(model.charts[0]);
+    page();section("Volume, desempenho e periodização");table(model.comparison);gap();chart(model.charts[1]);
+    section("Ciclos");for(const c of model.cycles.slice(0,2))line(c,8);if(!model.cycles.length)line("Sem ciclo no período.",9,muted);
+    section("Distribuição muscular");table(model.muscle.slice(0,6));section("Progressão de força");table(model.strength.slice(0,4));
+    page();section("Prontidão e recuperação");table(model.ready);gap();chart(model.charts[2]);
+    if(model.context||model.observations)line((model.context+" "+model.observations).trim(),8,muted);
+    section("Parecer técnico");line(model.note,9);section("Limitações e metodologia");line(model.limits,8,muted);
   }else{
     const p=payload.prescription;if(!p||!Array.isArray(p.days)||!p.days.length)throw new Error("Ficha sem divisões.");
     if(payload.student?.id&&p.studentId&&!["local","sem_aluno"].includes(p.studentId)&&String(p.studentId)!==String(payload.student.id))throw new Error("Ficha não pertence ao aluno selecionado.");
@@ -89,7 +109,7 @@ function egProBuildNativePdf(kind,payload={}) {
         const guide=catalog.get(String(ex.catalogId||""))?.guidance||ex.guidance||"";
         const details=(ex.sets||[]).map((s,i)=>(egProPdfSetText(ex,s,i+1,w,d)+(s.notes&&!hide?" · "+String(s.notes).trim():"")).replace("(preparatoria)","(Preparatória)").replace("(trabalho)","(Efetiva)").replace("(backoff)","(Back-off)").replace("(topset)","(Top set)").replace("(complementar)","(Complementar)"));
         const note=hide?"":String(ex.notes||"").trim();
-        const head=(ex.name||"Exercício")+" | "+(ex.muscle||"Grupo não informado")+" | "+(EG_PRO_BLOCKS.find(x=>x[0]===ex.block)?.[1]||"Principal")+" / "+(EG_PRO_METHODS.find(x=>x[0]===ex.method)?.[1]||"Tradicional");
+        const head=(ex.name||"Exercício")+" | "+(ex.muscle||"Grupo não informado")+" | "+(EG_PRO_BLOCKS.find(x=>x[0]===ex.block)?.[1]||"Principal")+" / "+egProMethodLabel(ex.method);
         const len=wrap(head,180,10,true).length+details.reduce((sum,x)=>sum+wrap(x,178,8.5).length,0)+(guide?wrap("Execução: "+guide,178,8.5).length:0)+(note?wrap("Observação: "+note,178,8.5).length:0);
         const required=Math.min(len*4.3+7,220);if(y+required>280){page();section((division.name||"Treino")+" (continuação)");}doc.setDrawColor(border);doc.line(14,y-2,196,y-2);
         line(head,10,ink,true);for(const detail of details)line(detail,8.5,black,false,2);

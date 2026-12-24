@@ -543,10 +543,10 @@ function egSvgHBarChart(items, color = "#0f766e") {
 function egSvgAdherenceRing(pct) {
   const safe = Math.max(0, Math.min(100, Number(pct) || 0));
   const r = 24, c = Math.round(2 * Math.PI * r), off = Math.round(c * (1 - safe / 100));
-  return `<svg viewBox="0 0 64 64" width="58" height="58" role="img" aria-label="Aderência ${safe}%">
+  return `<svg viewBox="0 0 64 64" width="58" height="58" role="img" aria-label="Aderência ${pct==null?"sem dados":egProPctBr(safe)}">
     <circle cx="32" cy="32" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="6"/>
     <circle cx="32" cy="32" r="${r}" fill="none" stroke="#0f766e" stroke-width="6" stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round" transform="rotate(-90 32 32)"/>
-    <text x="32" y="36" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">${safe}%</text>
+    <text x="32" y="36" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">${pct==null?"—":egProPctBr(safe)}</text>
   </svg>`;
 }
 
@@ -567,13 +567,14 @@ function egProBuildEvolutionPdfHtml(payload = {}) {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
   const student = payload.student || { name: "Aluno" };
-  const meta = egProNormalizeStudentMeta(payload.meta || {}, student);
+  const consolidated=!student.id && Boolean(payload.scope);
+  const meta = egProNormalizeStudentMeta(consolidated?{}:(payload.meta || {}), student);
   const age = egProCalcAge(meta.birthDate);
   const periodDays = Number(payload.periodDays || cfg.statsPeriod || 30);
   const toDate = payload.to || egProLocalDateIso();
   const fromDate = payload.from || egShiftIsoDate(toDate, periodDays - 1);
 
-  const scopedSessions = student.id ? (payload.sessions || []).filter(s => String(s.studentId) === String(student.id)) : (payload.sessions || []);
+  const scopedSessions = student.id ? (payload.sessions || []).filter(s => String(s.studentId) === String(student.id)) : consolidated&&Array.isArray(payload.scopeStudentIds)?egProScopeRows(payload.sessions,new Set(payload.scopeStudentIds.map(String))):(payload.sessions || []);
   const metrics = egProComputeEvolutionMetrics(scopedSessions, {
     weightUnit: wUnit,
     distanceUnit: dUnit,
@@ -584,17 +585,17 @@ function egProBuildEvolutionPdfHtml(payload = {}) {
 
   // R163 — Aderência: distinguir planejada (agenda) vs estimada (frequência semanal informada)
   const hasPlannedAgenda = Boolean(payload.adherence && Number(payload.adherence.planned) > 0);
-  const estimatedTarget = Math.max(1, Math.round((periodDays / 7) * (meta.frequencyTarget || 3)));
+  const estimatedTarget = consolidated?0:Math.max(1, Math.round((periodDays / 7) * (meta.frequencyTarget || 3)));
   const plannedBase = hasPlannedAgenda ? Number(payload.adherence.planned) : estimatedTarget;
   const canceledCnt = Number(payload.adherence?.canceled || 0);
   const rescheduledCnt = Number(payload.adherence?.rescheduled || 0);
   const extraCnt = Math.max(0, metrics.sessionsCount - plannedBase);
   const adherencePct = hasPlannedAgenda && payload.adherence.adherencePct != null
     ? payload.adherence.adherencePct
-    : (metrics.sessionsCount ? Math.min(100, Math.round((metrics.sessionsCount / plannedBase) * 100)) : null);
+    : (!consolidated&&metrics.sessionsCount ? Math.min(100, Math.round((metrics.sessionsCount / plannedBase) * 100)) : null);
   const adherenceOriginLabel = hasPlannedAgenda
     ? `Baseada em ${plannedBase} sessões planejadas na agenda`
-    : `Estimada pela frequência semanal (${meta.frequencyTarget || 3}x/sem · meta ≈ ${estimatedTarget} sessões)`;
+    : consolidated?"Agenda sem dados suficientes para calcular aderência consolidada.":`Estimada pela frequência semanal (${meta.frequencyTarget || 3}x/sem · meta ≈ ${estimatedTarget} sessões)`;
   const adherenceExtraNote = [
     canceledCnt ? `${canceledCnt} cancelada(s)` : "",
     rescheduledCnt ? `${rescheduledCnt} reagendada(s)` : "",
@@ -607,10 +608,10 @@ function egProBuildEvolutionPdfHtml(payload = {}) {
   const fmtD = km => typeof egFmtDist === "function" ? egFmtDist(km, dUnit) : `${km} ${dUnit}`;
   const levelLabel = (EG_PRO_LEVEL_OPTIONS.find(l => l.id === meta.experience) || { label: "Iniciante" }).label;
 
-  const opinion = hideSensitive
+  const opinion = consolidated?"Relatório consolidado; pareceres individuais não incluídos.":hideSensitive
     ? "Observações clínicas e sensíveis omitidas conforme preferência de privacidade."
     : String(payload.note || meta.reportNote || cfg.pdfDefaultNote || cfg.pdfOpinion || "Nenhum parecer individual registrado pelo profissional para este relatório.").trim();
-  const recommendations = hideSensitive
+  const recommendations = consolidated?"Interpretar indicadores coletivos considerando os registros e o escopo selecionado.":hideSensitive
     ? "Manter acompanhamento presencial conforme planejamento vigente."
     : String(payload.recommendations || "Manter progressão gradual dentro da faixa técnica prescrita, respeitar os intervalos de descanso e revisar a carga ao atingir o topo das repetições.").trim();
 
@@ -720,7 +721,7 @@ function egProBuildEvolutionPdfHtml(payload = {}) {
         <div class="kicker">EVOLUGYM PROFESSIONAL · RELATÓRIO DE EVOLUÇÃO</div>
         <h1>${esc(subtitle)}</h1>
         <div class="meta-line">
-          <strong>${esc(meta.preferredName || student.name)}</strong>${age != null ? ` · ${age} anos` : ""}${meta.primaryGoal ? ` · ${esc(meta.primaryGoal)}` : ""} · ${esc(levelLabel)}
+          <strong>${esc(consolidated?egProReportScopeLabel(payload):(meta.preferredName || student.name))}</strong>${consolidated?"":(age != null ? ` · ${age} anos` : "")+(meta.primaryGoal ? ` · ${esc(meta.primaryGoal)}` : "")+" · "+esc(levelLabel)}
         </div>
       </div>
       <div class="pro-id">
@@ -817,10 +818,10 @@ function egProBuildEvolutionPdfHtml(payload = {}) {
           <div class="adh-box">
             ${egSvgAdherenceRing(adherencePct)}
             <div>
-              <strong>${adherencePct != null ? adherencePct + "% de aderência" : "Sem meta registrada"}</strong>
+              <strong>${adherencePct != null ? egProPctBr(adherencePct) + " de aderência" : "Sem meta registrada"}</strong>
               <div class="muted-sm">${esc(adherenceOriginLabel)}</div>
               ${adherenceExtraNote ? `<div class="muted-sm">${esc(adherenceExtraNote)}</div>` : ""}
-              <div class="muted-sm">Objetivo: ${esc(meta.primaryGoal || "Não informado")}</div>
+              ${consolidated?"":`<div class="muted-sm">Objetivo: ${esc(meta.primaryGoal || "Não informado")}</div>`}
             </div>
           </div>
         </div>

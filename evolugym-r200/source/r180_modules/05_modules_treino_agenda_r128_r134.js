@@ -101,6 +101,7 @@ function egProExecutionSubstitution(ex, substitution) {
  * Imutável (protegida contra duplo clique), Timers por Timestamp e Anilhas.
  */
 function EgProTrainingPage({ studentMode = false, lockedStudentId = null, lockedStudent = null, appointmentId = null, initialPrescId = null, initialDayIdx = null, onActiveChange = null } = {}) {
+  const scope=egProUseScope();
   const cfg = typeof W6 === "function" ? W6() : { weightUnit: "kg", rest: 90, equipment: { bar: 20, plates: [20, 15, 10, 5, 2.5, 1.25] } };
   const wUnit = cfg.weightUnit === "lb" ? "lb" : "kg";
   const dUnit = cfg.distanceUnit === "mi" ? "mi" : "km";
@@ -133,6 +134,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
 
   // R128 & R145 — Professional Focus Multidia com rascunho persistido
   const [prescriptions, setPrescriptions] = X9.useState([]);
+  const [trainingReady,setTrainingReady]=X9.useState(false);
   const [recentSessions, setRecentSessions] = X9.useState([]);
   const [focusPrescId, setFocusPrescId] = X9.useState(() => savedDraft?.prescId || "");
   const [focusDayIdx, setFocusDayIdx] = X9.useState(() => savedDraft?.dayIdx != null ? Number(savedDraft.dayIdx) : (initialDayIdx != null ? Number(initialDayIdx) : 0));
@@ -169,11 +171,22 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
   const trainingReadGeneration = X9.useRef(0);
   async function loadTrainingData() {
     const generation = ++trainingReadGeneration.current;
-    const [list, sess, students] = await Promise.all([
+    const explicit=lockedStudentId||new URLSearchParams(location.hash.split("?")[1]||"").get("student")||null;
+    const [list, sess, initialScope] = await Promise.all([
       egProGetAll("prescriptions").catch(() => []),
-      egProGetAll("sessions").catch(() => []), egProListOperationalStudents().catch(()=>[])
+      egProGetAll("sessions").catch(() => []), egProScopeContext(scope,explicit)
     ]);
+    // No treinamento administrativo, o atalho escolhe a ficha inicial, mas
+    // mantém fichas dos demais alunos da mesma coorte disponíveis. Modo
+    // Aluno permanece estritamente bloqueado a seu UUID. Sem ficha inicial
+    // nunca escolher silenciosamente a ficha de outra pessoa.
+    let scoped=initialScope;
+    if(!studentMode&&explicit&&initialScope.active.some(s=>String(s.id)===String(explicit))&&list.some(p=>String(p.studentId)===String(explicit)&&p.active&&!p.archived)){
+      const demo=egProIsDemoStudent(explicit,initialScope.metaMap.get(String(explicit)));
+      scoped=await egProScopeContext(scope==="all"?"all":demo?"demo":"real");
+    }
     if (generation !== trainingReadGeneration.current) return;
+    const students=scoped.active;
     // Outra aba pode ter concluído o mesmo ID de sessão. Nunca restaurar uma cópia local já confirmada.
     if (!finishingRef.current && sess.some(row => row.id === sessionRef.current.sessionId)) {
       const previousOwner = sessionOwner();
@@ -186,13 +199,13 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
       setSessionMsg("Esta sessão já foi concluída em outra aba. O histórico permanece salvo.");
     }
     // Em Modo Aluno, isolar estritamente pelas fichas do aluno bloqueado (nunca arquivadas ou de outro aluno)
-    const eligibleList=list.filter(p=>["local","sem_aluno"].includes(p.studentId)||students.some(s=>s.id===p.studentId&&!s.archivedAt));
+    const eligibleList=list.filter(p=>(!explicit&&scope!=="demo"&&["local","sem_aluno"].includes(p.studentId))||students.some(s=>s.id===p.studentId&&!s.archivedAt));
     const filteredList = (studentMode && lockedStudentId) ? eligibleList.filter(p => String(p.studentId) === String(lockedStudentId) && p.active && !p.archived) : eligibleList.filter(p => p.active && !p.archived);
     const frozen = sessionRef.current.prescription;
     const withFrozen = frozen && !filteredList.some(p => p.id === frozen.id) && (!studentMode || frozen.studentId === lockedStudentId) ? [...filteredList, frozen] : filteredList;
     const sorted = [...withFrozen].sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
-    setPrescriptions(sorted);
-    setRecentSessions([...sess].filter(s => !studentMode || String(s.studentId) === String(lockedStudentId)).sort((a, b) => String(b.finishedAt || b.date || "").localeCompare(String(a.finishedAt || a.date || ""))));
+    setPrescriptions(sorted);setTrainingReady(true);
+    setRecentSessions(egProScopeRows(sess,scoped.ids,{unassigned:!explicit&&scope!=="demo"}).sort((a, b) => String(b.finishedAt || b.date || "").localeCompare(String(a.finishedAt || a.date || ""))));
     // R179 — Respeitar ?prescriptionId= e ?student= quando vindos do Perfil do Aluno sem sobrescrever sessão em andamento
     let urlPrescId = "";
     let urlStudentId = "";
@@ -221,7 +234,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
     loadTrainingData();
     const unsub = typeof egProOnSync === "function" ? egProOnSync(() => loadTrainingData()) : () => {};
     return () => { trainingReadGeneration.current++; unsub(); };
-  }, []);
+  }, [scope,lockedStudentId]);
 
   // R200 — Persistir antes da pintura: o estado exibido como concluído deve sobreviver ao reload imediato.
   X9.useLayoutEffect(() => {
@@ -605,7 +618,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
             }
           }
           const g=egProMethodGroup(focusExercises,ex);
-          return { ...set,setIndex:si+1,...(g?.valid?{groupId:g.id,groupRound:si+1,rest:g.position<g.members.length-1?Number(ex.groupTransitionSec??0):set.rest}:{}) };
+          return { ...set,prescribed:structuredClone(s),setIndex:si+1,...(g?.valid?{groupId:g.id,groupRound:si+1,rest:g.position<g.members.length-1?Number(ex.groupTransitionSec??0):set.rest}:{}) };
         });
         return {
           exerciseId: ex.id, catalogId: actual.catalogId || null, originalCatalogId: ex.catalogId || null,
@@ -639,6 +652,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
         totalVolumeKg: Math.round(totalVolumeKg * 100) / 100, totalVolumeAllKg: Math.round(totalVolumeAllKg * 100) / 100,
         totalWorkingSets, totalCardioDurationSec, totalCardioDistanceKm: Math.round(totalCardioDistanceKm * 1000) / 1000,
         exercises: exerciseSnapshots,
+        plannedStrengthVolumeKg:egProAnalyzePrescription({name:activePresc.name,days:[activeDay]}).strengthVolumeKg,
         immutableSnapshot: true
       };
 
@@ -659,7 +673,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
       setRestPaused(false);
       setRestRemaining(cfg.rest ?? 90);
       setFocusExIdx(0);
-      setLastSummary({ dayLabel: sessionRecord.dayLabel, durationSec: sessionRecord.durationSec, totalSetsDone, totalVolumeKg: sessionRecord.totalVolumeKg, unit: wUnit, unfinishedCount: focusExercises.filter(ex => !(ex.sets || []).every((_, si) => completedSets[setKeyOf(ex.id, si)])).length });
+      setLastSummary({ session:sessionRecord, dayLabel: sessionRecord.dayLabel, durationSec: sessionRecord.durationSec, totalSetsDone, totalVolumeKg: sessionRecord.totalVolumeKg, unit: wUnit, unfinishedCount: focusExercises.filter(ex => !(ex.sets || []).every((_, si) => completedSets[setKeyOf(ex.id, si)])).length });
       if (typeof onActiveChange === "function") onActiveChange(false);
       setSessionMsg(`Sessão "${sessionRecord.dayLabel}" concluída e salva como snapshot imutável (${totalSetsDone} séries · ${egFmtWeight(sessionRecord.totalVolumeKg, wUnit)}).`);
       await loadTrainingData();
@@ -690,6 +704,14 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
           })
         ]
       }),
+      !studentMode&&trainingReady&&!prescriptions.length&&Z9.jsxs("section",{className:"eg-card eg-empty",children:[
+        Z9.jsx("h2",{children:"Nenhuma ficha de treino disponível."}),
+        Z9.jsx("p",{children:"Crie uma ficha ou associe um programa para iniciar o atendimento."}),
+        Z9.jsxs("div",{className:"eg-pro-actions",children:[
+          Z9.jsx(hr,{className:"eg-btn eg-btn-primary",to:"/prescricao"+(new URLSearchParams(location.hash.split("?")[1]||"").get("student")?"?student="+encodeURIComponent(new URLSearchParams(location.hash.split("?")[1]||"").get("student")):""),children:"Criar ficha"}),
+          Z9.jsx(hr,{className:"eg-btn",to:"/programas",children:"Associar programa existente"})
+        ]})
+      ]}),
       // R128 & R145 — Painel Professional Focus Multidia com Persistência e Snapshot Imutável
       prescriptions.length > 0 && Z9.jsxs("section", {
         className: "eg-card",
@@ -700,7 +722,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
             children: [
               Z9.jsxs("div", {
                 children: [
-                  Z9.jsx("h2", { children: "Professional Focus · Execução Multidia" }),
+                  Z9.jsx("h2", { children: "Execução do treino" }),
                   Z9.jsx("a", { href: "#eg-training-tools", onClick: e => { e.preventDefault(); document.getElementById("eg-training-tools")?.scrollIntoView({block:"start"}); }, className: "eg-btn eg-btn-sm", children: "Descanso "+fmtMMSS(restRemaining)+" · Ferramentas" }),
                   Z9.jsx("span", { style: { fontSize: "0.78rem", color: "var(--label-2)" }, children: `${doneCountCurrentDay}/${totalSetsCurrentDay} séries concluídas no dia selecionado${sessionStartedAt ? " · Sessão salva localmente" : ""}` })
                 ]
@@ -733,12 +755,14 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
           }),
 
           sessionMsg && Z9.jsx("div", { role: "status", className: "eg-alert eg-alert-ok", children: sessionMsg }),
+          !sessionStartedAt&&activePresc?.studentId&&!["local","sem_aluno"].includes(activePresc.studentId)&&Z9.jsx(EgPerfReadinessForm,{key:activePresc.studentId,studentId:activePresc.studentId}),
           lastSummary && Z9.jsxs("div", {
             className: "eg-card",
             style: { marginBottom: 12, borderLeft: "4px solid var(--ok, #16a34a)", padding: "10px 14px" },
             children: [
               Z9.jsx("strong", { children: `Resumo da sessão concluída (${lastSummary.dayLabel})` }),
-              Z9.jsx("p", { style: { margin: "4px 0 0", fontSize: "0.84rem", color: "var(--label-2)" }, children: `Duração: ${fmtMMSS(lastSummary.durationSec)} · Séries: ${lastSummary.totalSetsDone} · Volume: ${egFmtWeight(lastSummary.totalVolumeKg, lastSummary.unit)}${lastSummary.unfinishedCount ? ` · ${lastSummary.unfinishedCount} exercício(s) com séries pendentes` : ""}` })
+              Z9.jsx("p", { style: { margin: "4px 0 0", fontSize: "0.84rem", color: "var(--label-2)" }, children: `Duração: ${fmtMMSS(lastSummary.durationSec)} · Séries: ${lastSummary.totalSetsDone} · Volume: ${egFmtWeight(lastSummary.totalVolumeKg, lastSummary.unit)}${lastSummary.unfinishedCount ? ` · ${lastSummary.unfinishedCount} exercício(s) com séries pendentes` : ""}` }),
+              lastSummary.session&&Z9.jsx(EgPerfPseForm,{key:lastSummary.session.id,studentId:lastSummary.session.studentId,session:lastSummary.session})
             ]
           }),
 
@@ -759,22 +783,6 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
             Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-primary",disabled:progressionBusy||!progressionSelected.length,onClick:approveProgression,children:"Aprovar e atualizar ficha"}),
             Z9.jsx("button",{type:"button",className:"eg-btn",disabled:progressionBusy,onClick:()=>{setProgressionSession(null);setProgressionSelected([]);},children:"Recusar sugestões"})
           ]}),
-          // Seletor rápido em chips para dias A / B / C / D...
-          availableDays.length > 1 && Z9.jsx("div", {
-            className: "eg-pro-actions",
-            style: { marginBottom: 12 },
-            role: "tablist",
-            "aria-label": "Dias da divisão",
-            children: availableDays.map((d, di) => Z9.jsx("button", {
-              type: "button",
-              role: "tab",
-              "aria-selected": safeDayIdx === di,
-              className: `eg-btn eg-btn-sm ${safeDayIdx === di ? "eg-btn-primary" : ""}`,
-              onClick: () => changeDay(di),
-              children: d.label || d.name || `Dia ${di + 1}`
-            }, di))
-          }),
-
           focusExercises.length === 0
             ? Z9.jsx("p", { style: { color: "var(--label-2)", fontSize: "0.86rem" }, children: "Nenhum exercício neste dia da ficha." })
             : (focusMode === "single" && currentEx
@@ -787,7 +795,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                             children: [
                               Z9.jsx("strong", { children: `Exercício ${safeExIdx + 1}/${focusExercises.length}: ${egProExecutionSubstitution(currentEx, substitutions[`${safeDayIdx}::${currentEx.id}`]).name}` }),
                               substitutions[`${safeDayIdx}::${currentEx.id}`] && Z9.jsx("span", { className: "eg-badge eg-badge-warn", style: { marginLeft: 8 }, children: `Substituto de: ${currentEx.name}` }),
-                              Z9.jsx("div", { style: { fontSize: "0.78rem", color: "var(--label-2)" }, children: `${currentEx.muscle || "Geral"} · Método: ${currentEx.method || "tradicional"}${egProGroupId(currentEx)?" · Grupo "+egProGroupId(currentEx):""}${(EG_PRO_GROUP_METHODS.includes(currentEx.method)&&!egProGroupId(currentEx)||EG_PRO_INTRA_METHODS.includes(currentEx.method)&&!currentEx.segmentPlan)?" · Sem configuração; séries comuns":""}` })
+                              Z9.jsx("div", { style: { fontSize: "0.78rem", color: "var(--label-2)" }, children: `${currentEx.muscle || "Geral"} · Método: ${egProMethodLabel(currentEx.method)}${egProGroupId(currentEx)?" · Grupo "+egProGroupId(currentEx):""}${(EG_PRO_GROUP_METHODS.includes(currentEx.method)&&!egProGroupId(currentEx)||EG_PRO_INTRA_METHODS.includes(currentEx.method)&&!currentEx.segmentPlan)?" · Sem configuração; séries comuns":""}` })
                             ]
                           }),
                           Z9.jsxs("div", {
@@ -802,7 +810,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                         ]
                       }),
 
-                      lastExercise && Z9.jsx("p", { className: "eg-muted", "data-eg-exercise-history": true, children: `Última execução (${lastExercise.date}): ${lastExercise.exercise.sets.filter(st => st.done).map(st => egProHistorySetText(lastExercise.exercise,st,wUnit,dUnit)).join(" · ")}` }),
+                      lastExercise && Z9.jsx("p", { className: "eg-muted", "data-eg-exercise-history": true, children: `Última execução (${egProFmtDateBr(lastExercise.date)}): ${lastExercise.exercise.sets.filter(st => st.done).map(st => egProHistorySetText(lastExercise.exercise,st,wUnit,dUnit)).join(" · ")}` }),
                       showSubBox && Z9.jsxs("div", {
                         style: { marginBottom: 10, padding: 10, borderRadius: 10, background: "var(--bg-el)", border: "1px solid var(--sep-op)" },
                         children: [
@@ -935,7 +943,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                 children: recentSessions.slice(0, 4).map(s => Z9.jsxs("div", {
                   style: { padding: 8, borderRadius: 8, border: "1px solid var(--sep-op)", background: "var(--bg-el)", fontSize: "0.8rem" },
                   children: [
-                    Z9.jsx("strong", { children: `${s.date} · ${s.prescriptionName} (${s.dayLabel})` }),
+                    Z9.jsx("strong", { children: `${egProFmtDateBr(s.date)} · ${s.prescriptionName} (${s.dayLabel})` }),
                     Z9.jsx("div", { style: { color: "var(--label-2)" }, children: `${s.totalSetsDone} séries · ${egFmtWeight(s.totalVolumeKg || 0, wUnit)} · ${fmtMMSS(s.durationSec || 0)}` })
                   ]
                 }, s.id))
@@ -945,6 +953,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
         ]
       }),
 
+      !prescriptions.length&&!studentMode&&Z9.jsx("h2",{children:"Ferramentas avulsas"}),
       Z9.jsxs("div", {
         id: "eg-training-tools",
         className: "eg-grid-3 eg-training-tools",
@@ -1032,6 +1041,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
  * Feedback Pós-Treino e Check-ins Periódicos.
  */
 function EgAgendaModule() {
+  const scope=egProUseScope();
   const [tab, setTab] = X9.useState("agenda");
   const [viewMode, setViewMode] = X9.useState("list");
   const [anchorDate,setAnchorDate]=X9.useState(egProLocalDateIso);
@@ -1055,16 +1065,22 @@ function EgAgendaModule() {
   const [ckForm, setCkForm] = X9.useState({ studentId: "", date: todayIso, disposition: 8, recovery: 8, adherence: 9, difficulties: "", preferences: "", notes: "" });
 
   async function reload() {
-    const [stus, ag, fb, ck] = await Promise.all([
-      egProListOperationalStudents().catch(() => []),
+    const [scoped, ag, fb, ck] = await Promise.all([
+      egProScopeContext(scope,originStudent||null),
       egProGetAll("agenda").catch(() => []),
       egProGetAll("feedbacks").catch(() => []),
       egProGetAll("checkins").catch(() => [])
     ]);
+    const stus=scoped.active;
     setStudents(stus);
-    setAgenda(ag.sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`)));
-    setFeedbacks(fb.sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))));
-    setCheckins(ck.sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))));
+    setFilterStudent(v=>scoped.ids.has(String(v))?v:"");
+    setEditAgenda(v=>v&&scoped.ids.has(String(v.studentId))?v:null);
+    setAgForm(f=>editAgenda?.studentId===f.studentId||stus.some(s=>s.id===f.studentId)?f:{...f,studentId:""});
+    setFbForm(f=>stus.some(s=>s.id===f.studentId)?f:{...f,studentId:""});
+    setCkForm(f=>stus.some(s=>s.id===f.studentId)?f:{...f,studentId:""});
+    setAgenda(egProScopeRows(ag,scoped.ids).sort((a, b) => `${a.date} ${a.time || ""}`.localeCompare(`${b.date} ${b.time || ""}`)));
+    setFeedbacks(egProScopeRows(fb,scoped.ids).filter(f=>f.kind!==EG_PERF_PSE).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))));
+    setCheckins(egProScopeRows(ck,scoped.ids).filter(c=>![EG_PERF_READY,EG_PERF_REST].includes(c.kind)).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))));
     if (!originApplied.current) {
       originApplied.current=true;
       if(originStudent&&stus.some(s=>s.id===originStudent&&!s.archivedAt)){
@@ -1079,7 +1095,7 @@ function EgAgendaModule() {
     reload();
     const unsub = typeof egProOnSync === "function" ? egProOnSync(() => reload()) : () => {};
     return () => unsub();
-  }, []);
+  }, [scope]);
 
   async function withAgendaSave(work) {
     if(agendaBusyRef.current)return;
@@ -1090,7 +1106,7 @@ function EgAgendaModule() {
   }
   async function addAgenda(e) {
     e.preventDefault();
-    if(!agForm.studentId){setMsg("Selecione um aluno.");document.querySelector('[aria-label="Aluno do compromisso"]')?.focus();return;}
+    if(!agForm.studentId||(!editAgenda&&!students.some(s=>s.id===agForm.studentId))){setMsg("Selecione um aluno.");document.querySelector('[aria-label="Aluno do compromisso"]')?.focus();return;}
     await withAgendaSave(async()=>{
       const saved=await egProSaveAgendaAtomic(agForm,editAgenda);
       setMsg(editAgenda?"Compromisso atualizado e histórico preservado.":`${saved.length} agendamento(s) salvo(s) na agenda.`);
@@ -1195,8 +1211,8 @@ function EgAgendaModule() {
       Z9.jsxs("section", {
         className: "eg-kpi-grid",
         children: [
-          Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: `Aderência (${periodDays}d)` }), Z9.jsx("strong", { className: "eg-kpi-value", children: adherence.adherencePct != null ? `${adherence.adherencePct}%` : "Sem dados" }), Z9.jsx("span", { className: "eg-kpi-sub", children: adherence.formula })] }),
-          Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Concluídos / Efetivos" }), Z9.jsx("strong", { className: "eg-kpi-value", children: `${adherence.completed} / ${adherence.effectiveDenominator}` }), Z9.jsx("span", { className: "eg-kpi-sub", children: `Frequência: ${adherence.weeklyFreq}x/sem` })] }),
+          Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: `Aderência (${periodDays}d)` }), Z9.jsx("strong", { className: "eg-kpi-value", children: adherence.adherencePct != null ? `${egProPctBr(adherence.adherencePct)}` : "Sem dados" }), Z9.jsx("span", { className: "eg-kpi-sub", children: adherence.formula })] }),
+          Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Concluídos / Efetivos" }), Z9.jsx("strong", { className: "eg-kpi-value", children: `${adherence.completed} / ${adherence.effectiveDenominator}` }), Z9.jsx("span", { className: "eg-kpi-sub", children: `Frequência: ${egProNumberBr(adherence.weeklyFreq)}x/sem` })] }),
           Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Faltas / Justificadas" }), Z9.jsx("strong", { className: "eg-kpi-value", children: `${adherence.missed} / ${adherence.justified}` }), Z9.jsx("span", { className: "eg-kpi-sub", children: `Cancelados: ${adherence.canceled}` })] }),
           Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Feedbacks e Check-ins" }), Z9.jsx("strong", { className: "eg-kpi-value", children: String(feedbacks.length + checkins.length) }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${feedbacks.length} pós-treino · ${checkins.length} check-ins` })] })
         ]
@@ -1323,7 +1339,7 @@ function EgAgendaModule() {
                 : feedbacks.map(f => Z9.jsxs("article", {
                     style: { padding: 10, borderRadius: 10, border: "1px solid var(--sep-op)", background: "var(--bg-el)", marginBottom: 8 },
                     children: [
-                      Z9.jsx("strong", { children: `${f.date} · ${f.studentName || f.studentId}` }),
+                      Z9.jsx("strong", { children: `${egProFmtDateBr(f.date)} · ${f.studentName || f.studentId}` }),
                       Z9.jsx("div", { style: { fontSize: "0.82rem", color: "var(--label-2)" }, children: `Esforço ${f.effort}/10 · Disposição ${f.disposition}/10 · Satisfação ${f.satisfaction}/10` }),
                       f.discomfort && Z9.jsx("div", { style: { fontSize: "0.8rem", color: "var(--eg-warn)" }, children: `Desconforto: ${f.discomfortLocation || "geral"} (${f.discomfortIntensity}/10)` }),
                       f.notes && Z9.jsx("p", { style: { fontSize: "0.82rem", margin: "4px 0 0" }, children: f.notes })
@@ -1363,7 +1379,7 @@ function EgAgendaModule() {
                 : checkins.map(c => Z9.jsxs("article", {
                     style: { padding: 10, borderRadius: 10, border: "1px solid var(--sep-op)", background: "var(--bg-el)", marginBottom: 8 },
                     children: [
-                      Z9.jsx("strong", { children: `${c.date} · ${c.studentName || c.studentId}` }),
+                      Z9.jsx("strong", { children: `${egProFmtDateBr(c.date)} · ${c.studentName || c.studentId}` }),
                       Z9.jsx("div", { style: { fontSize: "0.82rem", color: "var(--label-2)" }, children: `Disposição ${c.disposition}/10 · Recuperação ${c.recovery}/10 · Aderência ${c.adherence}/10` }),
                       c.difficulties && Z9.jsx("div", { style: { fontSize: "0.8rem" }, children: `Dificuldades: ${c.difficulties}` })
                     ]

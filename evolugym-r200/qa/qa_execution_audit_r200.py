@@ -2,7 +2,7 @@
 import json,hashlib
 from datetime import datetime,timezone
 from pathlib import Path
-root=Path('qa/evidence-r200');app=Path('EvoluGym-R215-CANDIDATA.html');pwa=Path('pwa/index.html')
+root=Path('qa/evidence-r200');app=Path('output/R230-CANDIDATA.html');pwa=Path('pwa/index.html')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 rows=[];errors=[]
 for line in (root/'final/batch-status.txt').read_text().splitlines():

@@ -36,3 +36,16 @@ Base oficial: R215 publicada, commit 3ed891421aef0e8e2e13f2312bf966130cfb24a1. C
 python3 source/build_r216.py -o EvoluGym-R216-CANDIDATA.html --pwa-output pwa/index.html
 ```
 O compilador incorpora jsPDF 3.0.4 localmente (MIT; licença em source/vendor/jspdf-LICENSE.txt); não requer npm, rede ou servidor para gerar a build. Os módulos 10 e 11 contêm gerador PDF binário e dados demonstrativos isolados, respectivamente. Manifesto/SW R216 coordenados. O HTML portátil funciona por arquivo; instalação PWA requer origem segura HTTPS/localhost.
+
+### R230
+`python source/build_r230.py -o output/R230-CANDIDATA.html --pwa-output pwa/index.html`
+Fonte modular, nova camada R222–R228 no módulo 12. Sem dependências remotas.
+
+## R230 — candidata, base oficial R216
+Commit oficial R216: f25aa1e8459b7d997d48b313a03ae851516afc58.
+SHA-256 do HTML base: ae20175becd06d3dfec295e6398ab26c83239dd725792da960cd7d8bb49908cf.
+Compilar na raiz do pacote:
+```bash
+python3 source/build_r230.py -o output/R230-CANDIDATA.html --pwa-output pwa/index.html
+```
+A revisão 0.1-R230 consolida a estabilização AUD216, escopo real/demonstrativo, indicadores de carga, prontidão, periodização e PDF de performance. O módulo 12 concentra os cálculos e integrações de performance; documentação científica em CIENCIA-DO-TREINAMENTO.md. A versão PWA preserva o banco nativo e exige atualização segura após sessão ativa. Não depende de servidor de IA nem de API paga.

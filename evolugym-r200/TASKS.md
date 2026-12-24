@@ -15,3 +15,17 @@ Validação técnica R215 concluída: 309 classificados, 305 PASS/4 MANUAL, 115 
 - [x] Carregar/remover os três demonstrativos sem duplicar/sobrescrever; backup exclusivo restaurável.
 - [x] Testes integrados, regressões aplicáveis e diagnóstico.
 - [ ] Testes exclusivamente físicos permanecem MANUAL.
+
+## R217–R230
+- [x] R217 base e auditoria AUD216.
+- [ ] R218 escopos reais/demos/todos em motores e UI.
+- [ ] R219 treino sem ficha, localizações, métodos, PDFs.
+- [ ] R220 usabilidade e backup.
+- [ ] R221 gate estabilização.
+- [ ] R222–R228 ciência de treino, prontidão, carga, periodização, performance, modo aluno, PDF.
+- [ ] R229 testes reais e demos enriquecidos.
+- [ ] R230 polimento, entrega e publicação condicionada.
+
+R218–R221 concluídas (retestes finais) • R222 carga session-PSE • R223 prontidão • R224 cálculo avançado • R225–R230 restantes.
+
+Todos os lotes R217–R230 implementados e verificações registradas. Pendências: aprovação da exceção histórica LOAD-09/QA-G10, testes físicos MANUAL. Publicação R230 condicionada, R216 intacta. Não iniciar nova revisão.

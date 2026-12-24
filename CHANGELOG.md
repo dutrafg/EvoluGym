@@ -4155,3 +4155,9 @@ First public release. A complete, self-hostable gym & body-weight tracker.
 - Compartilhamento de ficha completa ou divisão; identidade profissional e PDF local.
 - Três cadastros demonstrativos opcionais, histórico de 30 dias, agenda e programas; backup validado e remoção exclusiva.
 - Diagnóstico com testes binários e regressão específica; exercícios e fórmulas preservados.
+
+## 0.1-R230 — 24/12/2026 (candidata)
+Estabilização AUD216, isolamento real/demonstração, PDF e localização PT-BR; session-RPE, carga aguda/crônica, ACWR, monotonia/strain, prontidão, periodização e performance individual, relatório offline, demo enriquecido e diagnóstico. Gate histórico NO-GO por tamanho vs R165, sem publicação. Ver relatório final e matrizes.
+
+## Publicação autorizada da R230
+Em 24/12/2026, após entrega e divulgação do NO-GO histórico por tamanho, o proprietário solicitou subir a mesma candidata à main. Resultados 303 PASS, 4 MANUAL e 2 FAIL relacionados ao limite histórico preservados.

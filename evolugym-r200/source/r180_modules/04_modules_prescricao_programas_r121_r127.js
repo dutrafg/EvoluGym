@@ -378,6 +378,8 @@ function EgPrescricaoModule() {
   const [customExs, setCustomExs] = X9.useState([]);
   const [doc, setDoc] = X9.useState(() => egProCreateEmptyPrescription(initParams.student || ""));
   const [persistedDoc, setPersistedDoc] = X9.useState(null);
+  const [metaOpen,setMetaOpen]=X9.useState(true);
+  X9.useEffect(()=>{setMetaOpen(!persistedDoc||window.innerWidth>=768);},[persistedDoc?.id,persistedDoc?.version]);
   const [isDirty, setIsDirty] = X9.useState(false);
   const [activeDayIdx, setActiveDayIdx] = X9.useState(0);
   const [clipboardSets, setClipboardSets] = X9.useState(null);
@@ -427,16 +429,26 @@ function EgPrescricaoModule() {
     window.addEventListener("beforeunload",warn);
     return()=>window.removeEventListener("beforeunload",warn);
   },[isDirty,draftSync]);
-  X9.useEffect(() => {
-    egProListOperationalStudents().then(list => {
-      setStudents(list || []);
-      if (!selectedStudentId && list && list[0] && !initParams.prescriptionId && !initParams.explicitStudent) {
-        setSelectedStudentId(list[0].id);
-      }
-    }).catch(() => {});
-    egProGetAll("custom_exercises").then(setCustomExs).catch(() => {});
-  }, []);
-
+  // A entrada por perfil mantém o aluno indicado, sem bloquear a troca por
+  // outros alunos do mesmo escopo. Se acesso direto a demo, usa a coorte demo.
+  X9.useEffect(()=>{
+    let live=true;
+    const read=async()=>{
+      try{
+        const member=selectedStudentId?await egProScopeContext("all",selectedStudentId):null;
+        let scope=egProDataScope;
+        if(member?.all.length&&scope!=="all"){
+          const isDemo=egProIsDemoStudent(selectedStudentId,member.metaMap.get(String(selectedStudentId)));
+          scope=isDemo?"demo":"real";
+        }
+        const context=await egProScopeContext(scope);
+        if(live){setStudents(context.active);if(!selectedStudentId&&context.active[0]&&!initParams.prescriptionId&&!initParams.explicitStudent)setSelectedStudentId(context.active[0].id);}
+      }catch{}
+    };
+    read();window.addEventListener("eg-pro-scope",read);const off=egProOnSync(read);
+    return()=>{live=false;off();window.removeEventListener("eg-pro-scope",read);};
+  },[selectedStudentId]);
+  X9.useEffect(()=>{egProGetAll("custom_exercises").then(setCustomExs).catch(()=>{});},[]);
   // Mudanças de query da mesma rota também devem carregar o ID exato.
   X9.useEffect(() => {
     const onHash = () => {
@@ -782,6 +794,7 @@ function EgPrescricaoModule() {
   async function savePrescription(asNewVersion = false) {
     if(draftBanner){setStatusKind("danger");setStatusMsg("Recupere ou descarte o rascunho antes de salvar.");return;}
     if (!analysis.valid) {
+      setMetaOpen(true);
       setStatusKind("danger");
       setStatusMsg(`Corrija os erros antes de salvar: ${analysis.errors.join(" ")}`);
       return;
@@ -916,12 +929,14 @@ function EgPrescricaoModule() {
 
       statusMsg && Z9.jsx("div", { role: "status", className: `eg-alert ${statusKind === "danger" || !analysis.valid ? "eg-alert-danger" : "eg-alert-ok"}`, children: statusMsg }),
 
-      // Cabeçalho de metadados da ficha
+      // Identidade da ficha: recolher em telas pequenas depois de restaurar uma ficha salva.
       Z9.jsxs("section", {
-        className: "eg-card",
+        className: "eg-card eg-presc-identity",
         style: { marginBottom: 16 },
         children: [
+          Z9.jsx("button",{className:"eg-btn",type:"button","aria-expanded":metaOpen,"aria-controls":"eg-presc-identity-fields",onClick:()=>setMetaOpen(v=>!v),children:metaOpen?"Recolher dados da ficha":"Editar dados da ficha · "+(doc.name||"Sem nome")}),
           Z9.jsxs("div", {
+            id:"eg-presc-identity-fields",hidden:!metaOpen,
             className: "eg-grid-4",
             children: [
               Z9.jsxs("div", {
@@ -1116,7 +1131,7 @@ function EgPrescricaoModule() {
                                           Z9.jsx("input", { type: "number", min: 1, max: 10, className: "eg-input", style: { minHeight: 32, width: 48 }, "aria-label": "RPE", value: s.rpe ?? "", placeholder: "RPE", onChange: e => updateSet(exIdx, sIdx, { rpe: e.target.value }) })
                                         ] }) }),
                                         Z9.jsx("td", { "data-label":"Cadência / TUT", children: Z9.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4 }, children: [
-                                          Z9.jsx("input", { className: "eg-input", style: { minHeight: 32, width: 76 }, "aria-label": "Cadência", value: s.cadence || "", placeholder: "3-1-1-0", onChange: e => updateSet(exIdx, sIdx, { cadence: e.target.value }) }),
+                                          Z9.jsx("input", { className: "eg-input", style: { minHeight: 32, width: 94 }, "aria-label": "Cadência", value: s.cadence || "", placeholder: "3-1-1-0", onChange: e => updateSet(exIdx, sIdx, { cadence: e.target.value }) }),
                                           tut ? Z9.jsx("small", { style: { color: "var(--label-2)" }, children: `${tut}s` }) : null
                                         ] }) })
                                       ]
@@ -1243,11 +1258,13 @@ function EgPrescricaoModule() {
  * e Ciclos/Periodização com sugestões sujeitas à aprovação profissional.
  */
 function EgProgramasModule() {
+  const scope=egProUseScope();
   const cfg=typeof W6==="function"?W6():{};
   const [tab, setTab] = X9.useState("biblioteca");
   const [programs, setPrograms] = X9.useState([]);
   const [students, setStudents] = X9.useState([]);
   const [cycles, setCycles] = X9.useState([]);
+  const [cycleSessions,setCycleSessions]=X9.useState([]);
   const [search, setSearch] = X9.useState("");
   const [showArchived, setShowArchived] = X9.useState(false);
   const [applyModal, setApplyModal] = X9.useState(null);
@@ -1465,21 +1482,22 @@ function EgProgramasModule() {
   }
 
   async function reload() {
-    const [progs, stus, cycs] = await Promise.all([
+    const [progs, scoped, cycs,sess] = await Promise.all([
       egProSeedProgramsIfEmpty(),
-      egProListOperationalStudents().catch(() => []),
-      egProGetAll("cycles").catch(() => [])
+      egProScopeContext(scope),
+      egProGetAll("cycles").catch(() => []),egProGetAll("sessions").catch(()=>[])
     ]);
-    setPrograms(progs);
+    const stus=scoped.active;
+    setPrograms(progs.filter(p=>p.demoDataset===EG_DEMO_TAG?scope!=="real"&&scoped.ids.has(String(p.demoOwner)):true));
     setStudents(stus);
-    setCycles(cycs);
+    setCycles(egProScopeRows(cycs,scoped.ids));setCycleSessions(egProScopeRows(sess,scoped.ids));
     if (stus[0]) {
       setApplyForm(f => f.studentId ? f : { ...f, studentId: stus[0].id });
       setCycleForm(f => f.studentId ? f : { ...f, studentId: stus[0].id });
     }
   }
 
-  X9.useEffect(() => { reload(); egProGetAll("custom_exercises").then(setProgCustomExs).catch(() => {}); }, []);
+  X9.useEffect(() => { reload(); egProGetAll("custom_exercises").then(setProgCustomExs).catch(() => {}); }, [scope]);
 
   async function createProgram(e) {
     e.preventDefault();
@@ -1573,10 +1591,11 @@ function EgProgramasModule() {
       !Number.isFinite(incrementKg) || incrementKg<0 || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
       !Number.isFinite(Date.parse(startDate+"T00:00:00Z")) || egProShiftCivilDate(startDate,0)!==startDate ||
       (cycleForm.programId && (!program || (program.archived && editCycle?.programId!==program.id)))) {setMsg("Preencha aluno, nome, data, semanas e incremento válidos.");return;}
-    const history=editCycle ? [...(editCycle.history||[]), {version:editCycle.version||1,name:editCycle.name,phase:editCycle.phase,weeks:editCycle.weeks,startDate:editCycle.startDate||null,endDate:editCycle.endDate||null,programId:editCycle.programId||null,programName:editCycle.programName||null,incrementKg:editCycle.incrementKg,model:editCycle.model,suggestion:editCycle.suggestion,suggestionApproved:!!editCycle.suggestionApproved,approvedAt:editCycle.approvedAt||null}] : [];
+    let periodPlan;try{periodPlan=egPerfCyclePlan(cycleForm.periodPlan||{},weeks);}catch(err){setMsg(err.message);return;}
+    const history=editCycle ? [...(editCycle.history||[]), {version:editCycle.version||1,name:editCycle.name,phase:editCycle.phase,weeks:editCycle.weeks,startDate:editCycle.startDate||null,endDate:editCycle.endDate||null,programId:editCycle.programId||null,programName:editCycle.programName||null,incrementKg:editCycle.incrementKg,model:editCycle.model,suggestion:editCycle.suggestion,suggestionApproved:!!editCycle.suggestionApproved,approvedAt:editCycle.approvedAt||null,periodPlan:editCycle.periodPlan?structuredClone(editCycle.periodPlan):null}] : [];
     const record={...(editCycle||{}), ...cycleForm, id:editCycle?.id||egProUid("cyc"), name:cycleForm.name.trim(), weeks, incrementKg,
       programId:program?.id||null, programName:program?.name||null, startDate, endDate:egProShiftCivilDate(startDate,weeks*7-1),
-      version:(editCycle?.version||0)+1, history,
+      version:(editCycle?.version||0)+1, history,periodPlan,
       suggestion:incrementKg>0 ? `Sugestão para revisão profissional: considerar +${incrementKg} kg após atingir o topo da faixa com RIR ≥ 2; não altera a ficha.` : "Sem incremento de carga sugerido.",
       suggestionApproved:false, approvedAt:null};
     await writeCycle("Ciclo de periodização salvo.",record,editCycle);
@@ -1903,6 +1922,7 @@ function EgProgramasModule() {
                 Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Semanas" }), Z9.jsx("input", { type: "number", min: 1, max: 52, className: "eg-input", value: cycleForm.weeks, onChange: e => setCycleForm({ ...cycleForm, weeks: e.target.value }) })] }),
                 Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Incremento (kg)" }), Z9.jsx("input", { type: "number", step: "0.5", className: "eg-input", value: cycleForm.incrementKg, onChange: e => setCycleForm({ ...cycleForm, incrementKg: e.target.value }) })] })
               ] }),
+              Z9.jsx(EgPerfCyclePlanEditor,{value:cycleForm.periodPlan||{},weeks:cycleForm.weeks,onChange:periodPlan=>setCycleForm(f=>({...f,periodPlan}))}),
               Z9.jsx("button", { type: "submit", className: "eg-btn eg-btn-primary", disabled:cycleBusy, children: editCycle ? "Salvar alterações do ciclo" : "Criar ciclo" }),
               editCycle && Z9.jsx("button",{type:"button",className:"eg-btn",disabled:cycleBusy,onClick:()=>{setEditCycle(null);setCycleForm({...blankCycle(),studentId:cycleForm.studentId});},children:"Cancelar edição do ciclo"})
             ]
@@ -1924,6 +1944,8 @@ function EgProgramasModule() {
                       Z9.jsx("p",{children:`${c.programName||"Sem programa vinculado"} · ${c.startDate||"Sem data"} a ${c.endDate||"Sem data"} · v${c.version||1}${c.archived?" · Arquivado":""}`}),
                       Z9.jsxs("label",{children:[Z9.jsx("input",{type:"checkbox",checked:comparisonIds.includes(c.id),onChange:e=>{setCycleComparison(null);setComparisonIds(v=>e.target.checked?[...v.filter(x=>x!==c.id),c.id].slice(-2):v.filter(x=>x!==c.id));}})," Selecionar para comparação"]}),
                       Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:cycleBusy||c.archived,onClick:()=>openCycleEdit(c),children:"Editar ciclo"}),
+                      Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:cycleBusy,onClick:()=>{setEditCycle(null);setCycleForm({...blankCycle(),...structuredClone(c),id:undefined,history:[],archived:false,name:c.name+" (cópia)"});setMsg("Cópia aberta no editor; salve para criar novo ciclo.");},children:"Duplicar ciclo"}),
+                      Z9.jsx(EgPerfCycleTimeline,{cycle:c,sessions:cycleSessions}),
                       Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:cycleBusy,onClick:()=>toggleCycleArchive(c),children:c.archived?"Restaurar ciclo":"Arquivar ciclo"}),
                       c.history?.length>0 && Z9.jsxs("details",{children:[Z9.jsx("summary",{children:"Histórico de versões"}),c.history.map(h=>Z9.jsx("p",{children:`v${h.version} · ${h.name} · ${h.phase} · ${h.weeks} sem · ${h.startDate||"Sem data"} a ${h.endDate||"Sem data"}${h.suggestionApproved?" · Aprovada":""}`},h.version))]}),
                       c.suggestionApproved

@@ -18,7 +18,7 @@ function egProBuildAdherencePdfHtml(payload = {}) {
 
   const studentLabel = payload.student?.name
     ? esc(payload.student.name)
-    : "Consolidado — Todos os alunos";
+    : esc(payload.scope?egProReportScopeLabel(payload):"Consolidado — Todos os alunos");
   const studentMap = new Map((payload.students || []).map(s => [String(s.id), s.name]));
 
   const statusLabels = {
@@ -103,7 +103,7 @@ function egProBuildAdherencePdfHtml(payload = {}) {
     </header>
 
     <section class="kpi-grid" data-pdf-adherence-kpis="true">
-      <div class="kpi"><span class="kpi-label">Taxa de aderência</span><span class="kpi-val">${adh.adherencePct != null ? `${adh.adherencePct}%` : "Sem dados"}</span><span class="kpi-sub">${adh.completed} de ${adh.effectiveDenominator} efetivos</span></div>
+      <div class="kpi"><span class="kpi-label">Taxa de aderência</span><span class="kpi-val">${adh.adherencePct != null ? `${egProPctBr(adh.adherencePct)}` : "Sem dados"}</span><span class="kpi-sub">${adh.completed} de ${adh.effectiveDenominator} efetivos</span></div>
       <div class="kpi"><span class="kpi-label">Previstos no período</span><span class="kpi-val">${adh.planned}</span><span class="kpi-sub">Frequência: ${adh.weeklyFreq}x/sem</span></div>
       <div class="kpi"><span class="kpi-label">Realizados / Faltas</span><span class="kpi-val">${adh.completed} / ${adh.missed}</span><span class="kpi-sub">Justificadas: ${adh.justified}</span></div>
       <div class="kpi"><span class="kpi-label">Cancelados / Pendentes</span><span class="kpi-val">${adh.canceled} / ${adh.pending}</span><span class="kpi-sub">Excluídos do denominador: ${adh.canceled + adh.justified}</span></div>
@@ -132,7 +132,7 @@ function egProBuildAdherencePdfHtml(payload = {}) {
       }
     </section>
 
-    ${cfg.pdfOpinion && !hideSensitive ? `<section class="box"><h2>Parecer técnico</h2><p style="margin:0;font-size:12px;">${esc(cfg.pdfOpinion)}</p></section>` : ""}
+    ${cfg.pdfOpinion && !hideSensitive && !payload.scope ? `<section class="box"><h2>Parecer técnico</h2><p style="margin:0;font-size:12px;">${esc(cfg.pdfOpinion)}</p></section>` : ""}
     ${hideSensitive ? `<p class="meta">Informações sensíveis omitidas conforme configuração de privacidade.</p>` : ""}
     <footer><span>Gerado em ${new Date().toLocaleString("pt-BR")} · EvoluGym 0.1-R180</span><span>Relatório exclusivo de Aderência · Armazenamento 100% local</span></footer>
   </body></html>`;
@@ -195,13 +195,15 @@ function egProOpenPdfReport(reportType, payload = {}) {
     evolucao: "Relatório de Evolução e Estatísticas",
     comparacao: "Comparação de Períodos e Ciclos",
     muscular: "Distribuição Muscular (Séries de Trabalho)",
-    aderencia: "Relatório de Frequência e Aderência"
+    aderencia: "Relatório de Frequência e Aderência",performance:"Relatório de Performance e Controle de Carga"
   };
 
   let html = "";
   try {
     if (reportType === "evolucao" && typeof egProBuildEvolutionPdfHtml === "function") {
       html = egProBuildEvolutionPdfHtml(payload);
+    } else if(reportType==="performance"){
+      html=egPerfReportHtml(payload);
     } else if (reportType === "aderencia") {
       html = egProBuildAdherencePdfHtml(payload);
     } else {
@@ -218,7 +220,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
         bodyHtml = `
           <section class="box">
             <h2>${esc(p.name)} (v${esc(p.version || 1)})</h2>
-            <p><strong>Início:</strong> ${esc(p.startDate || "—")} &nbsp;|&nbsp; <strong>Revisão:</strong> ${esc(p.reviewDate || "—")} &nbsp;|&nbsp; <strong>Séries de trabalho:</strong> ${summary.workingSets} &nbsp;|&nbsp; <strong>Duração estimada:</strong> ~${summary.estDurationMin} min</p>
+            <p><strong>Início:</strong> ${esc(egProFmtDateBr(p.startDate))} &nbsp;|&nbsp; <strong>Revisão:</strong> ${esc(egProFmtDateBr(p.reviewDate))} &nbsp;|&nbsp; <strong>Séries de trabalho:</strong> ${summary.workingSets} &nbsp;|&nbsp; <strong>Duração estimada:</strong> ~${summary.estDurationMin} min</p>
             <p><strong>Volume força:</strong> ${esc(egFmtWeight(summary.strengthVolumeKg, wUnit))} &nbsp;|&nbsp; <strong>Cardio:</strong> ${esc(egFmtDist(summary.cardioDistanceKm, dUnit))} (${summary.cardioDurationMin} min)</p>
           </section>
           ${(p.days || []).map(d => `
@@ -230,7 +232,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
                   ${(d.exercises || []).map(ex => `
                     <tr>
                       <td><strong>${esc(ex.name)}</strong><br><small>${esc(ex.muscle || "")}</small>${ex.notes && !hideSensitive ? `<br><small>${esc(ex.notes)}</small>` : ""}</td>
-                      <td>${esc(ex.block || "principal")} · ${esc(ex.method || "tradicional")}</td>
+                      <td>${esc(ex.block || "principal")} · ${esc(egProMethodLabel(ex.method))}</td>
                       <td>${(ex.sets || []).length}</td>
                       <td>${(ex.sets || []).map((s, i) => esc(egProPdfSetText(ex, s, i + 1, wUnit, dUnit))).join("<br>")}</td>
                     </tr>
@@ -249,7 +251,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
           <p>Volume de carga: ${esc(egFmtWeight(ss.totalVolumeKg || 0, wUnit))} · Cardio: ${esc(egFmtDist(ss.totalCardioDistanceKm || 0, dUnit))} / ${esc(ss.totalCardioDurationSec || 0)} s</p>
           </section><section class="box report-table sessao-table"><h2>Registros efetivamente realizados</h2><table>
           <thead><tr><th>Exercício</th><th>Método</th><th>Séries realizadas</th></tr></thead><tbody>
-          ${done.map(ex => `<tr><td><strong>${esc(ex.executedName || ex.originalName || ex.name)}</strong>${ex.substituted ? `<br><small>Substituiu: ${esc(ex.originalName)}</small>` : ""}</td><td>${esc(ex.method || "tradicional")}</td><td>${ex.sets.filter(st => st.done).map((st, i) => esc(egProPdfSetText(ex, st, st.setIndex || i + 1, wUnit, dUnit, true))).join("<br>")}</td></tr>`).join("")}
+          ${done.map(ex => `<tr><td><strong>${esc(ex.executedName || ex.originalName || ex.name)}</strong>${ex.substituted ? `<br><small>Substituiu: ${esc(ex.originalName)}</small>` : ""}</td><td>${esc(egProMethodLabel(ex.method))}</td><td>${ex.sets.filter(st => st.done).map((st, i) => esc(egProPdfSetText(ex, st, st.setIndex || i + 1, wUnit, dUnit, true))).join("<br>")}</td></tr>`).join("")}
           </tbody></table></section>`;
       } else if (reportType === "sessao") {
         throw new Error("Sessão ou aluno incompatível com o relatório.");
@@ -314,12 +316,12 @@ function egProOpenPdfReport(reportType, payload = {}) {
               ${cfg.cref ? ` · ${esc(cfg.cref)}` : ""}
               ${cfg.place ? ` · ${esc(cfg.place)}` : ""}
             </div>
-            ${payload.student ? `<div class="meta"><strong>Aluno:</strong> ${esc(payload.student.name)}</div>` : ""}
+            ${payload.student ? `<div class="meta"><strong>Aluno:</strong> ${esc(payload.student.name)}</div>` : payload.scope?`<div class="meta"><strong>Escopo:</strong> ${esc(egProReportScopeLabel(payload))}</div>`:""}
           </div>
           ${cfg.pdfLogo ? `<img src="${esc(cfg.pdfLogo)}" alt="Logotipo profissional">` : ""}
         </header>
         ${bodyHtml}
-        ${cfg.pdfOpinion && !hideSensitive ? `<section class="box"><h3>Parecer técnico</h3><p>${esc(cfg.pdfOpinion)}</p></section>` : ""}
+        ${cfg.pdfOpinion && !hideSensitive && !payload.scope ? `<section class="box"><h3>Parecer técnico</h3><p>${esc(cfg.pdfOpinion)}</p></section>` : ""}
         ${hideSensitive ? `<p class="meta">Informações sensíveis omitidas conforme configuração de privacidade.</p>` : ""}
         <footer><span>Gerado em ${new Date().toLocaleString("pt-BR")} · EvoluGym ${typeof k !== "undefined" ? k : "0.1-R185"}</span><span>Armazenamento 100% local</span></footer>
       </body></html>`;
@@ -329,7 +331,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
     const safeSlug = String(payload.student?.name || "consolidado").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
     const fileName = `EvoluGym-${typeof k !== "undefined" ? k : "0.1-R185"}-${reportType}-${safeSlug}.html`;
     // R216: arquivo binário e prévia interna independem de pop-up.
-    const nativePdf=(reportType==="aderencia"||(reportType==="ficha"&&payload.forceNative))?egProBuildNativePdf(reportType,payload):null;
+    const nativePdf=(reportType==="aderencia"||reportType==="performance"||(reportType==="ficha"&&payload.forceNative))?egProBuildNativePdf(reportType,payload):null;
     if(nativePdf){
       if(payload.diagnostic===true)return {ok:true,mode:"diagnostic",nativePdf,pdfBytes:nativePdf.bytes.byteLength,pdfPages:nativePdf.pages};
       window.dispatchEvent(new CustomEvent("eg-pro-pdf-preview",{detail:{reportType,title:titles[reportType],html,fileName,nativePdf,nativePayload:reportType==="ficha"?payload:null,popupBlocked:false}}));
@@ -391,7 +393,8 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
   const cfg = typeof W6 === "function" ? W6() : { weightUnit: "kg", distanceUnit: "km", oneRmFormula: "epley", statsPeriod: 30 };
   const loc = typeof ct === "function" ? ct() : { search: "" };
   const urlStudent = new URLSearchParams(loc.search || "").get("student") || "";
-  const [students, setStudents] = X9.useState([]);
+  const scope=egProUseScope();
+  const [rawStudents, setStudents] = X9.useState([]);
   const [prescriptions, setPrescriptions] = X9.useState([]);
   const [sessions, setSessions] = X9.useState([]);
   const [agenda, setAgenda] = X9.useState([]);
@@ -399,7 +402,11 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
   const [checkins, setCheckins] = X9.useState([]);
   const [allMeta, setAllMeta] = X9.useState([]);
   const [selectedFilter, setFilterStudent] = X9.useState(urlStudent);
-  const filterStudent=lockedStudentId||selectedFilter;
+  const targetMeta=urlStudent?allMeta.find(m=>String(m.studentId||m.id)===String(urlStudent)):null;
+  const effectiveScope=urlStudent&&scope!=="all"?(egProIsDemoStudent(urlStudent,targetMeta)?"demo":"real"):scope;
+  const scopeIds=egProScopedStudentIds(rawStudents,allMeta,effectiveScope,lockedStudentId||null);
+  const students=rawStudents.filter(s=>scopeIds.has(String(s.id)));
+  const filterStudent=lockedStudentId||(scopeIds.has(String(selectedFilter))?selectedFilter:"");
   const [dataReady,setDataReady]=X9.useState(false);
   const [dataError,setDataError]=X9.useState("");
   const [presetDays,setPresetDays]=X9.useState(cfg.statsPeriod||30);
@@ -426,6 +433,7 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
   }
 
   const [pdfFeedback, setPdfFeedback] = X9.useState("");
+  const [showPerformance,setShowPerformance]=X9.useState(false);
 
   X9.useEffect(() => {
     let alive=true;
@@ -442,13 +450,14 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
     return()=>{alive=false;unsubscribe();};
   }, [lockedStudentId,profileStudent]);
 
-  const filteredPresc = prescriptions.filter(p => p.active && !p.archived && (!filterStudent || String(p.studentId) === String(filterStudent)));
-  const filteredAgenda = agenda.filter(a => !filterStudent || String(a.studentId) === String(filterStudent));
+  const belongs=r=>scopeIds.has(String(r.studentId));
+  const filteredPresc = prescriptions.filter(p => belongs(p) && p.active && !p.archived && (!filterStudent || String(p.studentId) === String(filterStudent)));
+  const filteredAgenda = agenda.filter(a => belongs(a) && (!filterStudent || String(a.studentId) === String(filterStudent)));
   const adherence = egProCalcAdherence(filteredAgenda,periodDays,customMode?customRange.toDate:null);
   const inPeriod = r => { const d = String(r.date || r.createdAt || "").slice(0,10); return d >= adherence.fromDate && d <= adherence.toDate; };
-  const filteredSessions = sessions.filter(s => (!filterStudent || String(s.studentId) === String(filterStudent)) && inPeriod(s));
-  const filteredFb = feedbacks.filter(f => (!filterStudent || String(f.studentId) === String(filterStudent)) && inPeriod(f) && f.effort != null && f.effort !== "" && Number.isFinite(Number(f.effort)));
-  const filteredCk = checkins.filter(c => (!filterStudent || String(c.studentId) === String(filterStudent)) && inPeriod(c) && c.recovery != null && c.recovery !== "" && Number.isFinite(Number(c.recovery)));
+  const filteredSessions = sessions.filter(s => belongs(s) && (!filterStudent || String(s.studentId) === String(filterStudent)) && inPeriod(s));
+  const filteredFb = feedbacks.filter(f => belongs(f) && (!filterStudent || String(f.studentId) === String(filterStudent)) && inPeriod(f) && f.effort != null && f.effort !== "" && Number.isFinite(Number(f.effort)));
+  const filteredCk = checkins.filter(c => belongs(c) && (!filterStudent || String(c.studentId) === String(filterStudent)) && inPeriod(c) && c.recovery != null && c.recovery !== "" && Number.isFinite(Number(c.recovery)));
   const actualMetrics = egProComputeEvolutionMetrics(filteredSessions, { weightUnit:cfg.weightUnit,distanceUnit:cfg.distanceUnit,oneRmFormula:cfg.oneRmFormula,fromDate:adherence.fromDate,toDate:adherence.toDate });
   const muscles = {};
   let totalStrengthVolKg = 0;
@@ -502,16 +511,18 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
               Z9.jsxs("div", {
                 className: "eg-pro-actions",
                 children: [
-                  !lockedStudentId && Z9.jsxs("select", { className: "eg-select", "aria-label": "Filtrar aluno na evolução", style: { width: "auto" }, value: filterStudent, onChange: e => setFilterStudent(e.target.value), children: [Z9.jsx("option", { value: "", children: "Todos os alunos" }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] }),
+                  !lockedStudentId && Z9.jsxs("select", { className: "eg-select", "aria-label": "Filtrar aluno na evolução", style: { width: "auto" }, value: filterStudent, onChange: e => setFilterStudent(e.target.value), children: [Z9.jsx("option", { value: "", children: EG_PRO_SCOPE_LABELS[effectiveScope] }), students.map(s => Z9.jsx("option", { value: s.id, children: egProStudentLabel(s, students) }, s.id))] }),
                   Z9.jsxs("select", { className: "eg-select", "aria-label": "Período de análise", style: { width: "auto" }, value:customMode?"custom":presetDays,onChange:e=>selectAnalysisPeriod(e.target.value),children:[...[[7,"7d"],[30,"30d"],[90,"90d"],[180,"180d"],[365,"365d"]].map(([d,l])=>Z9.jsx("option",{value:d,children:l},d)),Z9.jsx("option",{value:"custom",children:"Personalizado"})] }),
-                  Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-primary", onClick: () => triggerReport("evolucao", { student: selectedStudent || { name: "Todos os alunos" }, meta: selectedMeta, from:adherence.fromDate, to:adherence.toDate, periodDays, adherence, sessions: filteredSessions, rows: filteredPresc }, "PDF Evolução"), children: "PDF Evolução" }),
-                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => triggerReport("aderencia", { student: selectedStudent, students, periodDays, adherence, refDateIso:adherence.toDate,agenda: filteredAgenda }, "PDF Aderência"), children: "PDF Aderência" }),
-                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => triggerReport("muscular", { student: selectedStudent, periodDays, muscles, rows: filteredPresc }, "PDF Distribuição Muscular"), children: "PDF Muscular" })
+                  Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-primary", onClick: () => triggerReport("evolucao", { student: selectedStudent || { name: EG_PRO_SCOPE_LABELS[effectiveScope] }, scope:filterStudent?null:effectiveScope, studentCount:students.length, scopeStudentIds:[...scopeIds], meta: filterStudent?selectedMeta:{}, from:adherence.fromDate, to:adherence.toDate, periodDays, adherence, sessions: filteredSessions, rows: filteredPresc }, "PDF Evolução"), children: "PDF Evolução" }),
+                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => triggerReport("aderencia", { student: selectedStudent, students, scope:filterStudent?null:effectiveScope, studentCount:students.length, scopeStudentIds:[...scopeIds], periodDays, adherence, refDateIso:adherence.toDate,agenda: filteredAgenda }, "PDF Aderência"), children: "PDF Aderência" }),
+                  Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => triggerReport("muscular", { student: selectedStudent, scope:filterStudent?null:effectiveScope, studentCount:students.length, periodDays, from:adherence.fromDate,to:adherence.toDate,muscles, rows: filteredPresc }, "PDF Distribuição Muscular"), children: "PDF Muscular" })
                 ]
               })
             ]
           }),
 
+          selectedStudent&&!lockedStudentId&&Z9.jsx("button",{className:"eg-btn",type:"button","aria-expanded":showPerformance,onClick:()=>setShowPerformance(v=>!v),children:showPerformance?"Fechar Performance":"Abrir Performance individual"}),
+          selectedStudent&&!lockedStudentId&&showPerformance&&Z9.jsx(EgPerfPanel,{key:selectedStudent.id,student:selectedStudent,meta:selectedMeta}),
           customMode&&Z9.jsxs("section",{className:"eg-card","aria-label":"Período personalizado",children:[
             Z9.jsxs("div",{className:"eg-pro-actions",children:[
               Z9.jsxs("label",{className:"eg-field",children:["Início da análise",Z9.jsx("input",{type:"date",className:"eg-input",max:egProLocalDateIso(),value:customFrom,onChange:e=>setCustomFrom(e.target.value)})]}),
@@ -525,10 +536,10 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
           Z9.jsxs("div", {
             className: "eg-kpi-grid",
             children: [
-              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: `Aderência (${periodDays}d)` }), Z9.jsx("strong", { className: "eg-kpi-value", children: adherence.adherencePct != null ? `${adherence.adherencePct}%` : "Sem dados" }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${adherence.completed}/${adherence.effectiveDenominator} · ${adherence.missed} falta(s)` })] }),
-              Z9.jsxs("article", { className: "eg-kpi-card", "data-eg-real-volume": actualMetrics.totalStrengthVolKg, children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Volume executado (força)" }), Z9.jsx("strong", { className: "eg-kpi-value", children: egFmtWeight(actualMetrics.totalStrengthVolKg, cfg.weightUnit) }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${actualMetrics.sessionsCount} sessões · ${actualMetrics.totalWorkingSets} séries efetivas` })] }),
+              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: `Aderência (${periodDays}d)` }), Z9.jsx("strong", { className: "eg-kpi-value", children: adherence.adherencePct != null ? `${egProPctBr(adherence.adherencePct)}` : "Sem dados" }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${adherence.completed}/${adherence.effectiveDenominator} · ${adherence.missed} falta(s)` })] }),
+              Z9.jsxs("article", { className: "eg-kpi-card", "data-eg-real-volume": actualMetrics.totalStrengthVolKg, children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Volume executado (força)" }), Z9.jsx("strong", { className: "eg-kpi-value", title:egFmtWeight(actualMetrics.totalStrengthVolKg,cfg.weightUnit),children:cfg.weightUnit!=="lb"&&actualMetrics.totalStrengthVolKg>=10000?egProNumberBr(actualMetrics.totalStrengthVolKg/1000)+" t":egFmtWeight(actualMetrics.totalStrengthVolKg, cfg.weightUnit) }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${egFmtWeight(actualMetrics.totalStrengthVolKg,cfg.weightUnit)} · ${actualMetrics.sessionsCount} sessões · ${actualMetrics.totalWorkingSets} séries efetivas` })] }),
               Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Cardio executado" }), Z9.jsx("strong", { className: "eg-kpi-value", children: `${actualMetrics.cardio.minutes} min` }), Z9.jsx("span", { className: "eg-kpi-sub", "data-eg-cardio-mean":actualMetrics.cardioSpeedKmh??"",children: egFmtDist(actualMetrics.cardio.distanceKm, cfg.distanceUnit)+" · "+egProFmtSpeed(actualMetrics.cardioSpeedKmh,cfg.distanceUnit) })] }),
-              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Volume prescrito (força)" }), Z9.jsx("strong", { className: "eg-kpi-value", children: egFmtWeight(totalStrengthVolKg, cfg.weightUnit) }), Z9.jsx("span", { className: "eg-kpi-sub", children: `Cardio: ${egFmtDist(totalCardioKm, cfg.distanceUnit)}` })] }),
+              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Volume prescrito (força)" }), Z9.jsx("strong", { className: "eg-kpi-value", title:egFmtWeight(totalStrengthVolKg,cfg.weightUnit),children:cfg.weightUnit!=="lb"&&totalStrengthVolKg>=10000?egProNumberBr(totalStrengthVolKg/1000)+" t":egFmtWeight(totalStrengthVolKg, cfg.weightUnit) }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${egFmtWeight(totalStrengthVolKg,cfg.weightUnit)} · Cardio: ${egFmtDist(totalCardioKm, cfg.distanceUnit)}` })] }),
               Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Esforço médio (0–10)" }), Z9.jsx("strong", { className: "eg-kpi-value", children: avgEffort != null ? String(avgEffort) : "—" }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${filteredFb.length} feedback(s)` })] }),
               Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Recuperação percebida" }), Z9.jsx("strong", { className: "eg-kpi-value", children: avgRecovery != null ? `${avgRecovery}/10` : "—" }), Z9.jsx("span", { className: "eg-kpi-sub", children: "Estimativa subjetiva (não fisiológica)" })] })
             ]
@@ -899,6 +910,7 @@ function EgProSettingsPage() {
   const [demoBusy,setDemoBusy]=X9.useState(false);
   const [history,setHistory]=X9.useState([]);
   const [autoError,setAutoError]=X9.useState("");
+  X9.useEffect(()=>{if(new URLSearchParams(location.hash.split("?")[1]||"").get("section")==="demo")requestAnimationFrame(()=>document.getElementById("dados-demonstrativos")?.scrollIntoView({block:"start"}));},[]);
   X9.useEffect(()=>{
     let alive=true;
     const refresh=()=>{egProBackupHistoryList().then(rows=>{if(alive)setHistory(rows);}).catch(()=>{});if(alive)setAutoError(localStorage.getItem("eg_pro_auto_backup_failure")||"");};
@@ -926,7 +938,7 @@ function EgProSettingsPage() {
   async function handleDemos(remove=false){
     if(!window.confirm(remove?"Remover exclusivamente os três alunos demonstrativos e seus registros? Os dados reais serão preservados.":"Carregar três alunos fictícios completos com histórico de 30 dias? Não altera os alunos reais nem duplica demonstrações existentes."))return;
     setDemoBusy(true);
-    try{const result=await egProChangeDemos(remove);setStatusKind("ok");setStatus(result.changed?(remove?result.changed+" alunos demonstrativos removidos. Dados reais preservados.":result.changed+" alunos demonstrativos carregados. Dados reais preservados."):(remove?"Nenhum aluno demonstrativo para remover.":"Alunos demonstrativos já carregados. Nenhum cadastro duplicado."));}
+    try{const result=await egProChangeDemos(remove);setStatusKind("ok");setStatus(result.changed?(remove?result.changed+" alunos demonstrativos removidos. Dados reais preservados.":result.changed+" alunos demonstrativos carregados. Dados reais preservados."):(remove?"Nenhum aluno demonstrativo para remover.":result.enriched?result.enriched+" registros de performance demonstrativos acrescentados. Cadastros e sessões existentes preservados.":"Alunos demonstrativos já carregados. Nenhum cadastro duplicado."));}
     catch(e){setStatusKind("danger");setStatus((remove?"Remoção":"Carregamento")+" não concluído: "+e.message);}
     finally{setDemoBusy(false);}
   }
@@ -997,6 +1009,8 @@ function EgProSettingsPage() {
     id: "eg-main-content",
     className: "eg-pro-page",
     children: [
+      // A Central canônica contém título, busca e preferências. Dados e backup ficam no fim.
+      Z9.jsx(CEe, {}),
       Z9.jsxs("section", {
         className: "eg-card",
         style: { marginBottom: 18 },
@@ -1008,6 +1022,9 @@ function EgProSettingsPage() {
               Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => setShowProPanel(v => !v), "aria-expanded": showProPanel, children: showProPanel ? "Recolher" : "Gerenciar módulos e backup" })
             ]
           }),
+          Z9.jsx("p",{className:"eg-muted",children:history[0]?"Última cópia local validada: "+egProFmtDateBr(history[0].localDate)+" · "+(history[0].kind==="automatico"?"Automática":"Manual"):"Nenhuma cópia integral validada no histórico local."}),
+          history.some(h=>h.kind==="manual")&&Z9.jsx("p",{className:"eg-muted",children:"Última exportação manual solicitada: "+egProFmtDateBr(history.find(h=>h.kind==="manual").localDate)+". Confirme o arquivo na pasta de downloads."}),
+          history.some(h=>h.kind==="automatico")&&Z9.jsx("p",{className:"eg-muted",children:"Última cópia automática local: "+egProFmtDateBr(history.find(h=>h.kind==="automatico").localDate)}),
           status && Z9.jsx("div", { role: "status", className: `eg-alert ${statusKind === "danger" ? "eg-alert-danger" : "eg-alert-ok"}`, children: status }),
           pendingBackup && Z9.jsxs("div", {
             className: "eg-alert eg-alert-warn",
@@ -1085,17 +1102,16 @@ function EgProSettingsPage() {
           ] })
         ]
       }),
-      Z9.jsxs("section",{className:"eg-card",style:{marginBottom:18},children:[
+      Z9.jsxs("section",{id:"dados-demonstrativos",className:"eg-card",style:{marginBottom:18},children:[
         Z9.jsx("h2",{children:"Dados demonstrativos"}),
-        Z9.jsx("p",{className:"eg-muted",children:"Três alunos fictícios com fichas, programas e histórico de 30 dias para conhecer o aplicativo. Seus dados reais permanecem separados."}),
+        Z9.jsx("p",{className:"eg-muted",children:"Três alunos fictícios com fichas, programas e histórico de 30 dias. Os indicadores profissionais usam alunos reais por padrão. Selecione o escopo demonstrativo para testar."}),
         Z9.jsxs("div",{className:"eg-pro-actions",children:[
           Z9.jsx("button",{type:"button",className:"eg-btn",disabled:demoBusy,onClick:()=>handleDemos(false),children:"Carregar alunos demonstrativos"}),
           Z9.jsx("button",{type:"button",className:"eg-btn",disabled:demoBusy,onClick:()=>downloadDemo(),children:"Baixar backup demonstrativo"}),
           Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:demoBusy,onClick:()=>handleDemos(true),children:"Remover alunos demonstrativos"})
         ]})
       ]}),
-      // Preserva integralmente a Central de Configurações estilo OpenGym 1.4.7 da R111
-      Z9.jsx(CEe, {})
+
     ]
   });
 }

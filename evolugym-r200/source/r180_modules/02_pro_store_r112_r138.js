@@ -454,6 +454,7 @@ async function egProSaveCycleAtomic(record, previous=null, dbName=EG_PRO_DB_NAME
   if(!record?.id||!record.studentId)throw new Error("Identidade de ciclo inválida.");
   if(dbName===EG_PRO_DB_NAME)await egProRequireActiveStudent(record.studentId);
   const item={...record,updatedAt:new Date().toISOString()};
+  if(item.periodPlan)item.periodPlan=egPerfCyclePlan(item.periodPlan,item.weeks);
   const db=await egProOpenDB(dbName);
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(["cycles","programs"],"readwrite"), store=tx.objectStore("cycles");
@@ -1581,6 +1582,7 @@ async function egProPreviewBackup(jsonText) {
       for (const row of parsed.stores[st]) if (row.studentId && !["local","sem_aluno"].includes(row.studentId) && !students.has(row.studentId)) throw new Error("Registro vinculado a aluno ausente: " + st);
     }
   }
+  egPerfValidateBackup(parsed.stores);
   if (parsed.schemaVersion==="2.3" || parsed.drafts!==undefined)egProValidateDraftPayload(parsed.drafts,parsed.stores,parsed.legacy);
   return {
     format: "evolugym-pro-v2",
@@ -2208,6 +2210,7 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
     const verified=(await egProListAllStudents()).find(x=>x.id===student.id);
     if(!verified)throw new Error("Aluno inexistente.");
     await egProRequireActiveStudent(student.id);
+    if(program.demoDataset===EG_DEMO_TAG&&!egProIsDemoStudent(student.id,(await egProGetByStudent("student_meta",student.id))[0]))throw new Error("Programa demonstrativo não pode ser associado a aluno real.");
   }
   if(program.archived)throw new Error("Restaure o programa antes de aplicar.");
   const nowIso = new Date().toISOString();
@@ -2335,3 +2338,52 @@ async function egProSetActivePrescriptionAtomic(studentId, prescriptionId, dbNam
   });
 }
 
+
+/** R218 — Escopo de consulta profissional. A classificação exige UUID reservado
+ * e marca canônica no cadastro; nomes jamais classificam pessoas. Backups e
+ * transações continuam integrais. O escopo começa sempre em dados reais. */
+let egProDataScope="real";
+const EG_PRO_SCOPE_LABELS={real:"Alunos reais",demo:"Alunos demonstrativos",all:"Todos os alunos"};
+function egProScopedStudentIds(students,metas,scope="real",explicitId=null){
+  const byId=new Map((Array.isArray(metas)?metas:Object.values(metas||{})).map(m=>[String(m.studentId||m.id),m]));
+  return new Set((students||[]).filter(s=>{
+    if(explicitId)return String(s.id)===String(explicitId);
+    const meta=byId.get(String(s.id));
+    if(!meta&&EG_DEMO_PROFILES.some(p=>p.id===s.id))return false; // aguarde classificação de ID reservado
+    const demo=egProIsDemoStudent(s.id,meta);
+    return scope==="all"||(scope==="demo"?demo:!demo);
+  }).map(s=>String(s.id)));
+}
+function egProScopeRows(records,ids,{unassigned=false}={}){
+  return (records||[]).filter(r=>ids.has(String(r.studentId))||(unassigned&&["local","sem_aluno"].includes(r.studentId)));
+}
+async function egProScopeContext(scope="real",explicitId=null){
+  const [students,metas]=await Promise.all([egProListAllStudents(),egProGetAll("student_meta")]);
+  const ids=egProScopedStudentIds(students,metas,scope,explicitId);
+  const metaMap=new Map(metas.map(m=>[String(m.studentId||m.id),m]));
+  const all=students.filter(s=>ids.has(String(s.id)));
+  return {ids,all,active:all.filter(s=>egProStudentStatus(s,metaMap.get(String(s.id)))==="ativo"),metaMap};
+}
+function egProUseScope(){
+  const [scope,setScope]=X9.useState(()=>egProDataScope);
+  X9.useEffect(()=>{const read=()=>setScope(egProDataScope);window.addEventListener("eg-pro-scope",read);return()=>window.removeEventListener("eg-pro-scope",read);},[]);
+  return scope;
+}
+function EgProScopePicker(){
+  const scope=egProUseScope(),[count,setCount]=X9.useState(0),[message,setMessage]=X9.useState("");
+  X9.useEffect(()=>{let live=true;const read=()=>egProScopeContext("demo").then(x=>{if(live){setCount(x.all.length);if(!x.all.length&&egProDataScope!=="real"){egProDataScope="real";window.dispatchEvent(new Event("eg-pro-scope"));}}}).catch(()=>{});read();const off=egProOnSync(read);return()=>{live=false;off();};},[]);
+  if(!count)return null;
+  const change=e=>{if(egProLoadActiveSessionDraft()?.startedAt){setMessage("Conclua ou cancele o atendimento ativo antes de trocar o escopo.");return;}egProDataScope=e.target.value;setMessage("");window.dispatchEvent(new Event("eg-pro-scope"));};
+  return Z9.jsxs("div",{className:"eg-scope-bar",children:[
+    Z9.jsxs("label",{children:["Dados exibidos",Z9.jsx("select",{className:"eg-select","aria-label":"Escopo dos dados",value:scope,onChange:change,children:Object.entries(EG_PRO_SCOPE_LABELS).map(([v,l])=>Z9.jsx("option",{value:v,children:l},v))})]}),
+    scope!=="real"&&Z9.jsx("span",{role:"status",className:"eg-badge eg-badge-warn",children:scope==="demo"?"Modo demonstração":"Inclui dados demonstrativos"}),
+    Z9.jsx(hr,{to:"/settings?section=demo",className:"eg-btn eg-btn-sm",children:"Gerenciar exemplos"}),
+    message&&Z9.jsx("span",{role:"alert",children:message})
+  ]});
+}
+
+/** R219 — apresentação PT-BR, independente das chaves persistidas. */
+const egProNumberBr=(value,digits=1)=>value==null||value===""||!Number.isFinite(Number(value))?"—":new Intl.NumberFormat("pt-BR",{maximumFractionDigits:digits}).format(Number(value));
+const egProPctBr=value=>value==null?"Sem dados":egProNumberBr(value)+"%";
+const egProMethodLabel=value=>EG_PRO_METHODS.find(([key])=>key===(value||"tradicional"))?.[1]||"Método não identificado";
+const egProReportScopeLabel=payload=>(EG_PRO_SCOPE_LABELS[payload.scope]||"Consolidado")+(Number.isInteger(payload.studentCount)?" · "+payload.studentCount+" aluno(s)":"")+(payload.scope==="all"?" · Inclui dados demonstrativos":payload.scope==="demo"?" · Dados fictícios":"");

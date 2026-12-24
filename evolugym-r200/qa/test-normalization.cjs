@@ -66,7 +66,13 @@ test('PWA usa chave de sessão efetiva e guarda por falha de storage',async()=>{
 });
 test('histórico do modo aluno aplica isolamento de ID',()=>{
  const mod=fs.readFileSync(path.join(__dirname,'../source/r180_modules/05_modules_treino_agenda_r128_r134.js'),'utf8');
- assert.ok(mod.includes('filter(s => !studentMode || String(s.studentId) === String(lockedStudentId))'));
+ const match=mod.match(/\.filter\((s => String\(s\.studentId\) === String\(lockedStudentId \|\| activePresc\?\.studentId \|\| "local"\))\)/);
+ assert.ok(match,'predicado de escopo de histórico não encontrado');
+ const filter=new Function('lockedStudentId','activePresc','return '+match[1]);
+ const data=[{studentId:'a',name:'Homônimo'},{studentId:'b',name:'Homônimo'},{studentId:'local'}];
+ assert.deepEqual(data.filter(filter('a',{studentId:'b'})),[data[0]]);
+ assert.deepEqual(data.filter(filter(null,{studentId:'b'})),[data[1]]);
+ assert.deepEqual(data.filter(filter(null,null)),[data[2]]);
 });
 test('diagnóstico não converte PASS sem observação em aprovação',()=>{
  const mod=fs.readFileSync(path.join(__dirname,'../source/r180_modules/09_modo_aluno_diag_r183_r184.js'),'utf8');

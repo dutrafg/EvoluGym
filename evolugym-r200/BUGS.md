@@ -15,3 +15,9 @@
 - DEMO-216-02: teste isolado usou prefixo de DB fora da política de limpeza; corrigido para prefixo aprovado e reexecutado.
 - QA-216-01: fixture de volume executava série preparatória, produzia zero volume efetivo também na base R215. Corrigida preparação explícita de série de trabalho, preservando oráculo de 264 kg e sem alterar fórmula.
 - QA-216-02: testes que esperavam pop-up de aderência foram adaptados para validar download binário e conteúdo.
+
+R217: AUD216-01–08 confirmados; AUD216-09–16 classificação em AUD216.md. Prioridade P1 isolamento de escopo; os dados fictícios não devem participar de agregações reais.
+
+R230: UX11, guia inicial com links de 22px, identificado pela matriz; ampliado a 44px na candidata, pendente confirmação final. Evidências de corridas anteriores preservadas. Divergências de teste de preparação vs trabalho e status inativo, PDF binário e fixture variável corrigidas nas asserções com oráculos específicos; revalidação em curso.
+
+R230 final: UX11 corrigido (44 px), 16 AUD216 PASS. Correções do harness preservadas com provas negativas originais: sincronização de toast nominal e versão, metadados mobile após boot, foco real antes do Enter e tipo explícito de série de trabalho em fixture. Não houve falha funcional impeditiva reproduzida após retestes. LOAD-09 permanece FAIL (limite legado 10% de bytes vs R165; +15,51%, p95 histórico 65ms passou); QA-G10 FAIL porque requisito estrito de 304 PASS anteriores não atingido. R216→R230 +1,11% e p95 −23,19%. MANUAL: quatro verificações canônicas físicas e sete checks internos externos. Gate histórico NO-GO, aguardar decisão de publicação, sem alterar a main.

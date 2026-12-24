@@ -60,7 +60,7 @@ function egProGenerateDemoDataset(end=egProLocalDateIso()){
       return {id:egProUid("ex"),catalogId:cid,name:c.name,muscle:c.muscle,secondaryMuscles:c.secondaryMuscles||[],equipment:c.equipment,block:"principal",movement:c.movement,unilateral:false,...egProExerciseSemantics(c),method:special||"piramide_cresc",...(special==="restpause"?{segmentPlan:"6+4+2",segmentRestSec:20}:{}),restSec:rest,cadence:"3-0-2-0",rir:2,rpe:8,guidance:egProDemoGuidance(c),notes:"Priorize técnica e registre o esforço.",sets};
     })}));
     const prog={id:egProUid("prog"),demoDataset:EG_DEMO_TAG,demoOwner:p.id,name:p.split+" · "+p.name+" (Demonstrativo)",split:p.split,category:"Hipertrofia",frequency:p.week.length,weeks:6,archived:false,isTemplate:false,notes:note,days:structuredClone(days),version:1,createdAt:start+"T12:00:00.000Z",updatedAt:now};
-    const pres={id:egProUid("presc"),studentId:p.id,studentNameSnapshot:p.name,name:p.split+" · "+p.name+" (Demonstrativo)",sourceProgramId:prog.id,sourceProgramName:prog.name,sourceProgramVersion:1,appliedAt:start+"T12:00:00.000Z",startDate:start,reviewDate:egProDemoDate(end,14),active:true,version:1,versions:[],days,createdAt:start+"T12:00:00.000Z",updatedAt:now};
+    const pres={id:egProUid("presc"),demoDataset:EG_DEMO_TAG,studentId:p.id,studentNameSnapshot:p.name,name:p.split+" · "+p.name+" (Demonstrativo)",sourceProgramId:prog.id,sourceProgramName:prog.name,sourceProgramVersion:1,appliedAt:start+"T12:00:00.000Z",startDate:start,reviewDate:egProDemoDate(end,14),active:true,version:1,versions:[],days,createdAt:start+"T12:00:00.000Z",updatedAt:now};
     const meta=egProNormalizeStudentMeta({studentId:p.id,fullName:p.name,preferredName:p.name,birthDate:birth.toISOString().slice(0,10),sex:p.sex,bodyweightKg:p.kg,heightCm:p.cm,startDate:start,primaryGoal:"Hipertrofia",secondaryGoals:p.goal,experience:p.level,frequencyTarget:p.week.length,sessionMinutes:65+pi*5,availableEquipment:"Academia completa: barras, halteres, máquinas e polias.",trainingPreferences:p.split+" · "+p.week.map(d=>["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d]).join(", ")+" às "+p.time,quickNotes:note,restrictions:student.restrictions,reviewDate:pres.reviewDate,status:"ativo",statusChangedAt:now,demoDataset:EG_DEMO_TAG,weightHistory:[{date:start,weightKg:round(p.kg-.4),note:"Início demonstrativo"},{date:end,weightKg:p.kg,note:"Revisão demonstrativa"}]},student);
     stores.student_meta.push(meta);stores.programs.push(prog);stores.prescriptions.push(pres);
     let index=0,doneCount=0;
@@ -68,7 +68,7 @@ function egProGenerateDemoDataset(end=egProLocalDateIso()){
       const date=egProDemoDate(start,d);
       if(!p.week.includes(new Date(date+"T12:00:00Z").getUTCDay()))continue;
       const idx=index++,di=doneCount%days.length,day=days[di],miss=p.miss.includes(idx);
-      const agenda={id:egProUid("ag"),studentId:p.id,studentName:p.name,date,time:p.time,title:day.name,status:miss?"missed":"completed",recurring:false,seriesId:null,editHistory:[],createdAt:date+"T"+p.time+":00.000Z",updatedAt:date+"T"+p.time+":00.000Z"};
+      const agenda={id:egProUid("ag"),demoDataset:EG_DEMO_TAG,studentId:p.id,studentName:p.name,date,time:p.time,title:day.name,status:miss?"missed":"completed",recurring:false,seriesId:null,editHistory:[],createdAt:date+"T"+p.time+":00.000Z",updatedAt:date+"T"+p.time+":00.000Z"};
       stores.agenda.push(agenda);
       if(miss)continue;
       // Reagendamento mantém compromisso anterior cancelado/justificado e novo realizado.
@@ -91,10 +91,11 @@ function egProGenerateDemoDataset(end=egProLocalDateIso()){
       });
       const all=exercises.flatMap(e=>e.sets).filter(s=>s.done),work=all.filter(s=>!["aquecimento","preparatoria"].includes(s.type));
       const durationSec=(52+pi*7+(idx*3+di)%13-(partial?8:0))*60,startedAt=date+"T"+p.time+":00.000Z",finishedAt=new Date(Date.parse(startedAt)+durationSec*1000).toISOString();
-      const session={id:egProUid("sess"),studentId:p.id,prescriptionId:pres.id,prescriptionVersion:1,prescriptionName:pres.name,appointmentId:agenda.id,studentMode:true,dayIdx:di,dayLabel:day.name,status:"completed",date,startedAt,finishedAt,durationSec,unit:"kg",totalSetsDone:all.length,totalWorkingSets:work.length,totalVolumeKg:round(work.reduce((sum,s)=>sum+s.volumeKg,0)),totalVolumeAllKg:round(all.reduce((sum,s)=>sum+s.volumeKg,0)),totalCardioDurationSec:0,totalCardioDistanceKm:0,exercises,immutableSnapshot:true,notes:partial?"Sessão demonstrativa parcial: última série omitida.":"Sessão demonstrativa; cargas e repetições variaram conforme técnica e esforço.",updatedAt:finishedAt};
+      const session={id:egProUid("sess"),demoDataset:EG_DEMO_TAG,studentId:p.id,prescriptionId:pres.id,prescriptionVersion:1,prescriptionName:pres.name,appointmentId:agenda.id,studentMode:true,dayIdx:di,dayLabel:day.name,status:"completed",date,startedAt,finishedAt,durationSec,unit:"kg",totalSetsDone:all.length,totalWorkingSets:work.length,totalVolumeKg:round(work.reduce((sum,s)=>sum+s.volumeKg,0)),totalVolumeAllKg:round(all.reduce((sum,s)=>sum+s.volumeKg,0)),totalCardioDurationSec:0,totalCardioDistanceKm:0,exercises,immutableSnapshot:true,notes:partial?"Sessão demonstrativa parcial: última série omitida.":"Sessão demonstrativa; cargas e repetições variaram conforme técnica e esforço.",updatedAt:finishedAt};
       agenda.sessionId=session.id;agenda.updatedAt=finishedAt;stores.sessions.push(session);
     }
   }
+  const extras=egPerfDemoExtras(stores,EG_DEMO_PROFILES.map(p=>p.id));for(const [name,records] of Object.entries(extras))stores[name].push(...records);
   return {rows,stores};
 }
 async function egProDemoBackup(dataset=null){
@@ -121,14 +122,17 @@ async function egProChangeDemos(remove=false){
     const present=EG_DEMO_PROFILES.filter(p=>existing.has(p.id)&&egProIsDemoStudent(p.id,meta.get(p.id)));
     if(EG_DEMO_PROFILES.some(p=>existing.has(p.id)&&!egProIsDemoStudent(p.id,meta.get(p.id))))throw Error("Identificador reservado ocupado por cadastro não demonstrativo; nenhum dado alterado.");
     const selected=new Set((remove?present:EG_DEMO_PROFILES.filter(p=>!existing.has(p.id))).map(p=>p.id));
-    if(!selected.size)return {changed:0};
+    if(remove&&!selected.size)return {changed:0};
+    const extras=remove?{}:egPerfDemoExtras(original.stores,present.map(p=>p.id));
+    const enriched=Object.values(extras).reduce((n,rows)=>n+rows.length,0);
+    if(!selected.size&&!enriched)return {changed:0};
     if(remove&&(selected.has(original.drafts.active?.studentId)||original.drafts.prescriptions.some(d=>selected.has(d.studentId))))throw Error("Finalize ou descarte os rascunhos dos alunos demonstrativos antes de remover.");
     const refs=new Set(original.stores.prescriptions.filter(p=>!selected.has(p.studentId)).map(p=>p.sourceProgramId));
     const data=remove?null:egProGenerateDemoDataset(),addRows=remove?[]:data.rows.filter(r=>selected.has(r.student.id));
     const deleteIds={},add={};
     for(const s of EG_PRO_STORES){
       deleteIds[s]=remove?original.stores[s].filter(r=>selected.has(r.studentId)||(s==="programs"&&r.demoDataset===EG_DEMO_TAG&&selected.has(r.demoOwner)&&!refs.has(r.id))).map(r=>r.id):[];
-      add[s]=remove?[]:data.stores[s].filter(r=>selected.has(r.studentId)||(s==="programs"&&selected.has(r.demoOwner)));
+      add[s]=remove?[]:[...data.stores[s].filter(r=>selected.has(r.studentId)||(s==="programs"&&selected.has(r.demoOwner))),...(extras[s]||[])];
       if(add[s].some(r=>original.stores[s].some(x=>x.id===r.id)))throw Error("Colisão de identidade: nenhum dado alterado.");
     }
     const next={...original,stores:Object.fromEntries(EG_PRO_STORES.map(s=>[s,[...original.stores[s].filter(r=>!deleteIds[s].includes(r.id)),...add[s]]])),legacy:{...original.legacy,rows:[...original.legacy.rows.filter(r=>!remove||!selected.has(r.student.id)),...addRows]}};
@@ -141,7 +145,7 @@ async function egProChangeDemos(remove=false){
       await new Promise((resolve,reject)=>{const tx=db.transaction(EG_PRO_STORES,"readwrite");for(const s of EG_PRO_STORES){const st=tx.objectStore(s);for(const id of deleteIds[s])st.delete(id);for(const r of add[s])st.add(r);}tx.oncomplete=()=>{db.close();resolve();};tx.onabort=()=>{db.close();reject(tx.error||Error("Transação demonstrativa abortada."));};});
       await iCe(e5,["students","training"],"readwrite",(tx,done)=>{const st=tx.objectStore("students"),tr=tx.objectStore("training");if(remove)for(const id of selected){st.delete(id);tr.delete(id);}else for(const r of addRows){st.add(r.student);tr.add(r.training);}done(true);});
       await egProClearRestoreJournal();egProNotifySync("all","demo-change");
-      return {changed:selected.size};
+      return {changed:selected.size,enriched};
     }catch(e){await egProRecoverRestoreJournal();throw e;}
   });
 }

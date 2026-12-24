@@ -8,15 +8,16 @@
  * alunos que precisam de atenção, atividades recentes e atalhos rápidos.
  */
 function EgProDashboard() {
-  const { rows, loading, error } = F9();
-  const [nativeStudents, setNativeStudents] = X9.useState([]);
-  X9.useEffect(()=>{egProListAllStudents().then(setNativeStudents).catch(()=>{}); return egProOnSync(()=>egProListAllStudents().then(setNativeStudents).catch(()=>{}));},[]);
-  const [agenda, setAgenda] = X9.useState([]);
-  const [prescriptions, setPrescriptions] = X9.useState([]);
-  const [feedbacks, setFeedbacks] = X9.useState([]);
-  const [proSessions, setProSessions] = X9.useState([]);
+  const { rows:rawRows, loading, error } = F9();
+  const scope=egProUseScope();
+  const [rawNativeStudents, setNativeStudents] = X9.useState([]);
+  const [rawAgenda, setAgenda] = X9.useState([]);
+  const [rawPrescriptions, setPrescriptions] = X9.useState([]);
+  const [rawFeedbacks, setFeedbacks] = X9.useState([]);
+  const [rawProSessions, setProSessions] = X9.useState([]);
   const [metaMap, setMetaMap] = X9.useState({});
   const [showConfig, setShowConfig] = X9.useState(false);
+  const [showGuide,setShowGuide]=X9.useState(()=>localStorage.getItem("eg_pro_first_use_dismissed")!=="1");
   const [visibleKpis, setVisibleKpis] = X9.useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("eg_pro_dash_kpis") || "null");
@@ -31,21 +32,28 @@ function EgProDashboard() {
       egProGetAll("agenda").catch(() => []),
       egProGetAll("prescriptions").catch(() => []),
       egProGetAll("feedbacks").catch(() => []),
-      egProGetAll("student_meta").catch(() => []),
-      egProGetAll("sessions").catch(() => [])
-    ]).then(([ag, pr, fb, meta, sess]) => {
+      egProGetAll("student_meta"),
+      egProGetAll("sessions"),egProListAllStudents()
+    ]).then(([ag, pr, fb, meta, sess, stus]) => {
       if (!alive) return;
       setAgenda(ag);
       setPrescriptions(pr);
       setFeedbacks(fb); setProSessions(sess);
       const map = {};
       for (const m of meta) map[m.studentId || m.id] = m;
-      setMetaMap(map);
-    });
+      setMetaMap(map);setNativeStudents(stus);
+    }).catch(()=>{if(alive){setNativeStudents([]);setMetaMap({});}});
     load();const unsub=egProOnSync(load);
     return () => { alive = false;unsub(); };
   }, []);
 
+  const ids=egProScopedStudentIds(rawNativeStudents,metaMap,scope);
+  const nativeStudents=rawNativeStudents.filter(s=>ids.has(String(s.id)));
+  const rows=rawRows.filter(s=>ids.has(String(s.id)));
+  const agenda=egProScopeRows(rawAgenda,ids);
+  const prescriptions=egProScopeRows(rawPrescriptions,ids);
+  const feedbacks=egProScopeRows(rawFeedbacks,ids);
+  const proSessions=egProScopeRows(rawProSessions,ids);
   const todayIso = egProLocalDateIso();
   const activeStudents=rows.filter(r=>egProStudentStatus(r,metaMap[r.id])==="ativo");
   const archivedStudents=nativeStudents.filter(r=>egProStudentStatus(r,metaMap[r.id])!=="ativo");
@@ -90,7 +98,7 @@ function EgProDashboard() {
     { id: "activeStudents", label: "Alunos ativos", value: loading ? "—" : String(activeStudents.length), sub: `${archivedStudents.length-blockedCount} inativo(s) · ${blockedCount} bloqueado(s)` },
     { id: "todayWorkouts", label: "Treinos de hoje", value: loading ? "—" : `${completedToday} / ${completedToday + pendingToday}`, sub: `${pendingToday} pendente(s) na agenda` },
     { id: "reviewsDue", label: "Revisões próximas / vencidas", value: String(reviewsDue.length), sub: "Janela de 7 dias" },
-    { id: "adherence", label: "Aderência (30 dias)", value: adherence.adherencePct != null ? `${adherence.adherencePct}%` : "Sem dados", sub: `${adherence.completed} concluído(s) de ${adherence.effectiveDenominator}` },
+    { id: "adherence", label: "Aderência (30 dias)", value: adherence.adherencePct != null ? `${egProPctBr(adherence.adherencePct)}` : "Sem dados", sub: `${adherence.completed} concluído(s) de ${adherence.effectiveDenominator}` },
     { id: "sessions30d", label: "Sessões (30 dias)", value: loading ? "—" : String(sessions30d), sub: "Histórico consolidado" },
     { id: "prs", label: "Feedbacks registrados", value: String(feedbacks.length), sub: "Pós-treino e check-ins" }
   ];
@@ -135,6 +143,11 @@ function EgProDashboard() {
         ]
       }),
 
+      scope==="real"&&!loading&&!activeStudents.length&&showGuide&&Z9.jsxs("section",{className:"eg-card eg-first-use-guide",children:[
+        Z9.jsx("h2",{children:"Comece em três passos"}),
+        Z9.jsxs("ol",{children:[Z9.jsx("li",{children:Z9.jsx(hr,{to:"/personal-local",children:"Cadastrar aluno"})}),Z9.jsx("li",{children:Z9.jsx(hr,{to:"/prescricao",children:"Criar ou associar ficha"})}),Z9.jsx("li",{children:Z9.jsx(hr,{to:"/treinos",children:"Iniciar treinamento"})})]}),
+        Z9.jsx("button",{className:"eg-btn eg-btn-sm",onClick:()=>{localStorage.setItem("eg_pro_first_use_dismissed","1");setShowGuide(false);},children:"Dispensar orientação"})
+      ]}),
       error && Z9.jsx("div", { role: "alert", className: "eg-alert eg-alert-danger", children: "Não foi possível consultar os alunos no armazenamento local." }),
 
       showConfig && Z9.jsxs("section", {
@@ -296,6 +309,7 @@ function EgProDashboard() {
  * e arquivamento seguro) integrado ao módulo Alunos nativo da R111.
  */
 function EgProStudentsPage() {
+  const scope=egProUseScope();
   const { rows, loading } = F9();
   const [search, setSearch] = X9.useState("");
   const [statusFilter, setStatusFilter] = X9.useState("active");
@@ -392,7 +406,8 @@ function EgProStudentsPage() {
     for (const s of extraRows || []) map.set(s.id, { ...(map.get(s.id)||{sessions:0}), id:s.id, name:s.name, goal:s.goals||s.goal||"", archived:egProStudentStatus(s,metaMap[s.id])!=="ativo",operationalStatus:egProStudentStatus(s,metaMap[s.id]) });
     return Array.from(map.values()).map(r => ({ ...r, sessions: (r.sessions || 0) + (studentSessions[r.id] || 0) }));
   }, [rows, extraRows, studentSessions,metaMap]);
-  const filtered = mergedRows
+  const scopedIds=egProScopedStudentIds(mergedRows,metaMap,scope);
+  const filtered = mergedRows.filter(r=>scopedIds.has(String(r.id)))
     .filter(r => {
       if (search && !egProNormText(r.name).includes(egProNormText(search))) return false;
       const status=r.operationalStatus||egProStudentStatus(r,metaMap[r.id]);
@@ -537,7 +552,7 @@ function EgProStudentsPage() {
                     const overdue = rd && Date.parse(rd) < nowMs;
                     return Z9.jsxs("tr", {
                       children: [
-                        Z9.jsxs("td", {"data-label":"Aluno", children: [Z9.jsx("strong", { children: egProStudentLabel(r, mergedRows) }),egProIsDemoStudent(r.id,metaMap[r.id])&&Z9.jsx("span",{className:"eg-badge eg-badge-info",style:{marginLeft:6},children:"Demonstrativo"})] }),
+                        Z9.jsxs("td", {"data-label":"Aluno", children: [Z9.jsx("strong", { children: egProStudentLabel(r, mergedRows) }),egProIsDemoStudent(r.id,metaMap[r.id])&&Z9.jsx("span",{className:"eg-badge eg-badge-info eg-demo-badge",children:"Demonstrativo"})] }),
                         Z9.jsx("td", {"data-label":"Status", children: Z9.jsx("span", { className:`eg-badge ${r.operationalStatus==="bloqueado"?"eg-badge-danger":r.archived?"eg-badge-neutral":"eg-badge-ok"}`,children:egProStudentStatusLabel(r.operationalStatus||egProStudentStatus(r,metaMap[r.id])) }) }),
                         Z9.jsx("td", {"data-label":"Ficha vigente", children: p ? p.name : "Nativa / não vinculada" }),
                         Z9.jsx("td", {"data-label":"Revisão", children: rd ? Z9.jsx("span", { className: `eg-badge ${overdue ? "eg-badge-danger" : "eg-badge-info"}`, children: `${overdue ? "⚠ " : ""}${rd.split("-").reverse().join("/")}` }) : "—" }),
@@ -617,8 +632,8 @@ function EgUnifiedProfilePage() {
       setMetaLoadedId(id);
       setPrescriptions(pr);
       setAgenda(ag);
-      setFeedbacks(fb);
-      setCheckins(ck);
+      setFeedbacks(fb.filter(f=>f.kind!==EG_PERF_PSE));
+      setCheckins(ck.filter(c=>![EG_PERF_READY,EG_PERF_REST].includes(c.kind)));
       setHistoryPro(sess.filter(s => s.studentId === id && (!s.status || s.status === "completed") && s.totalSetsDone > 0).sort((a,b)=>String(b.finishedAt||b.date).localeCompare(String(a.finishedAt||a.date))));
     });
     return () => { alive = false; };
@@ -696,6 +711,7 @@ function EgUnifiedProfilePage() {
       subtabs: [
         ["evolucao", "Evolução"],
         ["estatisticas", "Estatísticas"],
+        ["performance","Performance"],
         ["historico", "Histórico"]
       ]
     },
@@ -772,8 +788,8 @@ function EgUnifiedProfilePage() {
             className: "eg-kpi-grid",
             children: [
               Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Ficha vigente" }), Z9.jsx("strong", { className: "eg-kpi-value", style: { fontSize: "1.05rem" }, children: activePresc ? activePresc.name : "Sem ficha Pro" }), Z9.jsx("span", { className: "eg-kpi-sub", children: activePresc?.reviewDate ? `Revisão: ${activePresc.reviewDate.split("-").reverse().join("/")}` : "Sem data de revisão" })] }),
-              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Aderência (30d)" }), Z9.jsx("strong", { className: "eg-kpi-value", children: adherence.adherencePct != null ? `${adherence.adherencePct}%` : "—" }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${adherence.completed} de ${adherence.effectiveDenominator} sessões` })] }),
-              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Frequência planejada" }), Z9.jsx("strong", { className: "eg-kpi-value", children: `${meta.frequencyTarget || 3}x/sem` }), Z9.jsx("span", { className: "eg-kpi-sub", children: `Realizada: ${adherence.weeklyFreq}x/sem` })] }),
+              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Aderência (30d)" }), Z9.jsx("strong", { className: "eg-kpi-value", children: adherence.adherencePct != null ? `${egProPctBr(adherence.adherencePct)}` : "—" }), Z9.jsx("span", { className: "eg-kpi-sub", children: `${adherence.completed} de ${adherence.effectiveDenominator} sessões` })] }),
+              Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Frequência planejada" }), Z9.jsx("strong", { className: "eg-kpi-value", children: `${meta.frequencyTarget || 3}x/sem` }), Z9.jsx("span", { className: "eg-kpi-sub", children: `Realizada: ${egProNumberBr(adherence.weeklyFreq)}x/sem` })] }),
               Z9.jsxs("article", { className: "eg-kpi-card", children: [Z9.jsx("span", { className: "eg-kpi-label", children: "Feedbacks / Check-ins" }), Z9.jsx("strong", { className: "eg-kpi-value", children: String(feedbacks.length + checkins.length) }), Z9.jsx("span", { className: "eg-kpi-sub", children: "Acompanhamento individual" })] })
             ]
           }),
@@ -871,7 +887,7 @@ function EgUnifiedProfilePage() {
                   "data-profile-appointment-id":a.id,
                   style: { display: "flex", justifyContent: "space-between", padding: "8px 10px", borderRadius: 8, background: "var(--bg-el)", border: "1px solid var(--sep-op)" },
                   children: [
-                    Z9.jsx("span", { children: `${a.date} ${a.time || ""} · ${a.title || "Sessão"}` }),
+                    Z9.jsx("span", { children: `${egProFmtDateBr(a.date)} ${a.time || ""} · ${a.title || "Sessão"}` }),
                     Z9.jsx("span", { className: "eg-badge eg-badge-info", children: a.status })
                   ]
                 }, a.id))
@@ -888,6 +904,7 @@ function EgUnifiedProfilePage() {
             Z9.jsx("summary", { children: `${egProFmtDateBr(sess.date)} · ${sess.dayLabel || "Treino"} · ${sess.totalSetsDone} séries · ${egFmtWeight(sess.totalVolumeKg || 0, W6().weightUnit)}` }),
             Z9.jsx("p", { className: "eg-muted", children: sess.source==="legacy-import"?"Histórico importado · sem ficha ou compromisso vinculado":`${sess.prescriptionName || "Ficha"} · v${sess.prescriptionVersion || 1}` }),
             Z9.jsx("button", {type:"button", className:"eg-btn eg-btn-sm", onClick:()=>egProOpenPdfReport("sessao", {student, session:sess}), children:"PDF da sessão executada"}),
+            sess.source!=="legacy-import"&&egPerfValidSession(sess)&&Z9.jsx(EgPerfPseForm,{studentId:id,session:sess}),
             ...(sess.exercises || []).filter(ex => (ex.sets || []).some(st => st.done)).map(ex => Z9.jsxs("div", { style: { padding: 6 }, children: [
               Z9.jsx("strong", { children: ex.executedName || ex.originalName || ex.name || "Exercício" }),
               Z9.jsx("p", { children: ex.sets.filter(st => st.done).map(st => egProHistorySetText(ex,st,W6().weightUnit,W6().distanceUnit)).join(" · ") })
@@ -906,6 +923,7 @@ function EgUnifiedProfilePage() {
           showLegacy && Z9.jsx(ZTe,{})
         ]})
       ]}),
+      tab==="performance"&&Z9.jsx(EgPerfPanel,{key:id,student,meta}),
       (tab==="evolucao" || tab==="estatisticas") && Z9.jsx(EgProEvolutionPage,{key:id+"-"+tab,lockedStudentId:id,view:tab,profileStudent:student,profileMeta:meta}),
 
       tab === "programas" && Z9.jsxs("section", {
@@ -1196,7 +1214,7 @@ function EgProStudentProForm({ studentId, student, meta, onSaved }) {
           form.weightHistory.length > 0 && Z9.jsx("div", {
             className: "eg-muted",
             style: { fontSize: "0.8rem" },
-            children: `Histórico (${form.weightHistory.length}): ` + form.weightHistory.slice(-5).map(h => `${h.date}: ${egFmtWeight(h.weightKg, wUnit)}`).join(" · ")
+            children: `Histórico (${form.weightHistory.length}): ` + form.weightHistory.slice(-5).map(h => `${egProFmtDateBr(h.date)}: ${egFmtWeight(h.weightKg, wUnit)}`).join(" · ")
           })
         ]
       }),

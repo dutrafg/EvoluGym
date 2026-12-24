@@ -405,3 +405,9 @@ you keep the copyright in your work, openGym may use and relicense it (so the ap
 App Store and Google Play long term), and every version released under the AGPL stays AGPL.
 
 Full third-party notices, including the body-diagram geometry, are in [NOTICE.md](NOTICE.md).
+
+
+## EvoluGym Professional — 0.1-R230
+- Estabilização dos 16 achados da R216, separação real/demonstrativo, PSE de sessão, prontidão, periodização, controle de carga e relatório de performance.
+- Build de produção corresponde exatamente à candidata entregue: [relatório R230](EVOLUGYM-R230.md) e [fonte modular](evolugym-r200/source/README-BUILD.md).
+- Homologação: 303 PASS, 4 MANUAL e 2 FAIL ligados ao limite histórico de tamanho; publicação autorizada explicitamente pelo proprietário após divulgação da exceção. Não equivale a homologação física completa.

@@ -1,3 +1,11 @@
+# EvoluGym Professional 2.0 (R200)
+
+**Versão atual:** leia [EvoluGym R200](EVOLUGYM-R200.md) para executar a PWA, acessar o HTML portátil e recompilar o código-fonte.
+
+---
+
+## Documentação histórica original do fork OpenGym
+
 <div align="center">
 
 <p>

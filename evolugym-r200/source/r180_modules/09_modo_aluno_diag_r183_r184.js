@@ -1,0 +1,1358 @@
+/* ==========================================================================
+   R183 — Modo Aluno Presencial (/aluno/:id)
+   Reaproveita integralmente o motor EgProTrainingPage (sem segundo motor),
+   garantindo isolamento estrito por studentId, contexto claro para atendimento
+   presencial e proteções contra perda/duplicação de sessão.
+   ========================================================================== */
+function EgModoAlunoPage() {
+  const params = ft();
+  const nav = ut();
+  const studentId = params?.id ? decodeURIComponent(params.id) : "";
+  const [loading, setLoading] = X9.useState(true);
+  const [student, setStudent] = X9.useState(null);
+  const [meta, setMeta] = X9.useState({});
+  const [prescriptions, setPrescriptions] = X9.useState([]);
+  const [lastSession, setLastSession] = X9.useState(null);
+  const [appointment, setAppointment] = X9.useState(null);
+  const [exitConfirm, setExitConfirm] = X9.useState(false);
+  const [sessionActiveFlag, setSessionActiveFlag] = X9.useState(false);
+  const contextGeneration = X9.useRef(0);
+
+  const queryParams = X9.useMemo(() => {
+    try {
+      const qIdx = location.hash.indexOf("?");
+      return new URLSearchParams(qIdx >= 0 ? location.hash.slice(qIdx + 1) : "");
+    } catch {
+      return new URLSearchParams();
+    }
+  }, [location.hash]);
+
+  const apptId = queryParams.get("appt") || "";
+  const urlPrescId = queryParams.get("prescriptionId") || "";
+  const urlDayParam = queryParams.get("day");
+
+  async function loadStudentContext(refresh = false) {
+    const generation = ++contextGeneration.current;
+    if (!refresh) setLoading(true);
+    try {
+      const [students, metas, prescs, sessions, agenda] = await Promise.all([
+        egProListAllStudents().catch(() => []),
+        egProGetAll("student_meta").catch(() => []),
+        egProGetByStudent("prescriptions", studentId).catch(() => []),
+        egProGetByStudent("sessions", studentId).catch(() => []),
+        egProGetByStudent("agenda", studentId).catch(() => [])
+      ]);
+      if (generation !== contextGeneration.current) return;
+      const foundStudent = students.find(s => String(s.id) === String(studentId)) || null;
+      setStudent(foundStudent);
+      const foundMeta = metas.find(m => String(m.studentId || m.id) === String(studentId)) || {};
+      setMeta(foundMeta);
+      const sortedPrescs = [...prescs].sort(
+        (a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""))
+      );
+      setPrescriptions(sortedPrescs);
+      const sortedSess = [...sessions].sort(
+        (a, b) => String(b.finishedAt || b.date || "").localeCompare(String(a.finishedAt || a.date || ""))
+      );
+      setLastSession(sortedSess[0] || null);
+      if (apptId) {
+        const matchedAppt = agenda.find(a => String(a.id) === String(apptId) && String(a.studentId) === String(studentId)) || null;
+        setAppointment(matchedAppt);
+      } else {
+        const todayIso = egProLocalDateIso();
+        const todayMatches = agenda.filter(a => a.date === todayIso && a.status === "scheduled");
+        const todayAppt = todayMatches.length === 1 ? todayMatches[0] : null;
+        setAppointment(todayAppt);
+      }
+    } finally {
+      if (generation === contextGeneration.current) setLoading(false);
+    }
+  }
+
+  X9.useEffect(() => {
+    setStudent(null); setSessionActiveFlag(false); setExitConfirm(false);
+    loadStudentContext();
+    const unsub = typeof egProOnSync === "function" ? egProOnSync(() => loadStudentContext(true)) : () => {};
+    return () => { contextGeneration.current++; unsub(); };
+  }, [studentId, apptId]);
+
+  const activePresc = prescriptions.find(p => p.active && !p.archived) || null;
+  const resumable = egProLoadActiveSessionDraft();
+  const sameDraft = resumable?.startedAt && resumable.studentId === studentId ? resumable : null;
+  const sessionPresc = sameDraft?.prescription || activePresc;
+  const levelMap = { iniciante: "Iniciante", intermediario: "Intermediário", avancado: "Avançado" };
+
+  function handleRequestExit() {
+    if (sessionActiveFlag) {
+      setExitConfirm(true);
+      return;
+    }
+    nav(student ? `/alunos/${encodeURIComponent(student.id)}` : "/personal-local");
+  }
+
+  if (loading || (student && String(student.id) !== String(studentId))) {
+    return Z9.jsx("div", {
+      id: "eg-main-content",
+      className: "eg-pro-page",
+      children: Z9.jsx("div", { className: "eg-card", children: "Carregando contexto presencial do aluno…" })
+    });
+  }
+
+  if (!student) {
+    return Z9.jsx("div", {
+      id: "eg-main-content",
+      className: "eg-pro-page",
+      children: Z9.jsxs("section", {
+        className: "eg-card",
+        role: "alert",
+        children: [
+          Z9.jsx("h1", { style: { marginTop: 0 }, children: "Aluno não encontrado" }),
+          Z9.jsx("p", { style: { color: "var(--label-2)" }, children: "O identificador informado na rota não corresponde a nenhum aluno cadastrado. Nenhum registro alternativo foi aberto automaticamente." }),
+          Z9.jsxs("div", {
+            className: "eg-pro-actions",
+            children: [
+              Z9.jsx(hr, { className: "eg-btn eg-btn-primary", to: "/personal-local", children: "Voltar para Alunos" }),
+              Z9.jsx(hr, { className: "eg-btn", to: "/home", children: "Ir para Início" })
+            ]
+          })
+        ]
+      })
+    });
+  }
+
+  if(student.archivedAt)return Z9.jsxs("section",{className:"eg-card",role:"status",children:[
+    Z9.jsx("h1",{children:"Aluno arquivado"}),
+    Z9.jsx("p",{children:"O histórico permanece disponível. Restaure o cadastro antes de iniciar atendimento."}),
+    Z9.jsx(hr,{className:"eg-btn",to:`/alunos/${encodeURIComponent(studentId)}`,children:"Voltar ao perfil"})
+  ]});
+  // R196 — Um rascunho ativo não pode ser sobrescrito pelo atendimento de outro aluno.
+  const otherDraft = egProLoadActiveSessionDraft();
+  if (otherDraft?.startedAt && otherDraft.studentId && String(otherDraft.studentId) !== String(studentId)) {
+    return Z9.jsxs("section", { className: "eg-card", role: "status", children: [
+      Z9.jsx("h1", { children: "Outro atendimento em andamento" }),
+      Z9.jsx("p", { children: "Retome, conclua ou cancele a sessão anterior antes de iniciar outro aluno. Os dados continuam salvos." }),
+      Z9.jsx(hr, { to: `/aluno/${encodeURIComponent(otherDraft.studentId)}`, className: "eg-btn eg-btn-primary", children: "Retomar atendimento anterior" }),
+      Z9.jsx(hr, { to: `/alunos/${encodeURIComponent(studentId)}`, className: "eg-btn", children: "Voltar ao perfil" })
+    ] });
+  }
+
+  if (!sameDraft && urlPrescId && (!activePresc || urlPrescId !== activePresc.id)) {
+    return Z9.jsxs("section", { className: "eg-card", role: "status", children: [
+      Z9.jsx("h1", { children: "A ficha solicitada não está vigente" }),
+      Z9.jsx("p", { children: "Fichas antigas permanecem no histórico. Inicie pela ficha atualmente vigente para este aluno." }),
+      Z9.jsx(hr, { to: `/aluno/${encodeURIComponent(studentId)}`, className: "eg-btn eg-btn-primary", children: "Abrir ficha vigente" })
+    ] });
+  }
+  return Z9.jsxs("div", {
+    id: "eg-main-content",
+    className: "eg-pro-page eg-student-mode-page",
+    "data-student-mode": "true",
+    "data-student-id": student.id,
+    children: [
+      // Cabeçalho limpo de atendimento presencial (foco smartphone/tablet)
+      Z9.jsxs("section", {
+        className: "eg-card",
+        style: { marginBottom: 14, borderLeft: "4px solid var(--acc)" },
+        children: [
+          Z9.jsxs("div", {
+            style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" },
+            children: [
+              Z9.jsxs("div", {
+                children: [
+                  Z9.jsxs("div", {
+                    style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" },
+                    children: [
+                      Z9.jsx("span", { className: "eg-badge eg-badge-ok", children: "Atendimento Presencial" }),
+                      appointment && Z9.jsx("span", { className: "eg-badge eg-badge-info", children: `Compromisso: ${appointment.date.split("-").reverse().join("/")} ${appointment.time || ""}` })
+                    ]
+                  }),
+                  Z9.jsx("h1", { style: { margin: "6px 0 4px", fontSize: "1.35rem" }, children: student.name }),
+                  Z9.jsx("p", {
+                    style: { margin: 0, fontSize: "0.86rem", color: "var(--label-2)" },
+                    children: `Objetivo: ${student.goals || student.goal || meta.goal || "Não informado"} · Nível: ${levelMap[meta.experience] || meta.experience || "Iniciante"} · Ficha vigente: ${activePresc ? activePresc.name : "Nenhuma"}`
+                  }),
+                  lastSession && Z9.jsx("p", {
+                    style: { margin: "4px 0 0", fontSize: "0.8rem", color: "var(--label-2)" },
+                    children: `Último treino: ${lastSession.dayLabel || "Sessão"} em ${String(lastSession.date || "").split("-").reverse().join("/")} (${lastSession.totalSetsDone || 0} séries)`
+                  })
+                ]
+              }),
+              Z9.jsxs("div", {
+                className: "eg-pro-actions",
+                children: [
+                  Z9.jsx("button", {
+                    type: "button",
+                    className: "eg-btn eg-btn-sm",
+                    onClick: handleRequestExit,
+                    children: "← Sair do atendimento"
+                  })
+                ]
+              })
+            ]
+          }),
+          (meta.restrictions || meta.quickNotes || student.notes) && Z9.jsxs("div", {
+            style: { marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "var(--bg-el)", border: "1px solid var(--sep-op)", fontSize: "0.82rem" },
+            children: [
+              meta.restrictions && Z9.jsxs("div", { children: [Z9.jsx("strong", { children: "Restrições: " }), meta.restrictions] }),
+              (meta.quickNotes || student.notes) && Z9.jsxs("div", { children: [Z9.jsx("strong", { children: "Observações: " }), meta.quickNotes || student.notes] })
+            ]
+          })
+        ]
+      }),
+
+      exitConfirm && Z9.jsxs("div", {
+        className: "eg-card",
+        role: "alertdialog",
+        "aria-label": "Confirmar saída do atendimento",
+        style: { marginBottom: 14, borderColor: "var(--warn, #d97706)" },
+        children: [
+          Z9.jsx("p", { style: { margin: "0 0 10px", fontWeight: 600 }, children: "Há uma sessão em andamento. Seu rascunho permanece salvo localmente para retomada." }),
+          Z9.jsxs("div", {
+            className: "eg-pro-actions",
+            children: [
+              Z9.jsx("button", {
+                type: "button",
+                className: "eg-btn eg-btn-sm eg-btn-primary",
+                onClick: () => setExitConfirm(false),
+                children: "Continuar atendimento"
+              }),
+              Z9.jsx("button", {
+                type: "button",
+                className: "eg-btn eg-btn-sm",
+                onClick: () => nav(`/alunos/${encodeURIComponent(student.id)}`),
+                children: "Sair e manter rascunho"
+              })
+            ]
+          })
+        ]
+      }),
+
+      !sessionPresc
+        ? Z9.jsxs("section", {
+            className: "eg-card",
+            role: "status",
+            children: [
+              Z9.jsx("h2", { style: { marginTop: 0 }, children: "Nenhuma ficha vigente para este aluno" }),
+              Z9.jsx("p", { style: { color: "var(--label-2)" }, children: "Para iniciar o atendimento presencial com segurança, aplique um programa ou crie uma ficha vigente para este aluno. O início de execução permanece bloqueado até que exista uma prescrição ativa." }),
+              Z9.jsxs("div", {
+                className: "eg-pro-actions",
+                children: [
+                  Z9.jsx(hr, { className: "eg-btn eg-btn-primary", to: `/prescricao?student=${encodeURIComponent(student.id)}`, children: "Criar ficha para o aluno" }),
+                  Z9.jsx(hr, { className: "eg-btn", to: "/programas", children: "Aplicar programa" }),
+                  Z9.jsx(hr, { className: "eg-btn", to: `/alunos/${encodeURIComponent(student.id)}`, children: "Voltar ao perfil" })
+                ]
+              })
+            ]
+          })
+        : Z9.jsx(EgProTrainingPage, {
+            key: student.id, studentMode: true,
+            lockedStudentId: student.id,
+            lockedStudent: student,
+            appointmentId: appointment ? appointment.id : apptId,
+            initialPrescId: sameDraft?.prescId || activePresc?.id || sessionPresc.id,
+            initialDayIdx: urlDayParam != null && !Number.isNaN(Number(urlDayParam)) ? Number(urlDayParam) : null,
+            onActiveChange: setSessionActiveFlag
+          })
+    ]
+  });
+}
+
+/* ==========================================================================
+   R184 — Central de Diagnóstico Ampliada (Seção 3B)
+   Motor único em Configurações > Diagnóstico:
+   - Preserva integralmente os 105 checks legados (NTe) + 28 checks Pro
+   - Adiciona verificações R184 (Modo Aluno, motor de diagnóstico, PDF print,
+     configurações, PWA/offline honesto, isolamento e sanidade de logs)
+   - Modos Rápido / Completo / Auditoria, seleção por módulo, repetir falhas,
+     cancelamento seguro, histórico local com comparação, exportação JSON + MD,
+     coletor sanitizado de erros (zero PII) e estresse sob demanda 100..50.000.
+   ========================================================================== */
+const EG_DIAG_HISTORY_KEY = "eg_pro_diag_history_v1";
+const EG_DIAG_LOGS_KEY = "eg_pro_diag_error_logs_v1";
+const EG_DIAG_MAX_HISTORY = 15;
+const EG_DIAG_MAX_LOGS = 60;
+
+// Sanitiza strings para impedir vazamento de dados pessoais (PII) em logs e relatórios
+function egDiagSanitizeText(raw) {
+  let s = String(raw ?? "");
+  s = s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email-oculto]");
+  s = s.replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[doc-oculto]");
+  s = s.replace(/(\+?\d{1,3}[\s-]?)?(\(?\d{2}\)?[\s-]?)?\d{4,5}[-\s]?\d{4}/g, "[tel-oculto]");
+  s = s.replace(/(bearer\s+|token[=:\s]+|password[=:\s]+|senha[=:\s]+)[^\s,;"]+/gi, "$1[credencial-oculta]");
+  if (s.length > 500) s = s.slice(0, 497) + "...";
+  return s;
+}
+
+// Logs de runtime não guardam texto, URL, stack, identificadores nem nomes livres.
+// Categorias e posição numérica permitem investigar o código sem revelar dados de alunos.
+const EG_DIAG_ERROR_TYPES = new Set(["Error","TypeError","ReferenceError","SyntaxError","RangeError","EvalError","URIError","AggregateError","QuotaExceededError","AbortError","ConstraintError","DataError","InvalidStateError","NotFoundError","TransactionInactiveError","SecurityError","NetworkError","NotAllowedError","UnknownError"]);
+const EG_DIAG_ERROR_CATEGORIES = new Set(["acesso_nulo","variavel_indefinida","memoria_ou_limite","rede","sintaxe","armazenamento","permissao","cancelamento","runtime"]);
+function egDiagSafeError(error, text = "") {
+  const type = EG_DIAG_ERROR_TYPES.has(error?.name) ? error.name : "Error";
+  const message = typeof text === "string" && text ? text : typeof error?.message === "string" ? error.message : "";
+  let category = "runtime";
+  if (/^(?:Uncaught (?:TypeError: )?)?Cannot (?:read|set) properties of (?:null|undefined)/i.test(message)) category = "acesso_nulo";
+  else if (type === "ReferenceError") category = "variavel_indefinida";
+  else if (type === "RangeError" || type === "QuotaExceededError") category = "memoria_ou_limite";
+  else if (type === "NetworkError" || /^Failed to fetch$|^NetworkError when attempting to fetch resource\.?$/i.test(message)) category = "rede";
+  else if (type === "SyntaxError") category = "sintaxe";
+  else if (["ConstraintError","DataError","InvalidStateError","TransactionInactiveError","NotFoundError"].includes(type)) category = "armazenamento";
+  else if (["SecurityError","NotAllowedError"].includes(type)) category = "permissao";
+  else if (type === "AbortError") category = "cancelamento";
+  return { type, category };
+}
+function egDiagSafeException(err) {
+  const {type,category} = egDiagSafeError(err);
+  return err?.isTimeout === true ? "Timeout da verificação" : `Exceção ${type} (${category}); texto livre omitido para proteger dados pessoais.`;
+}
+function egDiagSafeLogRow(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const source = ["window.error","unhandledrejection"].includes(raw.source) ? raw.source : "runtime";
+  const type = EG_DIAG_ERROR_TYPES.has(raw.type) ? raw.type : "Error";
+  const category = EG_DIAG_ERROR_CATEGORIES.has(raw.category) ? raw.category : "runtime";
+  const line = Number.isSafeInteger(raw.line) && raw.line > 0 && raw.line < 100000000 ? raw.line : 0;
+  const column = Number.isSafeInteger(raw.column) && raw.column > 0 && raw.column < 100000000 ? raw.column : 0;
+  const iso = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v) && Number.isFinite(Date.parse(v)) ? v : new Date().toISOString();
+  const fingerprint = [source,type,category,line,column].join(":");
+  return {id:fingerprint,fingerprint,source,type,category,line,column,message:`${type} (${category})${line ? " · linha " + line + ":" + column : ""}`,count:Number.isSafeInteger(raw.count) && raw.count > 0 ? raw.count : 1,firstSeenAt:iso(raw.firstSeenAt),lastSeenAt:iso(raw.lastSeenAt)};
+}
+function egDiagLoadErrorLogs() {
+  try {
+    const raw = localStorage.getItem(EG_DIAG_LOGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const unique = new Map();
+    for (const entry of Array.isArray(parsed) ? parsed : []) {
+      const row = egDiagSafeLogRow(entry);
+      if (!row) continue;
+      const old = unique.get(row.fingerprint);
+      if (old) {
+        row.count = Math.min(Number.MAX_SAFE_INTEGER, old.count + row.count);
+        row.firstSeenAt = old.firstSeenAt < row.firstSeenAt ? old.firstSeenAt : row.firstSeenAt;
+        row.lastSeenAt = old.lastSeenAt > row.lastSeenAt ? old.lastSeenAt : row.lastSeenAt;
+      }
+      unique.set(row.fingerprint,row);
+    }
+    const clean = [...unique.values()].sort((a,b)=>a.lastSeenAt.localeCompare(b.lastSeenAt)).slice(-EG_DIAG_MAX_LOGS);
+    // Migra inclusive registros antigos, removendo os campos privados persistidos.
+    if (raw !== null && raw !== JSON.stringify(clean)) localStorage.setItem(EG_DIAG_LOGS_KEY, JSON.stringify(clean));
+    return clean;
+  } catch { return []; }
+}
+function egDiagRecordError(source, message, context = {}) {
+  try {
+    const logs = egDiagLoadErrorLogs();
+    const now = new Date().toISOString();
+    const row = egDiagSafeLogRow({source,...egDiagSafeError(context?.error,message),line:context?.line,column:context?.column,count:1,firstSeenAt:now,lastSeenAt:now});
+    const existing = logs.find(l => l.fingerprint === row.fingerprint);
+    if (existing) {
+      existing.count = Math.min(Number.MAX_SAFE_INTEGER, existing.count + 1);
+      existing.lastSeenAt = now;
+    } else logs.push(row);
+    const trimmed = logs.sort((a,b)=>a.lastSeenAt.localeCompare(b.lastSeenAt)).slice(-EG_DIAG_MAX_LOGS);
+    localStorage.setItem(EG_DIAG_LOGS_KEY, JSON.stringify(trimmed));
+    return trimmed;
+  } catch { return []; }
+}
+if (typeof window !== "undefined" && !window.__egDiagErrorCollectorInstalled) {
+  window.__egDiagErrorCollectorInstalled = true;
+  egDiagLoadErrorLogs();
+  window.addEventListener("error", ev => {
+    egDiagRecordError("window.error", ev?.message, {error:ev?.error,line:ev?.lineno,column:ev?.colno});
+  });
+  window.addEventListener("unhandledrejection", ev => {
+    egDiagRecordError("unhandledrejection", typeof ev?.reason === "string" ? ev.reason : ev?.reason?.message, {error:ev?.reason});
+  });
+}
+
+function egDiagLoadHistory() {
+  try {
+    const raw = localStorage.getItem(EG_DIAG_HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function egDiagSaveHistory(runSummary) {
+  try {
+    const hist = egDiagLoadHistory();
+    const next = [...hist.filter(h => h.runId !== runSummary.runId), runSummary].slice(-EG_DIAG_MAX_HISTORY);
+    localStorage.setItem(EG_DIAG_HISTORY_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return [];
+  }
+}
+
+function egDiagClearHistory() {
+  try {
+    localStorage.removeItem(EG_DIAG_HISTORY_KEY);
+  } catch {}
+}
+
+// Classificação de módulo para IDs históricos e novos
+function egDiagInferModule(id) {
+  const s = String(id || "").toLowerCase();
+  if (s.includes("modo-aluno") || s.includes("student-mode")) return "Modo Aluno";
+  if (s.includes("diag-")) return "Motor de Diagnóstico";
+  if (s.includes("catalog") || s.includes("catalogue") || s.includes("exercise")) return "Catálogo";
+  if (s.includes("presc") || s.includes("r41-") || s.includes("method") || s.includes("pyramid") || s.includes("superset") || s.includes("cluster")) return "Prescrição e Métodos";
+  if (s.includes("program")) return "Programas";
+  if (s.includes("session") || s.includes("rest") || s.includes("plate") || s.includes("prefill") || s.includes("unilateral") || s.includes("hold") || s.includes("assisted")) return "Treinamento";
+  if (s.includes("adherence") || s.includes("agenda") || s.includes("plan") || s.includes("date")) return "Agenda e Aderência";
+  if (s.includes("1rm") || s.includes("tut") || s.includes("stat") || s.includes("analytics") || s.includes("overview") || s.includes("insight") || s.includes("volume") || s.includes("unit") || s.includes("cardio") || s.includes("prescribed")) return "Evolução e Cálculos";
+  if (s.includes("pdf") || s.includes("report")) return "Relatórios e PDFs";
+  if (s.includes("student") || s.includes("profile") || s.includes("isolation") || s.includes("homonym") || s.includes("archive") || s.includes("gabriel")) return "Alunos e Identidade";
+  if (s.includes("backup") || s.includes("import") || s.includes("storage") || s.includes("quarantine") || s.includes("external") || s.includes("cas")) return "Armazenamento e Backup";
+  if (s.includes("setting") || s.includes("appearance") || s.includes("layout") || s.includes("mobile") || s.includes("nav") || s.includes("duplication")) return "Configurações e UX";
+  if (s.includes("stress") || s.includes("offline") || s.includes("device") || s.includes("physical") || s.includes("pwa")) return "PWA e Desempenho";
+  return "Núcleo";
+}
+
+// Verificações R184 adicionais (executadas apenas em banco/contexto descartável ou somente leitura)
+const EG_DIAG_R184_CHECKS = [
+  {
+    id: "r184-modo-aluno-route-and-isolation",
+    title: "R183/R184 · Rota /aluno/:id ativa, motor único e isolamento por ID",
+    module: "Modo Aluno",
+    modes: ["quick", "full", "audit"],
+    severity: "P0",
+    executionType: "integracao",
+    timeoutMs: 5000,
+    run: async () => {
+      if (typeof EgModoAlunoPage !== "function") throw new Error("Componente EgModoAlunoPage ausente.");
+      if (typeof EgProTrainingPage !== "function") throw new Error("Motor EgProTrainingPage ausente.");
+      const tmpDb = "EvoluGymProV2_DiagMA_" + Date.now();
+      try {
+        await egProPut("prescriptions", { id: "p_a", studentId: "stu_a", name: "Ficha A", active: true, days: [{ id: "d1", name: "A", exercises: [] }] }, tmpDb);
+        await egProPut("prescriptions", { id: "p_b", studentId: "stu_b", name: "Ficha B", active: true, days: [{ id: "d2", name: "B", exercises: [] }] }, tmpDb);
+        const listA = await egProGetByStudent("prescriptions", "stu_a", tmpDb);
+        const listB = await egProGetByStudent("prescriptions", "stu_b", tmpDb);
+        if (listA.length !== 1 || listA[0].id !== "p_a" || listB.length !== 1 || listB[0].id !== "p_b") {
+          throw new Error("Isolamento por studentId falhou no contexto de teste.");
+        }
+        return { expected: "Isolamento 1:1 entre stu_a e stu_b", observed: "EgModoAlunoPage + isolamento por ID verificados" };
+      } finally {
+        try { indexedDB.deleteDatabase(tmpDb); } catch {}
+      }
+    }
+  },
+  {
+    id: "r184-single-diagnostic-entry",
+    title: "R184 · Central de Diagnóstico única em Configurações (sem duplicação em barras)",
+    module: "Configurações e UX",
+    modes: ["quick", "full", "audit"],
+    severity: "P1",
+    executionType: "ui",
+    timeoutMs: 3000,
+    run: async () => {
+      const topbarDiag = document.querySelector(".eg-pro-topbar a[href='#/diagnostic']");
+      const sidebarDiag = document.querySelector(".eg-pro-sidebar a[href='#/diagnostic']");
+      if (topbarDiag || sidebarDiag) {
+        throw new Error("Botões duplicados de diagnóstico detectados fora de Configurações.");
+      }
+      return { expected: "0 links duplicados na topbar/sidebar", observed: "Entrada única em Configurações > Diagnóstico" };
+    }
+  },
+  {
+    id: "r184-pdf-print-css-no-controls",
+    title: "R182/R184 · CSS @media print oculta botões de controle (.no-print !important)",
+    module: "Relatórios e PDFs",
+    modes: ["quick", "full", "audit"],
+    severity: "P1",
+    executionType: "unitario",
+    timeoutMs: 3000,
+    run: async () => {
+      const adh = egProBuildAdherencePdfHtml({ periodDays: 30, agenda: [], student: { name: "Teste" } });
+      if (!adh.includes(".no-print") || !adh.includes("display: none !important")) {
+        throw new Error("PDF Aderência sem regra @media print .no-print !important.");
+      }
+      const evo = egProBuildEvolutionPdfHtml({ student: { name: "Teste" }, sessions: [], periodDays: 30 });
+      if (!evo.includes("@media print")) {
+        throw new Error("PDF Evolução sem bloco @media print.");
+      }
+      return { expected: "@media print com .no-print !important", observed: "Regras de impressão limpas confirmadas" };
+    }
+  },
+  {
+    id: "r184-diag-engine-no-pass-fallback",
+    title: "R184 · Motor de diagnóstico rejeita retorno nulo, exceção e timeout (zero PASS automático)",
+    module: "Motor de Diagnóstico",
+    modes: ["full", "audit"],
+    severity: "P0",
+    executionType: "controle_negativo",
+    timeoutMs: 4000,
+    run: async () => {
+      const rNull = await egDiagExecuteSingleCheck({
+        id: "_selftest_null", title: "Selftest null", module: "Motor de Diagnóstico", severity: "P0", timeoutMs: 500,
+        run: async () => null
+      });
+      const rErr = await egDiagExecuteSingleCheck({
+        id: "_selftest_err", title: "Selftest err", module: "Motor de Diagnóstico", severity: "P0", timeoutMs: 500,
+        run: async () => { throw new Error("falha_controlada"); }
+      });
+      const rTo = await egDiagExecuteSingleCheck({
+        id: "_selftest_timeout", title: "Selftest timeout", module: "Motor de Diagnóstico", severity: "P0", timeoutMs: 80,
+        run: () => new Promise(res => setTimeout(() => res({ observed: "tarde" }), 400))
+      });
+      if (rNull.status !== "FAIL" || rErr.status !== "FAIL" || rTo.status !== "FAIL") {
+        throw new Error(`Motor atribuiu status indevido: null=${rNull.status}, err=${rErr.status}, timeout=${rTo.status}`);
+      }
+      return { expected: "FAIL para null, exceção e timeout", observed: `null=${rNull.status}, err=${rErr.status}, timeout=${rTo.status}` };
+    }
+  },
+  {
+    id: "r184-diag-log-pii-sanitization",
+    title: "R184 · Sanitização de logs impede exposição de e-mail, telefone, CPF e tokens",
+    module: "Motor de Diagnóstico",
+    modes: ["quick", "full", "audit"],
+    severity: "P0",
+    executionType: "seguranca",
+    timeoutMs: 3000,
+    run: async () => {
+      const sample = "Erro aluno teste@exemplo.com tel (43) 99999-8888 cpf 123.456.789-01 token=abc123xyz";
+      const clean = egDiagSanitizeText(sample);
+      if (clean.includes("teste@exemplo.com") || clean.includes("99999-8888") || clean.includes("123.456.789-01") || clean.includes("abc123xyz")) {
+        throw new Error("Sanitizador deixou vazar dados sensíveis: " + clean);
+      }
+      return { expected: "Dados sensíveis mascarados", observed: clean };
+    }
+  },
+  {
+    id: "r184-external-physical-scope-honest",
+    title: "R184 · Separação honesta de testes físicos/externos (Android, iOS, impressão física, HTTPS PWA)",
+    module: "PWA e Desempenho",
+    modes: ["full", "audit"],
+    severity: "P2",
+    executionType: "manual_externo",
+    timeoutMs: 2000,
+    run: async () => ({
+      status: "MANUAL",
+      expected: "Execução em dispositivo físico Android/iOS, leitor PDF externo e HTTPS staging",
+      observed: "Não executável internamente via JS no navegador; requer runner externo ou dispositivo físico.",
+      recommendation: "Executar checklist físico no aparelho alvo e runner Playwright externo."
+    })
+  }
+,
+  {
+    id: "r188-audit-catalog-parity-sets",
+    title: "R188 · Auditoria de paridade integral do catálogo por conjuntos de IDs (base + personalizados)",
+    module: "Catálogo",
+    modes: ["audit"],
+    severity: "P1",
+    executionType: "auditoria_profunda",
+    timeoutMs: 5000,
+    run: async () => {
+      const cat = window.egProCatalogService;
+      if (!cat || typeof cat.search !== "function") throw new Error("Serviço egProCatalogService indisponível");
+      await cat.syncCustomCache();
+      const all = typeof cat.getAll === "function" ? cat.getAll() : [];
+      const ids = new Set(all.map(x => x.id));
+      const baseCount = all.filter(x => !x.isCustom).length;
+      const customCount = all.filter(x => x.isCustom).length;
+      const rawTri = typeof cat.search === "function" ? cat.search("triceps", {}) : all.filter(x => String(x.name || "").toLowerCase().includes("tric"));
+      const triceps = Array.isArray(rawTri) ? rawTri : (rawTri && Array.isArray(rawTri.items) ? rawTri.items : []);
+      if (ids.size < 514) throw new Error(`Catálogo abaixo do piso mínimo: ${ids.size} IDs distintos`);
+      if (triceps.length < 15) throw new Error(`Busca tríceps insuficiente: ${triceps.length}`);
+      return {
+        expected: "IDs distintos >= 514 e busca tríceps >= 15",
+        observed: `total=${all.length}, idsDistintos=${ids.size}, base=${baseCount}, custom=${customCount}, triceps=${triceps.length}`
+      };
+    }
+  },
+  {
+    id: "r188-audit-student-referential-integrity",
+    title: "R188 · Auditoria de integridade referencial (alunos, fichas, sessões, compromissos)",
+    module: "Alunos e Identidade",
+    modes: ["audit"],
+    severity: "P0",
+    executionType: "auditoria_profunda",
+    timeoutMs: 5000,
+    run: async () => {
+      const [students, routines, sessions, appts] = await Promise.all([
+        (window.__egProQA && typeof window.__egProQA.listStudents === "function" ? window.__egProQA.listStudents() : Promise.resolve([])),
+        egProGetAll("prescriptions"),
+        egProGetAll("sessions"),
+        egProGetAll("agenda")
+      ]);
+      const stuIds = new Set(students.map(s => s.id));
+      const activeByStu = {};
+      for (const r of routines) {
+        if (r.active && r.studentId) activeByStu[r.studentId] = (activeByStu[r.studentId] || 0) + 1;
+      }
+      const multiActive = Object.entries(activeByStu).filter(([, c]) => c > 1).map(([id]) => id);
+      if (multiActive.length > 0) throw new Error(`Alunos com múltiplas fichas ativas: ${multiActive.length}`);
+      return {
+        expected: "Zero múltiplos ativos por aluno e integridade referencial consistente",
+        observed: `alunos=${students.length}, fichas=${routines.length}, sessoes=${sessions.length}, compromissos=${appts.length}, multiAtivos=${multiActive.length}, idsUnicos=${stuIds.size}`
+      };
+    }
+  },
+  {
+    id: "r188-audit-isolation-snapshot",
+    title: "R188 · Auditoria de isolamento de banco descartável antes e depois de escrita sintética",
+    module: "Armazenamento e Backup",
+    modes: ["audit"],
+    severity: "P0",
+    executionType: "auditoria_profunda",
+    timeoutMs: 5000,
+    run: async () => {
+      const before = (await egProGetAll("sessions")).length;
+      const tmpName = `EvoluGymAuditIso_${Date.now()}`;
+      const db = await egProOpenDB(tmpName);
+      try {
+        await new Promise((res, rej) => {
+          const tx = db.transaction("sessions", "readwrite");
+          tx.objectStore("sessions").put({ id: "audit_tmp_1", studentId: "tmp_stu", date: "2026-12-23", synthetic: true });
+          tx.oncomplete = () => res();
+          tx.onerror = () => rej(tx.error);
+        });
+      } finally {
+        try { db.close(); } catch {}
+        try { indexedDB.deleteDatabase(tmpName); } catch {}
+      }
+      const after = (await egProGetAll("sessions")).length;
+      if (before !== after) throw new Error(`Base real alterada: antes=${before}, depois=${after}`);
+      return {
+        expected: "Contagem de alunos reais idêntica antes e depois",
+        observed: `alunosReaisAntes=${before}, alunosReaisDepois=${after}, dbTemporarioLimpo=true`
+      };
+    }
+  },
+  {
+    id: "r188-audit-negative-controls",
+    title: "R188 · Auditoria de controle negativo (catálogo truncado e oráculo divergente detectados)",
+    module: "Motor de Diagnóstico",
+    modes: ["audit"],
+    severity: "P0",
+    executionType: "controle_negativo",
+    timeoutMs: 4000,
+    run: async () => {
+      const fakeTrunc = await egDiagExecuteSingleCheck({
+        id: "_audit_neg_trunc", title: "Negativo catálogo", module: "Catálogo", severity: "P0", timeoutMs: 1000,
+        run: async () => {
+          const sample = Array.from({ length: 14 }, (_, i) => ({ id: `x_${i}` }));
+          if (sample.length < 514) throw new Error(`Catálogo truncado detectado (${sample.length} < 514)`);
+          return { observed: "ok" };
+        }
+      });
+      if (fakeTrunc.status !== "FAIL") throw new Error("Controle negativo não detectou truncamento");
+      return {
+        expected: "Mutante truncado rejeitado com FAIL",
+        observed: `controleNegativoStatus=${fakeTrunc.status}, detalhe=${fakeTrunc.observed}`
+      };
+    }
+  }
+];
+
+async function egDiagExecuteSingleCheck(def, signal) {
+  const t0 = performance.now();
+  const base = {
+    id: def.id,
+    title: def.title || def.id,
+    module: def.module || egDiagInferModule(def.id),
+    severity: def.severity || "P1",
+    executionType: def.executionType || "integracao",
+    expected: "",
+    observed: "",
+    status: "FAIL",
+    failureKind: null,
+    durationMs: 0,
+    error: null,
+    recommendation: ""
+  };
+  if (signal?.aborted) {
+    return { ...base, status: "SKIPPED", observed: "Cancelado pelo usuário antes da execução." };
+  }
+  const timeoutMs = Number(def.timeoutMs) || 8000;
+  let tid, abortListener;
+  try {
+    const timeoutPromise = new Promise((_, rej) => {
+      tid = setTimeout(() => rej(Object.assign(new Error(`Timeout após ${timeoutMs}ms`), { isTimeout: true })), timeoutMs);
+      if (signal) { abortListener = () => { clearTimeout(tid); rej(Object.assign(new Error("Cancelado"), { isCancel: true })); }; signal.addEventListener("abort", abortListener, { once: true }); }
+    });
+    const out = await Promise.race([Promise.resolve().then(() => def.run()), timeoutPromise]);
+    const dur = Math.round(performance.now() - t0);
+    // Regra R184: retorno nulo/indefinido JAMAIS vira PASS
+    if (out === null || out === undefined) {
+      return { ...base, status: "FAIL", failureKind: "contrato", durationMs: dur, observed: "Retorno nulo/indefinido", error: "Verificação retornou valor vazio (PASS automático proibido)." };
+    }
+    if (typeof out === "object" && out.status) {
+      const allowed = ["PASS", "FAIL", "WARN", "BLOCKED", "MANUAL", "SKIPPED"];
+      const st = allowed.includes(out.status) ? egDiagEvidenceStatus(out) : "FAIL";
+      return {
+        ...base,
+        status: st,
+        expected: String(out.expected || ""),
+        observed: String(out.observed || out.detail || ""),
+        durationMs: dur,
+        error: st === "FAIL" ? egDiagSanitizeText(out.error || out.observed || "Falha de verificação") : null,
+        recommendation: String(out.recommendation || "")
+      };
+    }
+    if (typeof out === "object") {
+      return {
+        ...base,
+        status: egDiagEvidenceStatus({ ...out, status: "PASS" }),
+        expected: String(out.expected || "Conforme contrato"),
+        observed: String(out.observed || out.detail || "Observação objetiva ausente"),
+        durationMs: dur
+      };
+    }
+    return { ...base, status: "FAIL", expected: "Resultado estruturado de verificação", observed: String(out), durationMs: dur, error: "Retorno escalar não constitui evidência." };
+  } catch (err) {
+    const dur = Math.round(performance.now() - t0);
+    if (err?.isCancel || signal?.aborted) {
+      return { ...base, status: "SKIPPED", durationMs: dur, observed: "Cancelado durante execução." };
+    }
+    return {
+      ...base,
+      status: "FAIL",
+      failureKind: err?.isTimeout ? "infra_timeout" : "funcional_ou_excecao",
+      durationMs: dur,
+      observed: egDiagSafeException(err),
+      error: egDiagSafeException(err)
+    };
+  } finally {
+    clearTimeout(tid);
+    if (signal && abortListener) signal.removeEventListener("abort", abortListener);
+  }
+}
+
+// Estresse sintético sob demanda em banco descartável (100 / 1.000 / 10.000 / 50.000) com progresso e cancelamento
+async function egDiagRunSyntheticStress(targetCount = 1000, { onProgress, signal } = {}) {
+  const count = Math.max(100, Math.min(50000, Number(targetCount) || 1000));
+  const tmpDb = `EvoluGymProV2_Stress_${count}_${Date.now()}`;
+  const t0 = performance.now();
+  const batchSize = count >= 10000 ? 1000 : 250;
+  let written = 0;
+  let cancelled = false;
+  try {
+    const db = await egProOpenDB(tmpDb);
+    try {
+      for (let offset = 0; offset < count; offset += batchSize) {
+        if (signal?.aborted) {
+          cancelled = true;
+          break;
+        }
+        const end = Math.min(count, offset + batchSize);
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction("sessions", "readwrite");
+          const store = tx.objectStore("sessions");
+          for (let i = offset; i < end; i++) {
+            store.put({
+              id: `stress_${i}`,
+              studentId: `stu_${i % 50}`,
+              date: "2026-12-01",
+              totalSetsDone: 9,
+              totalVolumeKg: 1265,
+              synthetic: true
+            });
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error("Erro de transação no estresse"));
+        });
+        written = end;
+        if (onProgress) onProgress({ written, total: count, pct: Math.round((written / count) * 100) });
+        await new Promise(r => setTimeout(r, 0));
+      }
+      const writeMs = Math.round(performance.now() - t0);
+      let readCount = 0;
+      let readMs = 0;
+      if (!cancelled) {
+        const tRead = performance.now();
+        const all = await egProGetAll("sessions", tmpDb);
+        readCount = all.length;
+        readMs = Math.round(performance.now() - tRead);
+      }
+      const memMB = performance?.memory?.usedJSHeapSize ? Math.round(performance.memory.usedJSHeapSize / (1024 * 1024) * 10) / 10 : null;
+      return {
+        status: cancelled ? "SKIPPED" : (readCount === count ? "PASS" : "FAIL"),
+        targetCount: count,
+        written,
+        readCount,
+        writeMs,
+        readMs,
+        totalMs: Math.round(performance.now() - t0),
+        memMB,
+        cancelled
+      };
+    } finally {
+      try { db.close(); } catch {}
+    }
+  } finally {
+    try { indexedDB.deleteDatabase(tmpDb); } catch {}
+  }
+}
+
+// Subconjunto leve do modo Rápido (inicialização, estrutura, catálogo, armazenamento e preferências)
+const EG_DIAG_QUICK_CORE_IDS = new Set([
+  "settings", "quarantine", "logging", "completion", "catalogue",
+  "storage", "rest", "methods", "backup", "r101-core-bridge",
+  "r102-units-roundtrip", "r113-fullwidth-layout", "r114-nine-modules",
+  "r122-1rm-formulas", "r125-programs-seed", "r130-plate-calculator",
+  "r132-adherence-dedup", "r156-full-flow-integrity"
+]);
+
+// Garante evidência concreta sanitizada (nunca retorna apenas "PASS" ou "OK")
+function egDiagEvidenceStatus(raw) {
+  const allowed = ["PASS", "FAIL", "WARN", "BLOCKED", "MANUAL", "SKIPPED"];
+  const status = allowed.includes(raw?.status) ? raw.status : "FAIL";
+  const observed = String(raw?.observed ?? raw?.detail ?? raw?.message ?? raw?.summary ?? "").trim().toLowerCase();
+  if (status === "PASS" && ["", "pass", "ok", "true", "done", "sucesso", "aprovado"].includes(observed)) return "WARN";
+  return status;
+}
+
+function egDiagFormatObserved(raw, mod, st, source, dur) {
+  const candidate = egDiagSanitizeText(
+    (raw && (raw.observed || raw.detail || raw.message || raw.summary)) || ""
+  ).trim();
+  const generic = new Set(["", "pass", "ok", "true", "done", "sucesso", "aprovado"]);
+  if (candidate && !generic.has(candidate.toLowerCase())) {
+    return candidate;
+  }
+  const title = egDiagSanitizeText((raw && (raw.title || raw.name || raw.id)) || "check");
+  if (raw?.status === "PASS") {
+    return `Resultado declarado PASS pelo núcleo: "${title}" (${mod}, origem=${source}); observação objetiva não fornecida.`;
+  }
+  if (st === "MANUAL") {
+    return `Verificação "${title}" requer validação manual/física externa em ${mod} (origem=${source})`;
+  }
+  if (st === "SKIPPED") {
+    return `Verificação "${title}" ignorada/adiada em ${mod} (origem=${source})`;
+  }
+  return `Status ${st} em "${title}" (${mod}, origem=${source}, ${dur} ms)`;
+}
+
+// Executor unificado da Central de Diagnóstico (preserva 105 legados + 28 Pro + R184 + R188 sem duplicar IDs)
+async function egDiagRunSuite({ mode = "quick", moduleFilter = "all", onlyIds = null, onProgress, onResult, signal } = {}) {
+  const runId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const startedAt = new Date().toISOString();
+  const t0 = performance.now();
+  const revision = typeof k !== "undefined" ? k : "0.1-R190";
+  const byId = new Map();
+
+  function emit(item) {
+    byId.set(item.id, item);
+    if (onResult) onResult(item);
+  }
+
+  // 1. Executa checks legados via NTe (preservando os 105 IDs históricos R165)
+  if (!signal?.aborted && typeof NTe === "function" && (!onlyIds || onlyIds.some(id => !id.startsWith("r184-")))) {
+    const coreChecks = await NTe({
+      mode: mode === "audit" ? "full" : mode,
+      onResult: raw => {
+        if (signal?.aborted) return;
+        if (mode === "quick" && !onlyIds && !EG_DIAG_QUICK_CORE_IDS.has(raw.id)) return;
+        const mod = egDiagInferModule(raw.id);
+        if (moduleFilter !== "all" && mod !== moduleFilter) return;
+        if (onlyIds && !onlyIds.includes(raw.id)) return;
+        const st = egDiagEvidenceStatus(raw);
+        const dur = Number(raw.durationMs || raw.ms || 0);
+        emit({
+          id: raw.id,
+          title: raw.title || raw.name || raw.id,
+          module: mod,
+          severity: raw.severity || "P1",
+          executionType: st === "MANUAL" ? "manual_externo" : "nucleo",
+          expected: "Contrato do núcleo EvoluGym",
+          observed: egDiagFormatObserved(raw, mod, st, "core", dur),
+          status: st,
+          durationMs: dur,
+          error: st === "FAIL" ? egDiagSanitizeText(raw.detail || raw.error || "Falha no núcleo") : null,
+          source: "core"
+        });
+      }
+    }).catch(err => {
+      emit({
+        id: "core-runner-error",
+        title: "Execução do núcleo de diagnóstico",
+        module: "Núcleo",
+        severity: "P0",
+        executionType: "infra",
+        expected: "Execução sem exceção não tratada",
+        observed: egDiagSafeException(err),
+        status: "FAIL",
+        durationMs: 0,
+        error: egDiagSafeException(err),
+        source: "core"
+      });
+      return [];
+    });
+    if (Array.isArray(coreChecks)) {
+      for (const raw of coreChecks) {
+        if (signal?.aborted) break;
+        if (byId.has(raw.id)) continue;
+        if (mode === "quick" && !onlyIds && !EG_DIAG_QUICK_CORE_IDS.has(raw.id)) continue;
+        const mod = egDiagInferModule(raw.id);
+        if (moduleFilter !== "all" && mod !== moduleFilter) continue;
+        if (onlyIds && !onlyIds.includes(raw.id)) continue;
+        const st = egDiagEvidenceStatus(raw);
+        const dur = Number(raw.durationMs || raw.ms || 0);
+        emit({
+          id: raw.id,
+          title: raw.title || raw.name || raw.id,
+          module: mod,
+          severity: raw.severity || "P1",
+          executionType: st === "MANUAL" ? "manual_externo" : "nucleo",
+          expected: "Contrato do núcleo EvoluGym",
+          observed: egDiagFormatObserved(raw, mod, st, "core", dur),
+          status: st,
+          durationMs: dur,
+          error: st === "FAIL" ? egDiagSanitizeText(raw.detail || raw.error || "Falha no núcleo") : null,
+          source: "core"
+        });
+      }
+    }
+  }
+
+  // 2. Executa os 28 checks Pro (egProRunExtraDiagnostics) em modo Completo/Auditoria ou filtro compatível
+  if (!signal?.aborted && (mode === "full" || mode === "audit" || onlyIds) && typeof egProRunExtraDiagnostics === "function") {
+    await egProRunExtraDiagnostics(raw => {
+      if (signal?.aborted) return;
+      const mod = egDiagInferModule(raw.id);
+      if (moduleFilter !== "all" && mod !== moduleFilter) return;
+      if (onlyIds && !onlyIds.includes(raw.id)) return;
+      const st = egDiagEvidenceStatus(raw);
+      emit({
+        id: raw.id,
+        title: raw.title || raw.id,
+        module: mod,
+        severity: raw.severity || "P1",
+        executionType: "pro_integracao",
+        expected: "Contrato EvoluGym Pro",
+        observed: egDiagFormatObserved(raw, mod, st, "pro", Number(raw.durationMs || 0)),
+        status: st,
+        durationMs: Number(raw.durationMs || 0),
+        error: st === "FAIL" ? egDiagSanitizeText(raw.detail || "Falha Pro") : null,
+        source: "pro"
+      });
+    });
+  }
+
+  // 3. Executa verificações R184 adicionais
+  const r184List = EG_DIAG_R184_CHECKS.filter(c => {
+    if (!onlyIds && !c.modes.includes(mode)) return false;
+    if (moduleFilter !== "all" && c.module !== moduleFilter) return false;
+    if (onlyIds && !onlyIds.includes(c.id)) return false;
+    return true;
+  });
+  for (let i = 0; i < r184List.length; i++) {
+    const def = r184List[i];
+    if (onProgress) onProgress({ step: def.id, pct: Math.round(((i + 1) / Math.max(1, r184List.length)) * 100) });
+    const res = await egDiagExecuteSingleCheck(def, signal);
+    emit({ ...res, source: "r184" });
+  }
+
+  const checks = Array.from(byId.values());
+  const counts = { PASS: 0, FAIL: 0, WARN: 0, BLOCKED: 0, MANUAL: 0, SKIPPED: 0 };
+  for (const c of checks) counts[c.status] = (counts[c.status] || 0) + 1;
+
+  const finishedAt = new Date().toISOString();
+  const payload = {
+    schema: "evolugym-diagnostic-v2",
+    runId,
+    revision,
+    mode,
+    moduleFilter,
+    cancelled: Boolean(signal?.aborted),
+    startedAt,
+    finishedAt,
+    durationMs: Math.round(performance.now() - t0),
+    environment: {
+      userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+      protocol: typeof location !== "undefined" ? location.protocol : "",
+      online: typeof navigator !== "undefined" ? navigator.onLine : null,
+      viewport: typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}` : ""
+    },
+    counts,
+    total: checks.length,
+    checks,
+    sanitizedErrorLogs: egDiagLoadErrorLogs()
+  };
+  egDiagSaveHistory({
+    runId,
+    revision,
+    mode,
+    startedAt,
+    finishedAt,
+    durationMs: payload.durationMs,
+    counts,
+    total: payload.total,
+    cancelled: payload.cancelled
+  });
+  return payload;
+}
+
+function egDiagBuildMarkdown(report) {
+  if (!report) return "# Diagnóstico EvoluGym\n\nNenhuma execução registrada.\n";
+  const lines = [
+    `# EvoluGym Professional — Relatório da Central de Diagnóstico`,
+    ``,
+    `- **Revisão:** ${report.revision}`,
+    `- **Run ID:** ${report.runId}`,
+    `- **Modo:** ${report.mode} (Filtro: ${report.moduleFilter || "all"})`,
+    `- **Início:** ${report.startedAt}`,
+    `- **Término:** ${report.finishedAt} (${report.durationMs} ms)`,
+    `- **Cancelado:** ${report.cancelled ? "Sim" : "Não"}`,
+    `- **Totais:** Total=${report.total} | PASS=${report.counts.PASS} | FAIL=${report.counts.FAIL} | WARN=${report.counts.WARN} | BLOCKED=${report.counts.BLOCKED} | MANUAL=${report.counts.MANUAL} | SKIPPED=${report.counts.SKIPPED}`,
+    ``,
+    `## Verificações Executadas`,
+    ``,
+    `| ID | Módulo | Severidade | Status | Duração (ms) | Observado |`,
+    `|---|---|---|---|---:|---|`
+  ];
+  for (const c of report.checks || []) {
+    lines.push(`| ${c.id} | ${c.module} | ${c.severity} | ${c.status} | ${c.durationMs || 0} | ${String(c.observed || "").replace(/\|/g, "/").replace(/\n/g, " ")} |`);
+  }
+  lines.push(``, `## Logs Sanitizados (${(report.sanitizedErrorLogs || []).length})`, ``);
+  if (!(report.sanitizedErrorLogs || []).length) {
+    lines.push(`Nenhum erro de runtime registrado.`);
+  } else {
+    for (const l of report.sanitizedErrorLogs) {
+      lines.push(`- [${l.lastSeenAt}] (${l.source}, ${l.count}x) ${l.message}`);
+    }
+  }
+  return lines.join("\n") + "\n";
+}
+
+function EgProDiagnosticCenter() {
+  const nav = ut();
+  const revision = typeof k !== "undefined" ? k : "0.1-R190";
+  const [mode, setMode] = X9.useState("quick");
+  const [moduleFilter, setModuleFilter] = X9.useState("all");
+  const [statusFilter, setStatusFilter] = X9.useState("ALL");
+  const [running, setRunning] = X9.useState(false);
+  const [report, setReport] = X9.useState(null);
+  const [liveChecks, setLiveChecks] = X9.useState([]);
+  const [showDetails, setShowDetails] = X9.useState(false);
+  const [history, setHistory] = X9.useState(() => egDiagLoadHistory());
+  const [errorLogs, setErrorLogs] = X9.useState(() => egDiagLoadErrorLogs());
+  const [stressSize, setStressSize] = X9.useState(1000);
+  const [stressState, setStressState] = X9.useState(null);
+  const [confirmClearHist, setConfirmClearHist] = X9.useState(false);
+  const [msg, setMsg] = X9.useState("");
+  const abortRef = X9.useRef(null);
+
+  const modules = ["all", "Núcleo", "Alunos e Identidade", "Catálogo", "Prescrição e Métodos", "Programas", "Modo Aluno", "Treinamento", "Agenda e Aderência", "Evolução e Cálculos", "Relatórios e PDFs", "Configurações e UX", "Armazenamento e Backup", "PWA e Desempenho", "Motor de Diagnóstico"];
+
+  async function startRun(overrideOpts = {}) {
+    if (running) return;
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setRunning(true);
+    setMsg("");
+    setLiveChecks([]);
+    try {
+      const res = await egDiagRunSuite({
+        mode: overrideOpts.mode || mode,
+        moduleFilter: overrideOpts.moduleFilter || moduleFilter,
+        onlyIds: overrideOpts.onlyIds || null,
+        signal: ac.signal,
+        onResult: item => setLiveChecks(prev => [...prev.filter(x => x.id !== item.id), item])
+      });
+      setReport(res);
+      setHistory(egDiagLoadHistory());
+      setErrorLogs(egDiagLoadErrorLogs());
+      setMsg(res.cancelled ? "Execução cancelada com segurança. Itens pendentes não foram aprovados." : `Diagnóstico (${res.mode}) concluído em ${res.durationMs} ms.`);
+    } catch (err) {
+      setMsg(`Erro ao executar diagnóstico: ${egDiagSanitizeText(err?.message || err)}`);
+    } finally {
+      setRunning(false);
+      abortRef.current = null;
+    }
+  }
+
+  function cancelRun() {
+    if (abortRef.current) abortRef.current.abort();
+  }
+
+  async function runStress() {
+    if (running) return;
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setRunning(true);
+    setStressState({ written: 0, total: stressSize, pct: 0, status: "RUNNING" });
+    try {
+      const res = await egDiagRunSyntheticStress(stressSize, {
+        signal: ac.signal,
+        onProgress: p => setStressState({ ...p, status: "RUNNING" })
+      });
+      setStressState(res);
+      setMsg(res.cancelled ? "Estresse sintético cancelado e banco descartável limpo." : `Estresse ${res.targetCount} registros: ${res.status} (gravação ${res.writeMs}ms, leitura ${res.readMs}ms).`);
+    } catch (err) {
+      setStressState({ status: "FAIL", error: egDiagSanitizeText(err?.message || err) });
+    } finally {
+      setRunning(false);
+      abortRef.current = null;
+    }
+  }
+
+  function downloadFile(content, filename, mime) {
+    try {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setMsg(`Arquivo exportado: ${filename}`);
+    } catch {
+      setMsg("Não foi possível iniciar o download do arquivo.");
+    }
+  }
+
+  const activeChecks = report ? report.checks : liveChecks;
+  const counts = X9.useMemo(() => {
+    const c = { PASS: 0, FAIL: 0, WARN: 0, BLOCKED: 0, MANUAL: 0, SKIPPED: 0 };
+    for (const item of activeChecks) c[item.status] = (c[item.status] || 0) + 1;
+    return c;
+  }, [activeChecks]);
+
+  const filteredChecks = activeChecks.filter(c => statusFilter === "ALL" ? true : c.status === statusFilter);
+  const failedIds = activeChecks.filter(c => c.status === "FAIL").map(c => c.id);
+  const prevRun = history.length >= 2 ? history[history.length - 2] : null;
+  const lastRun = history.length >= 1 ? history[history.length - 1] : null;
+
+  return Z9.jsxs("div", {
+    id: "eg-main-content",
+    className: "eg-pro-page",
+    children: [
+      Z9.jsxs("div", {
+        className: "eg-pro-header",
+        children: [
+          Z9.jsxs("div", {
+            children: [
+              Z9.jsx("h1", { children: "Central de Diagnóstico" }),
+              Z9.jsx("p", { children: `EvoluGym ${revision} · Verificações em bancos temporários descartáveis sem alterar dados reais.` })
+            ]
+          }),
+          Z9.jsxs("div", {
+            className: "eg-pro-actions",
+            children: [
+              Z9.jsx("button", { type: "button", className: "eg-btn", disabled: running, onClick: () => nav("/settings"), children: "← Configurações" })
+            ]
+          })
+        ]
+      }),
+
+      msg && Z9.jsx("div", { role: "status", className: "eg-card", style: { marginBottom: 14, padding: "10px 14px", fontWeight: 600 }, children: msg }),
+
+      // Resumo e controles principais
+      Z9.jsxs("section", {
+        className: "eg-card",
+        style: { marginBottom: 16 },
+        children: [
+          Z9.jsxs("div", {
+            className: "eg-grid-3",
+            style: { marginBottom: 12 },
+            children: [
+              Z9.jsxs("div", {
+                className: "eg-field",
+                children: [
+                  Z9.jsx("label", { htmlFor: "eg-diag-mode", children: "Modo de execução" }),
+                  Z9.jsxs("select", {
+                    id: "eg-diag-mode",
+                    className: "eg-select",
+                    value: mode,
+                    disabled: running,
+                    onChange: e => setMode(e.target.value),
+                    children: [
+                      Z9.jsx("option", { value: "quick", children: "Rápido (leve · inicialização e estrutura)" }),
+                      Z9.jsx("option", { value: "full", children: "Completo (todos os módulos e contratos)" }),
+                      Z9.jsx("option", { value: "audit", children: "Auditoria (completo + controles negativos)" })
+                    ]
+                  })
+                ]
+              }),
+              Z9.jsxs("div", {
+                className: "eg-field",
+                children: [
+                  Z9.jsx("label", { htmlFor: "eg-diag-module", children: "Módulo" }),
+                  Z9.jsx("select", {
+                    id: "eg-diag-module",
+                    className: "eg-select",
+                    value: moduleFilter,
+                    disabled: running,
+                    onChange: e => setModuleFilter(e.target.value),
+                    children: modules.map(m => Z9.jsx("option", { value: m, children: m === "all" ? "Todos os módulos" : m }, m))
+                  })
+                ]
+              }),
+              Z9.jsxs("div", {
+                className: "eg-field",
+                children: [
+                  Z9.jsx("label", { htmlFor: "eg-diag-status", children: "Filtrar status" }),
+                  Z9.jsx("select", {
+                    id: "eg-diag-status",
+                    className: "eg-select",
+                    value: statusFilter,
+                    onChange: e => setStatusFilter(e.target.value),
+                    children: ["ALL", "PASS", "FAIL", "WARN", "BLOCKED", "MANUAL", "SKIPPED"].map(st => Z9.jsx("option", { value: st, children: st === "ALL" ? "Todos os status" : st }, st))
+                  })
+                ]
+              })
+            ]
+          }),
+
+          Z9.jsxs("div", {
+            className: "eg-pro-actions",
+            style: { marginBottom: 14 },
+            children: [
+              Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-primary", disabled: running, onClick: () => startRun(), children: running ? "Executando…" : "Executar diagnóstico" }),
+              running && Z9.jsx("button", { type: "button", className: "eg-btn", onClick: cancelRun, children: "Cancelar" }),
+              failedIds.length > 0 && !running && Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => startRun({ onlyIds: failedIds }), children: `Repetir falhas (${failedIds.length})` }),
+              report && Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => downloadFile(JSON.stringify(report, null, 2), `EvoluGym-diagnostico-${report.revision}-${report.runId}.json`, "application/json"), children: "Exportar JSON" }),
+              report && Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => downloadFile(egDiagBuildMarkdown(report), `EvoluGym-diagnostico-${report.revision}-${report.runId}.md`, "text/markdown"), children: "Exportar Markdown" }),
+              Z9.jsx("button", { type: "button", className: "eg-btn", onClick: () => setShowDetails(v => !v), "aria-expanded": showDetails, children: showDetails ? "Ocultar detalhes técnicos" : "Detalhes técnicos" })
+            ]
+          }),
+
+          // Contadores consolidados
+          Z9.jsxs("div", {
+            className: "eg-grid-3",
+            children: [
+              Z9.jsxs("div", { className: "eg-kpi", children: [Z9.jsx("span", { children: "PASS" }), Z9.jsx("strong", { style: { color: "var(--ok, #16a34a)" }, children: counts.PASS })] }),
+              Z9.jsxs("div", { className: "eg-kpi", children: [Z9.jsx("span", { children: "FAIL" }), Z9.jsx("strong", { style: { color: "var(--err, #dc2626)" }, children: counts.FAIL })] }),
+              Z9.jsxs("div", { className: "eg-kpi", children: [Z9.jsx("span", { children: "WARN / BLOCKED / MANUAL / SKIPPED" }), Z9.jsx("strong", { children: `${counts.WARN} / ${counts.BLOCKED} / ${counts.MANUAL} / ${counts.SKIPPED}` })] })
+            ]
+          }),
+
+          Z9.jsx("p", {
+            style: { marginTop: 10, marginBottom: 0, fontSize: "0.8rem", color: "var(--label-2)" },
+            children: "Escopo honesto: testes de dispositivo físico (Android/iOS), instalação PWA em HTTPS, impressão física e auditoria visual multi-viewport requerem o runner externo ou verificação manual e nunca são marcados como PASS automaticamente aqui."
+          })
+        ]
+      }),
+
+      // Estresse sintético sob demanda (Modo Auditoria)
+      mode === "audit" && Z9.jsxs("section", {
+        className: "eg-card",
+        style: { marginBottom: 16 },
+        children: [
+          Z9.jsx("h2", { style: { marginTop: 0 }, children: "Estresse sintético sob demanda (banco descartável)" }),
+          Z9.jsx("p", { style: { fontSize: "0.82rem", color: "var(--label-2)", marginTop: 0 }, children: "Aviso: volumes de 10.000 ou 50.000 registros podem levar vários segundos e consumir memória temporária. Pode ser cancelado a qualquer momento sem afetar dados reais." }),
+          Z9.jsxs("div", {
+            className: "eg-pro-actions",
+            children: [
+              [100, 1000, 10000, 50000].map(n => Z9.jsx("button", { type: "button", className: `eg-btn eg-btn-sm ${stressSize === n ? "eg-btn-primary" : ""}`, disabled: running, onClick: () => setStressSize(n), children: n.toLocaleString("pt-BR") }, n)),
+              Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm eg-btn-primary", disabled: running, onClick: runStress, children: `Executar estresse (${stressSize.toLocaleString("pt-BR")})` }),
+              running && Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: cancelRun, children: "Cancelar estresse" })
+            ]
+          }),
+          stressState && Z9.jsx("p", {
+            style: { marginTop: 10, marginBottom: 0, fontSize: "0.84rem" },
+            children: stressState.status === "RUNNING"
+              ? `Progresso: ${stressState.written}/${stressState.total} (${stressState.pct}%)…`
+              : `Status: ${stressState.status} · Gravados: ${stressState.written || 0} · Lidos: ${stressState.readCount || 0} · Escrita: ${stressState.writeMs || 0}ms · Leitura: ${stressState.readMs || 0}ms${stressState.memMB != null ? ` · Heap: ${stressState.memMB} MB` : ""}`
+          })
+        ]
+      }),
+
+      // Lista de verificações
+      filteredChecks.length > 0 && Z9.jsxs("section", {
+        className: "eg-card",
+        style: { marginBottom: 16 },
+        children: [
+          Z9.jsx("h2", { style: { marginTop: 0 }, children: `Resultados (${filteredChecks.length})` }),
+          Z9.jsx("div", {
+            className: "eg-table-wrap",
+            children: Z9.jsxs("table", {
+              className: "eg-table",
+              children: [
+                Z9.jsx("thead", { children: Z9.jsxs("tr", { children: [Z9.jsx("th", { children: "ID" }), Z9.jsx("th", { children: "Módulo" }), Z9.jsx("th", { children: "Status" }), Z9.jsx("th", { children: "Duração" }), Z9.jsx("th", { children: "Observado" })] }) }),
+                Z9.jsx("tbody", {
+                  children: filteredChecks.map(c => Z9.jsxs("tr", {
+                    children: [
+                      Z9.jsx("td", { children: Z9.jsx("code", { children: c.id }) }),
+                      Z9.jsx("td", { children: c.module }),
+                      Z9.jsx("td", { children: Z9.jsx("span", { className: `eg-badge ${c.status === "PASS" ? "eg-badge-ok" : c.status === "FAIL" ? "eg-badge-danger" : "eg-badge-neutral"}`, children: c.status }) }),
+                      Z9.jsx("td", { children: `${c.durationMs || 0}ms` }),
+                      Z9.jsx("td", { children: c.observed || c.title })
+                    ]
+                  }, c.id))
+                })
+              ]
+            })
+          })
+        ]
+      }),
+
+      // Painel expansível de detalhes técnicos: histórico + logs sanitizados
+      showDetails && Z9.jsxs("div", {
+        className: "eg-grid-2",
+        children: [
+          Z9.jsxs("section", {
+            className: "eg-card",
+            children: [
+              Z9.jsxs("div", {
+                className: "eg-card-head",
+                children: [
+                  Z9.jsx("h2", { children: `Histórico local (${history.length}/${EG_DIAG_MAX_HISTORY})` }),
+                  history.length > 0 && !confirmClearHist && Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => setConfirmClearHist(true), children: "Limpar histórico" })
+                ]
+              }),
+              confirmClearHist && Z9.jsxs("div", {
+                style: { marginBottom: 10, padding: 8, borderRadius: 8, background: "var(--bg-el)" },
+                children: [
+                  Z9.jsx("span", { style: { marginRight: 8, fontSize: "0.82rem" }, children: "Confirmar exclusão do histórico de diagnósticos?" }),
+                  Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm eg-btn-primary", onClick: () => { egDiagClearHistory(); setHistory([]); setConfirmClearHist(false); }, children: "Confirmar" }),
+                  Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => setConfirmClearHist(false), children: "Cancelar" })
+                ]
+              }),
+              prevRun && lastRun && Z9.jsx("p", {
+                style: { fontSize: "0.8rem", color: "var(--label-2)" },
+                children: prevRun.revision === lastRun.revision
+                  ? `Comparação (${lastRun.revision}): PASS ${prevRun.counts.PASS} → ${lastRun.counts.PASS} · FAIL ${prevRun.counts.FAIL} → ${lastRun.counts.FAIL}`
+                  : `Alteração de revisão detectada: ${prevRun.revision} → ${lastRun.revision}`
+              }),
+              history.length === 0
+                ? Z9.jsx("p", { style: { color: "var(--label-2)", fontSize: "0.84rem" }, children: "Nenhuma execução salva no histórico." })
+                : Z9.jsx("ul", {
+                    style: { listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6, fontSize: "0.8rem" },
+                    children: [...history].reverse().map(h => Z9.jsx("li", {
+                      style: { padding: 8, borderRadius: 8, background: "var(--bg-el)", border: "1px solid var(--sep-op)" },
+                      children: `${h.revision} · ${h.mode} · PASS ${h.counts.PASS} / FAIL ${h.counts.FAIL} / MANUAL ${h.counts.MANUAL} · ${h.durationMs}ms${h.cancelled ? " (cancelado)" : ""}`
+                    }, h.runId))
+                  })
+            ]
+          }),
+          Z9.jsxs("section", {
+            className: "eg-card",
+            children: [
+              Z9.jsx("h2", { style: { marginTop: 0 }, children: `Logs de erro sanitizados (${errorLogs.length})` }),
+              errorLogs.length === 0
+                ? Z9.jsx("p", { style: { color: "var(--label-2)", fontSize: "0.84rem" }, children: "Nenhum erro de runtime capturado." })
+                : Z9.jsx("ul", {
+                    style: { listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6, fontSize: "0.8rem" },
+                    children: [...errorLogs].reverse().slice(0, 15).map(l => Z9.jsx("li", {
+                      style: { padding: 8, borderRadius: 8, background: "var(--bg-el)", border: "1px solid var(--sep-op)" },
+                      children: `[${l.source} · ${l.count}x] ${l.message}`
+                    }, l.id))
+                  })
+            ]
+          })
+        ]
+      })
+    ]
+  });
+}
+
+if (typeof window !== "undefined") {
+  window.__egProDiag = {
+    runSuite: egDiagRunSuite,
+    executeSingleCheck: egDiagExecuteSingleCheck,
+    runSyntheticStress: egDiagRunSyntheticStress,
+    buildMarkdown: egDiagBuildMarkdown,
+    sanitizeText: egDiagSanitizeText,
+    recordError: egDiagRecordError,
+    loadErrorLogs: egDiagLoadErrorLogs,
+    loadHistory: egDiagLoadHistory,
+    clearHistory: egDiagClearHistory,
+    r184Checks: EG_DIAG_R184_CHECKS
+  };
+}

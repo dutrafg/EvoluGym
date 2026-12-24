@@ -2,7 +2,7 @@
 import json,hashlib,collections
 from pathlib import Path
 root=Path('qa/evidence-r200');p=root/'diagnostic-parity'
-r=json.load(open(p/'result.json'));assert r['hash']==hashlib.sha256(Path('EvoluGym-R210-CANDIDATA.html').read_bytes()).hexdigest()
+r=json.load(open(p/'result.json'));assert r['hash']==hashlib.sha256(Path('EvoluGym-R215-CANDIDATA.html').read_bytes()).hexdigest()
 A,B,P,C=[json.load(open(p/(v+'.json'))) for v in ['R165','R175','R175-pro','R200']]
 a={x['id'] for x in A['checks']};b={x['id'] for x in B['checks']};pro={x['id'] for x in P};c={x['id'] for x in C['checks']}
 rows=[{'id':x['id'],'status':x['status'],'assertions':len(x.get('assertions',[])),'actualPositiveAssertions':sum(z.get('tipo')=='asserção' and z.get('resultado') is True for z in x.get('assertions',[])),'oldLegacy':x['id'] in a|b,'oldPro':x['id'] in pro} for x in C['checks']]

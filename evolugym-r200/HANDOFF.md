@@ -1,0 +1,2 @@
+# Continuidade
+Ler STATE.md, TASKS.md, BUGS.md e TESTS.md. Base publicada R210 c3cec61b619df50c38bb51a5556fd44e6986437e. Clone principal evolugym-r215, trabalho evolugym-r215-work. Fonte e testes originais preservados. R215 não publicada ainda: concluir 309 casos, regressões, evidências visuais/PDF, pacotes, confirmação de ausência de P0/P1; preservar referência de recuperação da main e publicar sem force push, validar Vercel. Não tocar EvoluForce. Não iniciar R216.

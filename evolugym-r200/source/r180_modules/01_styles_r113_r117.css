@@ -872,7 +872,7 @@ textarea.eg-input {
 /* R210 — Lista de alunos em cartões compactos no telefone; ações continuam no mesmo registro. */
 @media (max-width:767px){
   .eg-pro-app .eg-btn-sm {min-height:44px!important;min-width:44px!important;}
-  .eg-pro-app .eg-cfg-search input,.eg-pro-app summary {min-height:44px;}
+   .eg-pro-app summary {min-height:44px;}
   .eg-pro-app summary {align-content:center;}
   .eg-students-list.eg-table-wrap{overflow:visible;}
   .eg-students-list table,.eg-students-list tbody{display:block;width:100%;min-width:0;}

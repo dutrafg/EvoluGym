@@ -2,7 +2,7 @@
 import json,hashlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
-app=Path('EvoluGym-R210-CANDIDATA.html').resolve();out=Path('output/r210-validation');out.mkdir(parents=True,exist_ok=True)
+app=Path('EvoluGym-R215-CANDIDATA.html').resolve();out=Path('output/r210-validation');out.mkdir(parents=True,exist_ok=True)
 r={'hash':hashlib.sha256(app.read_bytes()).hexdigest(),'checks':{},'errors':[]}
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox']);q=b.new_page(viewport={'width':390,'height':844});q.on('pageerror',lambda e:r['errors'].append(str(e)))

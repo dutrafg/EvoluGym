@@ -24,3 +24,8 @@ Distribuir código e fontes nos termos AGPL v3, mantendo avisos originais. Arqui
 Base da revisão 205: árvore Git da main R200 8c4e52c0d261547f85b7864fb0f5dbe8f3a1ed76. O núcleo R200 foi instrumentado para diagnóstico, mantendo a compilação determinística em Python. Os scripts de transformação e testes estão em qa/ no pacote de código-fonte.
 
 Base oficial da R210: candidata R205, commit ab8739ba43de2b39510caee45588373cad52d233 da branch de estabilização, HTML SHA-256 dc3d73660ab149ae7b1b0df757a0231319302a7d3e3f5b6dad0da0d384b9979a. R200 permanece em produção. As fontes da R210 foram alteradas modularmente; a R205 é referência e não foi modificada.
+
+## R215
+Base oficial: main c3cec61b619df50c38bb51a5556fd44e6986437e (R210), compilação reproduzida byte a byte. Compilar com:
+`python source/build_r215.py -o EvoluGym-R215-CANDIDATA.html --pwa-output pwa/index.html`
+A revisão 0.1-R215 corrige os alvos e controles duplicados da busca de Configurações; preserva dados, fórmulas, exercícios e funcionalidade. Manifesto e SW coordenados para R215. Repositório mantém histórico do OpenGym e dos marcos anteriores.

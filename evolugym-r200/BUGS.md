@@ -1,0 +1,8 @@
+# Defeitos e pendências
+- UX210-11 P3: alvo de busca 38px, limpar 28px em sete larguras; corrigidos para 44px. Capturas antes/depois.
+- UX215-01 P3: busca preenchida mostrava dois controles X (nativo + próprio). Suprimido X nativo, mantido botão acessível, filtro e limpar comprovados.
+- QA215-01: fixture R191 não copiada inicialmente no novo ambiente; recuperada do pacote aprovado, catálogo repetido.
+- MANUAL: TRE-21, PDF-14, PWA-03, UX-06 e sete internos sobrepostos. Não simular validação física.
+- Histórico R205/R210: consultar referencias e retestes. 
+- QA215-03: primeira reabertura verificou preparatória (volume 0) por não carregar fixture de séries de trabalho; reprodução com fixture explícita gerou 611 kg em 30+30 ciclos, sem perda. Não se trata de erro do cálculo, que exclui preparatórias corretamente. Primeira prova preservada.
+- QA215-04: primeira métrica de performance p95 106ms sob execução paralela. Reexecução das três versões em ambiente isolado p95 60ms R215, mesma asserção <=100. Medição inicial preservada.

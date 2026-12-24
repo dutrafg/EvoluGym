@@ -1,0 +1,2 @@
+# Regras EvoluGym
+Preservar arquitetura offline, IndexedDB, PWA, IDs, dados e identidade visual. Alterar fontes modulares; nunca somente HTML compilado. Código autoral e documentação em português brasileiro. Testes reais com base isolada, evidências por hash, não aprovar testes físicos em emulação. Preservar licenças. Não publicar sem autorização para a revisão em questão. Nenhuma alteração no EvoluForce.

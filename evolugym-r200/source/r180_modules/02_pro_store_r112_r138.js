@@ -242,7 +242,7 @@ async function egProReadHistory(studentId = null) {
       q.onsuccess=()=>done(studentId?(q.result?[q.result]:[]):q.result);q.onerror=()=>fail(q.error);
     })
   ]);
-  const catalog=new Map(egProCatalogService.getAll([]).filter(x=>x.source==="core").map(x=>[String(x.id),x]));
+  const catalog=new Map(egProCatalogService.getAll([],true).filter(x=>["core","trainer_r100"].includes(x.source)).map(x=>[String(x.id),x]));
   const existing=new Set(professional.filter(s=>s.legacyWorkoutId).map(s=>JSON.stringify([s.studentId,s.legacyWorkoutId])));
   const imported=[];
   const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
@@ -412,7 +412,7 @@ async function egProCompleteSessionAtomic(record, dbName = EG_PRO_DB_NAME, expec
       try {
         const now = new Date().toISOString();
         sessions.add({ ...record, appointmentId: matched?.id || null, updatedAt: now });
-        if (matched) agenda.put({ ...matched, status: "completed", sessionId: record.id, updatedAt: now });
+        if (matched) agenda.put({ ...matched, status: "completed", completion:record.completion==="partial"?"partial":"full", sessionId: record.id, updatedAt: now });
       } catch (err) { fail(err.message || "Erro ao gravar sessão."); }
     };
   });
@@ -791,6 +791,11 @@ function egProMethodPatch(method) { return {method,groupId:"",groupTransitionSec
 function egProMethodErrors(exercises) {
   const errors=[];
   for(const ex of exercises){
+    if(["piramide_cresc","piramide_decr"].includes(ex.method)){
+      const work=(Array.isArray(ex.sets)?ex.sets:[]).filter(st=>!["aquecimento","preparatoria"].includes(st.type));
+      if(work.length<2||work.length>10)errors.push(`${ex.name}: pirâmide requer 2 a 10 séries efetivas.`);
+      if(work.some(st=>!/^\d{1,3}(?:\s*[-–]\s*\d{1,3})?$/.test(String(st.reps??"").trim())))errors.push(`${ex.name}: informe repetições válidas em cada série da pirâmide.`);
+    }
     const g=egProMethodGroup(exercises,ex);
     if(g&&!g.valid)errors.push(`Grupo ${g.id}: exercícios contíguos, mesmo método, tamanho correto e número igual de séries.`);
     for(const st of ex.sets||[]){const plan=egProSegmentPlan(ex,st);if(plan&&!plan.valid)errors.push(`${ex.name}: segmentos devem somar as repetições prescritas, com intervalo de 1–300s.`);}
@@ -1374,6 +1379,10 @@ async function egProSaveStudentProfile(meta) {
     const previousStudent=(await egProListAllStudents()).find(x=>x.id===meta.studentId);
     if(!previousStudent || meta.id!==previousStudent.id)throw new Error("Aluno não encontrado ou identidade divergente.");
     const previousMeta=await egProTx("student_meta","readonly",st=>st.get(meta.id));
+    // Uma edição de perfil não deve apagar avaliações importadas por outro contexto.
+    if(previousMeta){
+      for(const key of ["externalAssessments","edxHistory","edxUndo"]){if(Object.prototype.hasOwnProperty.call(previousMeta,key))meta={...meta,[key]:previousMeta[key]};else delete meta[key];}
+    }
     const anteriorStatus=egProStudentStatus(previousStudent,previousMeta||{});
     const nextStatus=meta.status==="arquivado"?"inativo":meta.status;
     if(!["ativo","inativo","bloqueado"].includes(nextStatus))throw new Error("Situação do aluno inválida.");
@@ -1496,6 +1505,35 @@ async function egProExportBackup(dbName = EG_PRO_DB_NAME, opts = {}) {
   return JSON.stringify({ ...payload, checksum }, null, 2);
 }
 
+// R232 — Envelope autenticado: preserva exatamente o backup integral já validado e seu checksum.
+// Senha nunca persistida. PBKDF2-SHA256 com salt aleatório e AES-256-GCM, IV novo por exportação.
+const EG_PRO_ENCRYPTED_FORMAT="evolugym-pro-encrypted-v1", EG_PRO_KDF_ITERATIONS=310000;
+function egProBytesBase64(bytes){let out="";for(let i=0;i<bytes.length;i+=32768)out+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(out);}
+function egProBase64Bytes(text){if(typeof text!=="string"||!text||!/^[A-Za-z0-9+/]*={0,2}$/.test(text)||text.length%4)throw new Error("Envelope criptografado inválido.");return Uint8Array.from(atob(text),v=>v.charCodeAt(0));}
+async function egProBackupKey(password,salt){
+  if(!crypto.subtle)throw new Error("Criptografia indisponível neste navegador.");
+  if(typeof password!=="string"||password.length<8||password.length>256)throw new Error("Informe senha de 8 a 256 caracteres.");
+  const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:EG_PRO_KDF_ITERATIONS,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function egProEncryptBackup(text,password){
+  await egProPreviewBackup(text);
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await egProBackupKey(password,salt);
+  const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode(EG_PRO_ENCRYPTED_FORMAT)},key,new TextEncoder().encode(text));
+  return JSON.stringify({format:EG_PRO_ENCRYPTED_FORMAT,kdf:"PBKDF2-SHA256",iterations:EG_PRO_KDF_ITERATIONS,algorithm:"AES-256-GCM",salt:egProBytesBase64(salt),iv:egProBytesBase64(iv),ciphertext:egProBytesBase64(new Uint8Array(cipher))});
+}
+async function egProDecryptBackup(text,password){
+  let obj;try{obj=typeof text==="string"?JSON.parse(text):text;}catch{throw new Error("Arquivo JSON inválido.");}
+  if(obj?.format!==EG_PRO_ENCRYPTED_FORMAT)return typeof text==="string"?text:JSON.stringify(text);
+  if(obj.kdf!=="PBKDF2-SHA256"||obj.iterations!==EG_PRO_KDF_ITERATIONS||obj.algorithm!=="AES-256-GCM")throw new Error("Parâmetros do envelope incompatíveis.");
+  const salt=egProBase64Bytes(obj.salt),iv=egProBase64Bytes(obj.iv),cipher=egProBase64Bytes(obj.ciphertext);
+  if(salt.length!==16||iv.length!==12||cipher.length<16)throw new Error("Envelope criptografado inválido.");
+  try{
+    const key=await egProBackupKey(password,salt),raw=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode(EG_PRO_ENCRYPTED_FORMAT)},key,cipher);
+    const plain=new TextDecoder("utf-8",{fatal:true}).decode(raw);await egProPreviewBackup(plain);return plain;
+  }catch{throw new Error("Senha incorreta ou backup criptografado adulterado. Nenhum dado alterado.");}
+}
+
 /**
  * Prévia e validação prévia sem alterar nenhum dado (R143).
  * Coleção ausente NÃO é tratada como coleção vazia; checksum ausente em v2 é rejeitado.
@@ -1569,6 +1607,7 @@ async function egProPreviewBackup(jsonText) {
       seen.add(row.id);
       if (["prescriptions", "programs"].includes(s)) egProNormalizeTrainingRecord(row, true);
       if (s==="custom_exercises" && row.media != null) egProValidateCustomMedia(row.media);
+      if(s==="student_meta")egProValidateStoredEdx(row);
     }
   }
   // R198: valida as duas camadas antes de alterar qualquer store.
@@ -1930,7 +1969,7 @@ const egProCatalogService = {
    * Retorna lista canônica deduplicada por ID contendo toda a base validada
    * (532+ exercícios do motor) + personalizados legados + personalizados Pro.
    */
-  getAll(proCustoms) {
+  getAll(proCustoms, expanded = false) {
     const customsPro = Array.isArray(proCustoms) ? proCustoms : this._proCustomCache;
     const favSet = egProLoadFavSet();
     const byId = new Map();
@@ -2017,6 +2056,15 @@ const egProCatalogService = {
       });
     }
 
+    // R233 — suplemento selecionável; mantém 532 canônicos e quaisquer IDs históricos.
+    if(expanded){
+      if(!this._trainerCache)this._trainerCache=EG_PRO_TRAINER_CATALOG_ROWS.map(([id,name,muscle,equipment,movement,secondaryMuscles,alias])=>({
+        id,name,muscle,primaryMuscle:muscle,equipment,movement,secondaryMuscles,block:movement==="cardio"?"cardiovascular":"principal",
+        unilateral:/unilateral|alternad|um braco|uma perna/.test(egProNormText(name)),...egProExerciseSemantics({name,equipment,movement,assisted:equipment==="Máquina assistida"}),
+        guidance:"",aliases:alias?[alias]:[],substitution:"",isCustom:false,source:"trainer_r100"
+      }));
+      for(const e of this._trainerCache)if(!byId.has(e.id))byId.set(e.id,{...e,favorite:favSet.has(e.id)});
+    }
     return Array.from(byId.values());
   },
 
@@ -2030,10 +2078,10 @@ const egProCatalogService = {
       movement = "",
       favoritesOnly = false,
       customOnly = false,
-      proCustoms = undefined
+      proCustoms = undefined, expanded = false
     } = opts || {};
 
-    const all = this.getAll(proCustoms);
+    const all = this.getAll(proCustoms,expanded);
     const groupsSet = new Set();
     const equipSet = new Set(), moveSet = new Set();
     for (const item of all) {
@@ -2183,7 +2231,11 @@ if (typeof window !== "undefined") {
  * Qualquer erro aborta a transação preservando integralmente a ficha anterior.
  */
 async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_PRO_DB_NAME) {
-  if (!student || !student.id) {
+  const rows=await egProApplyProgramBatchAtomic(program,[student],opts,dbName);return rows[0];
+}
+async function egProApplyProgramBatchAtomic(program, students, opts={}, dbName=EG_PRO_DB_NAME){
+  const targets=Array.isArray(students)?[...new Map(students.filter(Boolean).map(st=>[String(st.id||""),st])).values()]:[];
+  if (!targets.length || targets.some(st=>!st.id)) {
     throw new Error("Selecione um aluno válido antes de aplicar o programa.");
   }
   if (!program || !program.id || !Array.isArray(program.days) || program.days.length === 0) {
@@ -2196,17 +2248,17 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
   }
   const startDate = String(opts.startDate || egProLocalDateIso()).slice(0, 10);
   const reviewDate = String(opts.reviewDate || "").slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+  if (!egProValidCivilDate(startDate)) {
     throw new Error("Data de início inválida.");
   }
-  if (reviewDate && !/^\d{4}-\d{2}-\d{2}$/.test(reviewDate)) {
+  if (reviewDate && !egProValidCivilDate(reviewDate)) {
     throw new Error("Data de revisão inválida.");
   }
   if (reviewDate && reviewDate < startDate) {
     throw new Error("A data de revisão não pode ser anterior à data de início.");
   }
 
-  if(dbName===EG_PRO_DB_NAME){
+  if(dbName===EG_PRO_DB_NAME)for(const student of targets){
     const verified=(await egProListAllStudents()).find(x=>x.id===student.id);
     if(!verified)throw new Error("Aluno inexistente.");
     await egProRequireActiveStudent(student.id);
@@ -2214,6 +2266,7 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
   }
   if(program.archived)throw new Error("Restaure o programa antes de aplicar.");
   const nowIso = new Date().toISOString();
+  const copies=targets.map(student=>{
   const newPrescId = egProUid("presc");
   const clonedDays = program.days.map((d, dIdx) => ({
     id: egProUid("day"),
@@ -2226,7 +2279,7 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
       equipment: ex.equipment || "",
       unilateral: Boolean(ex.unilateral),
       method: ex.method || "tradicional",
-      sets: (ex.sets && ex.sets.length ? ex.sets : [{ type: "trabalho", reps: "8-12", weightKg: 0, rest: ex.restSec || 90, cadence: ex.cadence || "3-1-1-0", rir: ex.rir ?? 2, rpe: 8 }]).map(s => ({
+      sets: (ex.sets || []).map(s => ({
         ...s,
         rest: s.rest ?? ex.restSec ?? 90,
         cadence: s.cadence ?? ex.cadence ?? "3-1-1-0"
@@ -2255,6 +2308,7 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
 
   const check=egProAnalyzePrescription(newPresc);
   if(!check.valid)throw new Error("Corrija o programa antes de aplicar: "+check.errors.join(" "));
+  return newPresc;});
   const db = await egProOpenDB(dbName);
   return new Promise((resolve, reject) => {
     const tx = db.transaction(["prescriptions"], "readwrite");
@@ -2262,21 +2316,26 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
     let aborted = false;
 
     tx.oncomplete = () => {
+      db.close();
       if (!aborted) {
         if (dbName === EG_PRO_DB_NAME && typeof egProNotifySync === "function") {
           egProNotifySync("prescriptions");
         }
-        resolve(newPresc);
+        resolve(copies);
       }
     };
     tx.onerror = () => reject(tx.error || new Error("Falha ao gravar ficha aplicada no IndexedDB."));
-    tx.onabort = () => reject(tx.error || new Error("Transação abortada (rollback concluído; ficha anterior preservada)."));
+    tx.onabort = () => {db.close();reject(tx.error || new Error("Transação abortada (rollback concluído; ficha anterior preservada)."));};
 
     const getAllReq = store.getAll();
     getAllReq.onsuccess = () => {
       try {
         const all = getAllReq.result || [];
-        const prevForStudent = all.filter(p => p && String(p.studentId) === String(student.id) && p.active);
+        const targetIds=new Set(copies.map(p=>p.studentId));
+        if(!opts.allowCopy&&all.some(p=>targetIds.has(String(p.studentId))&&p.sourceProgramId===String(program.id)&&Number(p.sourceProgramVersion||1)===Number(program.version||1)&&!p.archived)){
+          aborted=true;const err=new Error("Este programa e versão já foram associados. Confirme a criação de uma nova cópia.");err.code="EG_DUPLICATE_PROGRAM";reject(err);tx.abort();return;
+        }
+        const prevForStudent = all.filter(p => p && targetIds.has(String(p.studentId)) && p.active);
         for (const old of prevForStudent) {
           store.put({ ...old, active: false, updatedAt: nowIso });
         }
@@ -2285,7 +2344,7 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
           tx.abort();
           return;
         }
-        store.put(newPresc);
+        for(const copy of copies)store.put(copy);
         if (opts.injectFailureAt === "after_insert") {
           aborted = true;
           tx.abort();
@@ -2305,6 +2364,20 @@ async function egProApplyProgramAtomic(program, student, opts = {}, dbName = EG_
   });
 }
 
+// R234: compare-and-save do programa; snapshots completos anteriores (sem recursão).
+async function egProSaveProgramVersion(record, expectedUpdatedAt, dbName=EG_PRO_DB_NAME){
+  const item=egProNormalizeTrainingRecord(record,true),db=await egProOpenDB(dbName);
+  return new Promise((resolve,reject)=>{
+    let failure=null,saved=null;const tx=db.transaction("programs","readwrite"),store=tx.objectStore("programs"),q=store.get(item.id);
+    q.onsuccess=()=>{try{
+      const old=q.result;if(!old||old.updatedAt!==expectedUpdatedAt)throw new Error("Programa alterado por outro contexto. Reabra o editor.");
+      const {versions,...snapshot}=old;
+      saved={...item,version:Number(old.version||1)+1,versions:[...(versions||[]),{version:Number(old.version||1),savedAt:old.updatedAt||new Date().toISOString(),snapshot:structuredClone(snapshot)}],updatedAt:new Date().toISOString()};
+      store.put(saved);
+    }catch(err){failure=err;tx.abort();}};
+    tx.oncomplete=()=>{db.close();resolve(saved);};tx.onabort=()=>{db.close();reject(failure||tx.error||new Error("Programa não salvo."));};
+  });
+}
 /**
  * R179 — Alterna a ficha vigente de um aluno de forma atômica em transação única.
  */

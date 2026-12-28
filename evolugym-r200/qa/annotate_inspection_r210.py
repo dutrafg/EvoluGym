@@ -2,7 +2,7 @@
 sem tocar result.raw.json. PDFs anotados separadamente após renderização e inspeção."""
 from pathlib import Path
 import json,hashlib
-r=Path('qa/evidence-r200');h=hashlib.sha256(Path('EvoluGym-R210-CANDIDATA.html').read_bytes()).hexdigest()
+r=Path('qa/evidence-r200');h=hashlib.sha256(Path('EvoluGym-R215-CANDIDATA.html').read_bytes()).hexdigest()
 def write(path,step,obs):
  p=r/path/'result.json';p.parent.mkdir(exist_ok=True,parents=True)
  if p.exists():

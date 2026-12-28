@@ -26,7 +26,7 @@ with sync_playwright() as pw:
   dl.value.save_as(out/(name+'.pdf'));assert (out/(name+'.pdf')).read_bytes().startswith(b'%PDF-')
   modal.get_by_role('button',name='Fechar',exact=True).click()
   txt=subprocess.check_output(['pdftotext',str(out/(name+'.pdf')),'-'],text=True)
-  assert expected[0] in txt and '0.1-R230' in txt
+  assert expected[0] in txt and '0.1-R241' in txt
   note(name,{'kpis':actual,'period':period,'scope':scope})
  try:
   route('/personal-local')

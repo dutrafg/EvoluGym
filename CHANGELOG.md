@@ -4161,3 +4161,9 @@ Estabilização AUD216, isolamento real/demonstração, PDF e localização PT-B
 
 ## Publicação autorizada da R230
 Em 24/12/2026, após entrega e divulgação do NO-GO histórico por tamanho, o proprietário solicitou subir a mesma candidata à main. Resultados 303 PASS, 4 MANUAL e 2 FAIL relacionados ao limite histórico preservados.
+
+## 0.1-R240 — integração seletiva do Trainer R100 (candidata)
+Backup cifrado opcional, catálogo suplementar opt-in, fichas/modelos e associação em lote, execução, histórico, EDX 1.0, CSV/PDF e diagnóstico.
+
+## 0.1-R241 — publicação beta autorizada
+Escopo congelado; compactação sem perdas de cinco literais JSON, validação EDX corrigida, cache PWA R241. Publicação expressamente autorizada após divulgação das pendências. Ver EVOLUGYM-R241.md.

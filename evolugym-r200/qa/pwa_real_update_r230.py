@@ -57,13 +57,13 @@ with tempfile.TemporaryDirectory() as temp:
    route('/aluno/'+sid);expect(q.locator('.eg-focus-set-card').first.get_by_role('button',name=re.compile('Concluída'))).to_be_visible()
    q.get_by_role('button',name='Concluir sessão').click();expect(q.get_by_text(re.compile('concluída e salva como snapshot'))).to_be_visible()
    assert q.evaluate("()=>localStorage.getItem('eg_pro_active_session_v2')")==None
-   settings();q.get_by_role('button',name='Atualizar agora').click();expect(q).to_have_title(re.compile('0.1-R230'),timeout=30000)
+   settings();q.get_by_role('button',name='Atualizar agora').click();expect(q).to_have_title(re.compile('0.1-R241'),timeout=30000)
    q.wait_for_selector('.eg-pro-app');q.wait_for_function('typeof __EG_PRO__ !== "undefined"');state=q.evaluate('async()=>({cache:await caches.keys(),sessions:await __EG_PRO__.getAll("sessions")})')
-   assert 'evolugym-r230-v1' in state['cache'] and 'evolugym-r216-v1' not in state['cache']
+   assert 'evolugym-r241-v1' in state['cache'] and 'evolugym-r216-v1' not in state['cache']
    assert len(state['sessions'])==1 and state['sessions'][0]['id']==draft['sessionId']
    note('atualização explícita após concluir',{'cache':state['cache'],'sessionId':state['sessions'][0]['id']})
    q.close();ctx.set_offline(True);q=ctx.new_page();route('/personal-local');expect(q.get_by_text('Atualização QA',exact=True)).to_be_visible()
-   expect(q).to_have_title(re.compile('0.1-R230'))
+   expect(q).to_have_title(re.compile('0.1-R241'))
    route('/aluno/'+sid);expect(q.get_by_text(re.compile('Último treino:'))).to_be_visible();note('reabertura offline nova versão',True)
   except Exception as e:r['failure']=repr(e);print('FAIL',repr(e),flush=True);q.screenshot(path=str(out/'failure.png'))
   finally:b.close()

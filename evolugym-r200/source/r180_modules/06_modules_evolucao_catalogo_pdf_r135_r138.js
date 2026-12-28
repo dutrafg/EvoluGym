@@ -195,7 +195,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
     evolucao: "Relatório de Evolução e Estatísticas",
     comparacao: "Comparação de Períodos e Ciclos",
     muscular: "Distribuição Muscular (Séries de Trabalho)",
-    aderencia: "Relatório de Frequência e Aderência",performance:"Relatório de Performance e Controle de Carga"
+    aderencia: "Relatório de Frequência e Aderência",historico:"Relatório de Histórico de Treinamento",performance:"Relatório de Performance e Controle de Carga"
   };
 
   let html = "";
@@ -331,7 +331,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
     const safeSlug = String(payload.student?.name || "consolidado").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
     const fileName = `EvoluGym-${typeof k !== "undefined" ? k : "0.1-R185"}-${reportType}-${safeSlug}.html`;
     // R216: arquivo binário e prévia interna independem de pop-up.
-    const nativePdf=(reportType==="aderencia"||reportType==="performance"||(reportType==="ficha"&&payload.forceNative))?egProBuildNativePdf(reportType,payload):null;
+    const nativePdf=(reportType==="aderencia"||reportType==="performance"||reportType==="historico"||(reportType==="ficha"&&payload.forceNative))?egProBuildNativePdf(reportType,payload):null;
     if(nativePdf){
       if(payload.diagnostic===true)return {ok:true,mode:"diagnostic",nativePdf,pdfBytes:nativePdf.bytes.byteLength,pdfPages:nativePdf.pages};
       window.dispatchEvent(new CustomEvent("eg-pro-pdf-preview",{detail:{reportType,title:titles[reportType],html,fileName,nativePdf,nativePayload:reportType==="ficha"?payload:null,popupBlocked:false}}));
@@ -401,6 +401,9 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
   const [feedbacks, setFeedbacks] = X9.useState([]);
   const [checkins, setCheckins] = X9.useState([]);
   const [allMeta, setAllMeta] = X9.useState([]);
+  const [seriesExercise,setSeriesExercise]=X9.useState("");
+  const [showSeries,setShowSeries]=X9.useState(false);
+  const [seriesLimit,setSeriesLimit]=X9.useState(60);
   const [selectedFilter, setFilterStudent] = X9.useState(urlStudent);
   const targetMeta=urlStudent?allMeta.find(m=>String(m.studentId||m.id)===String(urlStudent)):null;
   const effectiveScope=urlStudent&&scope!=="all"?(egProIsDemoStudent(urlStudent,targetMeta)?"demo":"real"):scope;
@@ -458,6 +461,9 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
   const filteredSessions = sessions.filter(s => belongs(s) && (!filterStudent || String(s.studentId) === String(filterStudent)) && inPeriod(s));
   const filteredFb = feedbacks.filter(f => belongs(f) && (!filterStudent || String(f.studentId) === String(filterStudent)) && inPeriod(f) && f.effort != null && f.effort !== "" && Number.isFinite(Number(f.effort)));
   const filteredCk = checkins.filter(c => belongs(c) && (!filterStudent || String(c.studentId) === String(filterStudent)) && inPeriod(c) && c.recovery != null && c.recovery !== "" && Number.isFinite(Number(c.recovery)));
+  const seriesRows=X9.useMemo(()=>filterStudent&&showSeries?egProSeriesHistoryRows(filteredSessions):[],[filterStudent,showSeries,filteredSessions]);
+  const seriesExercises=[...new Map(seriesRows.map(r=>[r.exerciseId,r.name])).entries()];
+  const selectedSeries=seriesRows.filter(r=>!seriesExercise||r.exerciseId===seriesExercise);
   const actualMetrics = egProComputeEvolutionMetrics(filteredSessions, { weightUnit:cfg.weightUnit,distanceUnit:cfg.distanceUnit,oneRmFormula:cfg.oneRmFormula,fromDate:adherence.fromDate,toDate:adherence.toDate });
   const muscles = {};
   let totalStrengthVolKg = 0;
@@ -521,6 +527,14 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
             ]
           }),
 
+          Z9.jsxs("details",{className:"eg-card",children:[Z9.jsx("summary",{children:"Exportar dados (CSV / PDF histórico)"}),
+            Z9.jsxs("div",{className:"eg-pro-actions",children:[
+              Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProDownloadCsv(egProCsvSeries(filteredSessions),"EvoluGym-Evolucao-"+adherence.toDate+".csv"),children:"CSV Evolução e histórico"}),
+              Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProDownloadCsv(egProCsvAgenda(filteredAgenda.filter(inPeriod)),"EvoluGym-Aderencia-"+adherence.toDate+".csv"),children:"CSV Aderência"}),
+              selectedStudent&&Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>triggerReport("historico",{student:selectedStudent,from:adherence.fromDate,to:adherence.toDate,sessions:filteredSessions},"PDF Histórico"),children:"PDF Histórico"})
+            ]}),
+            Z9.jsx("p",{className:"eg-muted",children:"Exportações respeitam aluno, escopo e período. CSV UTF-8, separador ponto e vírgula, números em unidades canônicas."})
+          ]}),
           selectedStudent&&!lockedStudentId&&Z9.jsx("button",{className:"eg-btn",type:"button","aria-expanded":showPerformance,onClick:()=>setShowPerformance(v=>!v),children:showPerformance?"Fechar Performance":"Abrir Performance individual"}),
           selectedStudent&&!lockedStudentId&&showPerformance&&Z9.jsx(EgPerfPanel,{key:selectedStudent.id,student:selectedStudent,meta:selectedMeta}),
           customMode&&Z9.jsxs("section",{className:"eg-card","aria-label":"Período personalizado",children:[
@@ -556,6 +570,18 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
                 Z9.jsx("td",{children:ex.isometric?ex.bestDurationSec+" s":egFmtWeight(ex.bestWeightKg,cfg.weightUnit)})
               ]},i))})
             ]})}):Z9.jsx("p",{children:"Nenhuma sessão concluída neste período."})
+          ]}),
+          filterStudent&&Z9.jsxs("details",{className:"eg-card",onToggle:e=>setShowSeries(e.currentTarget.open),children:[
+            Z9.jsx("summary",{children:"Histórico individual por série"}),
+            showSeries&&Z9.jsxs(Z9.Fragment,{children:[
+              Z9.jsxs("label",{children:["Exercício",Z9.jsxs("select",{className:"eg-select",value:seriesExercise,onChange:e=>{setSeriesExercise(e.target.value);setSeriesLimit(60);},children:[Z9.jsx("option",{value:"",children:"Todos os exercícios"}),...seriesExercises.map(([id,name])=>Z9.jsx("option",{value:id,children:name},id))]})]}),
+              Z9.jsx("p",{className:"eg-muted",children:`${selectedSeries.length} séries realizadas no período. Valores não informados são exibidos como —.`}),
+              Z9.jsx("div",{style:{overflowX:"auto"},children:Z9.jsxs("table",{className:"eg-table",children:[
+                Z9.jsx("thead",{children:Z9.jsxs("tr",{children:["Data","Exercício","Série","Reps","Carga (kg)","RIR/RPE","Duração (s)","Distância (km)"].map(label=>Z9.jsx("th",{children:label},label))})}),
+                Z9.jsx("tbody",{children:selectedSeries.slice(0,seriesLimit).map((r,i)=>Z9.jsx("tr",{children:[egProFmtDateBr(r.date),r.name,r.series,r.reps??"—",r.leftKg!=null||r.rightKg!=null?`${r.leftKg??"—"} / ${r.rightKg??"—"}`:r.weightKg??"—",`${r.rir??"—"} / ${r.rpe??"—"}`,r.durationSec??"—",r.distanceKm??"—"].map((v,j)=>Z9.jsx("td",{children:v},j))},i))})
+              ]})}),
+              selectedSeries.length>seriesLimit&&Z9.jsx("button",{type:"button",className:"eg-btn",onClick:()=>setSeriesLimit(n=>n+60),children:"Carregar mais séries"})
+            ]})
           ]}),
           Z9.jsxs("details",{className:"eg-card",children:[
             Z9.jsx("summary",{children:"Estatísticas realizadas e recordes"}),
@@ -608,6 +634,7 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
  * integrada ao Catálogo completo da R111.
  */
 function EgProCatalogPage() {
+  const [expanded,setExpanded]=X9.useState(false);
   const [customs, setCustoms] = X9.useState([]);
   const [query, setQuery] = X9.useState("");
   const [group, setGroup] = X9.useState("");
@@ -670,8 +697,8 @@ function EgProCatalogPage() {
   }
 
   const res = X9.useMemo(
-    () => egProCatalogService.search(query, { group, equipment, movement, favoritesOnly: favOnly, customOnly, proCustoms: customs }),
-    [query, group, equipment, movement, favOnly, customOnly, customs, favTick]
+    () => egProCatalogService.search(query, { group, equipment, movement, favoritesOnly: favOnly, customOnly, proCustoms: customs, expanded }),
+    [query, group, equipment, movement, favOnly, customOnly, customs, favTick, expanded]
   );
   const visible = res.items.slice(0, limit);
 
@@ -825,6 +852,7 @@ function EgProCatalogPage() {
             ]
           }),
 
+          Z9.jsxs("label",{className:"eg-pro-actions",children:[Z9.jsx("input",{type:"checkbox",checked:expanded,onChange:e=>{setExpanded(e.target.checked);setLimit(30);}}),"Incluir catálogo ampliado (Trainer, sem mídias)"]}),
           showArchived && Z9.jsx("section",{className:"eg-card",children:customs.filter(c=>c.archived).map(c=>Z9.jsxs("div",{children:[c.name," ",Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>archiveCustom(c.id,false),children:"Restaurar "+c.name})]},c.id))}),
           visible.length === 0
             ? Z9.jsx("div", { className: "eg-empty", children: "Nenhum exercício corresponde aos filtros selecionados." })
@@ -886,8 +914,8 @@ function EgProCatalogPage() {
               Z9.jsx("button", {
                 type: "button",
                 className: "eg-btn eg-btn-sm",
-                onClick: () => setLimit(res.total),
-                children: `Mostrar todos (${res.total})`
+                onClick: () => setLimit(expanded&&res.total>500?Math.min(res.total,limit+200):res.total),
+                children: expanded&&res.total>500?"Carregar mais 200":`Mostrar todos (${res.total})`
               })
             ]
           })
@@ -906,7 +934,10 @@ function EgProSettingsPage() {
   const [status, setStatus] = X9.useState("");
   const [statusKind, setStatusKind] = X9.useState("ok");
   const [pendingBackup, setPendingBackup] = X9.useState(null);
+  const [backupPassword,setBackupPassword]=X9.useState("");
+  const [backupBusy,setBackupBusy]=X9.useState(false);
   const [showProPanel, setShowProPanel] = X9.useState(false);
+  const [showEdx,setShowEdx]=X9.useState(false);
   const [demoBusy,setDemoBusy]=X9.useState(false);
   const [history,setHistory]=X9.useState([]);
   const [autoError,setAutoError]=X9.useState("");
@@ -949,20 +980,24 @@ function EgProSettingsPage() {
     finally{setDemoBusy(false);}
   }
   async function handleExportPro() {
-    let text;
-    try { text=await egProExportBackup(); } catch(err){setStatusKind("danger");setStatus("Backup não gerado: "+err.message);return;}
-    downloadPro(text,`EvoluGym-Pro-V2-Backup-${egProLocalDateIso()}.json`);
-    try {await egProBackupHistorySave(text,"manual");setStatusKind("ok");setStatus("Backup concluído e guardado no histórico.");}
-    catch {setStatusKind("danger");setStatus("Backup enviado para download; não foi possível guardar uma cópia no histórico local.");}
+    if(backupBusy)return;setBackupBusy(true);
+    try{
+      const plain=await egProExportBackup(), encrypted=!!backupPassword;
+      const text=encrypted?await egProEncryptBackup(plain,backupPassword):plain;
+      downloadPro(text,`EvoluGym-Pro-V2-Backup-${egProLocalDateIso()}${encrypted?"-criptografado":""}.json`);
+      if(encrypted){setBackupPassword("");setStatusKind("ok");setStatus("Backup criptografado enviado para download. Guarde a senha: ela não é salva no aplicativo.");}
+      else try{await egProBackupHistorySave(plain,"manual");setStatusKind("ok");setStatus("Backup concluído e guardado no histórico.");}catch{setStatusKind("danger");setStatus("Backup enviado para download; não foi possível guardar uma cópia no histórico local.");}
+    }catch(err){setStatusKind("danger");setStatus("Backup não gerado: "+err.message);}finally{setBackupBusy(false);}
   }
   async function saveProDisk() {
+    if(backupBusy)return;setBackupBusy(true);
     try {
-      const handle=await window.showSaveFilePicker({suggestedName:`EvoluGym-Pro-V2-Backup-${egProLocalDateIso()}.json`,types:[{description:"Backup JSON",accept:{"application/json":[".json"]}}]});
-      const text=await egProExportBackup();
+      const handle=await window.showSaveFilePicker({suggestedName:`EvoluGym-Pro-V2-Backup-${egProLocalDateIso()}${backupPassword?"-criptografado":""}.json`,types:[{description:"Backup JSON",accept:{"application/json":[".json"]}}]});
+      const plain=await egProExportBackup(), encrypted=!!backupPassword, text=encrypted?await egProEncryptBackup(plain,backupPassword):plain;
       const writer=await handle.createWritable();await writer.write(text);await writer.close();
-      try{await egProBackupHistorySave(text,"manual");}catch{}
-      setStatusKind("ok");setStatus("Backup integral gravado no arquivo escolhido.");
-    }catch(err){if(err.name!=="AbortError"){setStatusKind("danger");setStatus("Não foi possível gravar no disco. Use Exportar Backup Pro.");}}
+      if(!encrypted)try{await egProBackupHistorySave(plain,"manual");}catch{}
+      setBackupPassword("");setStatusKind("ok");setStatus("Backup integral gravado no arquivo escolhido"+(encrypted?" com criptografia autenticada.":"."));
+    }catch(err){if(err.name!=="AbortError"){setStatusKind("danger");setStatus("Não foi possível gravar no disco. "+err.message);}}finally{setBackupBusy(false);}
   }
   async function useHistory(id,restore=false) {
     try {
@@ -978,8 +1013,10 @@ function EgProSettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const text = await file.text();
+      const raw = await file.text();
+      const text = await egProDecryptBackup(raw,backupPassword);
       const preview = await egProPreviewBackup(text);
+      setBackupPassword("");
       setPendingBackup({ text, preview, fileName: file.name });
       setStatusKind("ok");
       setStatus(`Integridade do backup verificada: revise as contagens abaixo e confirme a restauração.`);
@@ -1011,6 +1048,7 @@ function EgProSettingsPage() {
     children: [
       // A Central canônica contém título, busca e preferências. Dados e backup ficam no fim.
       Z9.jsx(CEe, {}),
+      Z9.jsxs("details",{className:"eg-card",onToggle:e=>setShowEdx(e.currentTarget.open),children:[Z9.jsx("summary",{children:"Avaliações externas · EDX 1.0"}),showEdx&&Z9.jsx(EgProEdxPanel,{})]}),
       Z9.jsxs("section", {
         className: "eg-card",
         style: { marginBottom: 18 },
@@ -1073,10 +1111,11 @@ function EgProSettingsPage() {
               ]
             }, m.id))
           }),
+          Z9.jsxs("div",{className:"eg-field",children:[Z9.jsx("label",{htmlFor:"eg-backup-password",children:"Senha do backup criptografado (opcional)"}),Z9.jsx("input",{id:"eg-backup-password",className:"eg-input",type:"password",autoComplete:"off",maxLength:256,value:backupPassword,onChange:e=>setBackupPassword(e.target.value)}),Z9.jsx("p",{className:"eg-muted",children:"Use 8 ou mais caracteres para exportar com AES-GCM ou abrir arquivo criptografado. Sem senha, exportação JSON tradicional; cópias automáticas locais mantêm o formato anterior."})]}),
           Z9.jsxs("div", {
             className: "eg-pro-actions",
             children: [
-              Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm eg-btn-primary", onClick: handleExportPro, children: "Exportar backup completo" }),
+              Z9.jsx("button", { type: "button", disabled:backupBusy,className: "eg-btn eg-btn-sm eg-btn-primary", onClick: handleExportPro, children: "Exportar backup completo" }),
               typeof window.showSaveFilePicker==="function" && Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:saveProDisk,children:"Salvar arquivo no disco"}),
               Z9.jsxs("label", {
                 className: "eg-btn eg-btn-sm",

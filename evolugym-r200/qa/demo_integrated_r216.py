@@ -62,7 +62,7 @@ with sync_playwright() as p:
    route('/evolucao');q.get_by_label('Filtrar aluno na evolução').select_option(sid);q.get_by_label('Período de análise').select_option('30');btn('PDF Aderência').click();txt=download_pdf(name,OUT/f'{i+1}-aderencia.pdf');assert f'{adh:g}%' in txt,(adh,txt[:700])
    txt=print_pdf(btn('PDF Evolução'),name,OUT/f'{i+1}-evolucao.pdf');assert 'kg' in txt
    route('/alunos/'+sid);q.get_by_label('Seções principais do perfil do aluno').get_by_role('tab',name='Evolução',exact=True).click();q.get_by_label('Subseções de Evolução').get_by_role('tab',name='Histórico',exact=True).click()
-   detail=q.locator('[data-eg-pro-history=true] [data-session-id]').first;detail.locator('summary').click();print_pdf(detail.get_by_role('button',name='PDF da sessão executada'),name,OUT/f'{i+1}-sessao.pdf')
+   detail=q.locator('[data-eg-pro-history=true] [data-session-id]').first;detail.locator(':scope > summary').click();print_pdf(detail.get_by_role('button',name='PDF da sessão executada'),name,OUT/f'{i+1}-sessao.pdf')
   # Status por perfil real e preservação do histórico, três resoluções.
   sid=ids[names[0]]
   for state,label in [('inativo','Inativo'),('ativo','Ativo'),('bloqueado','Bloqueado'),('ativo','Ativo')]:

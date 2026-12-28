@@ -21,7 +21,7 @@ with sync_playwright() as pw:
   t=time.perf_counter()
   with q.expect_popup() as pop:btn.click()
   pg=pop.value;pg.wait_for_load_state();f=out/(name+'.pdf');pg.pdf(path=str(f),format='A4',print_background=True);text=subprocess.check_output(['pdftotext',str(f),'-'],text=True);pg.close()
-  assert '0.1-R230' in text and 'NaN' not in text and all(x.strip() for x in text.split('\f')[:-1])
+  assert '0.1-R241' in text and 'NaN' not in text and all(x.strip() for x in text.split('\f')[:-1])
   return text,round((time.perf_counter()-t)*1000)
  try:
   route('/settings');signed=q.evaluate('async x=>{const raw=JSON.stringify(x),hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));return JSON.stringify({...x,checksum:Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,"0")).join("")})}',data);fixture=out/'fixture-1000.json';fixture.write_text(signed)

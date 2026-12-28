@@ -981,6 +981,10 @@ if (typeof window !== "undefined") {
     buildAdherenceHTML: egProBuildAdherencePdfHtml,
     openPdfReport: egProOpenPdfReport,
     applyProgramAtomic: egProApplyProgramAtomic,
+    applyProgramBatchAtomic:egProApplyProgramBatchAtomic,
+    encryptBackup:egProEncryptBackup,decryptBackup:egProDecryptBackup,previewEdx:egProEdxPreview,
+    csvSeries:egProCsvSeries,csv:egProCsv,seriesHistory:egProSeriesHistoryRows,
+    stressSynthetic:egDiagRunSyntheticStress,
     setActivePrescriptionAtomic: egProSetActivePrescriptionAtomic,
     runExtraDiagnostics: egProRunExtraDiagnostics
   };

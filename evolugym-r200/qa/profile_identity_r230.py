@@ -13,7 +13,7 @@ with sync_playwright() as pw:
  def report(id_,namefile,expected):
   with q.expect_popup() as pp:q.get_by_role('button',name='PDF Evolução',exact=True).click()
   pg=pp.value;pg.wait_for_load_state();f=out/namefile;pg.pdf(path=str(f),format='A4',print_background=True);txt=subprocess.check_output(['pdftotext',str(f),'-'],text=True);pg.close()
-  assert '0.1-R230' in txt and name in txt
+  assert '0.1-R241' in txt and name in txt
   if expected:assert '158.550 kg' in txt
   else:
    assert '158.550 kg' not in txt

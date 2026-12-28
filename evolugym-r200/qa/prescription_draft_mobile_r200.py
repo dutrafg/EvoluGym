@@ -13,15 +13,17 @@ with sync_playwright() as pw:
   target='/prescricao?student='+id_+('&prescriptionId='+pid_ if pid_ else '');same=page.url==app.as_uri()+'#'+target;route(target,page)
   if same:page.reload()
   expect(page.get_by_role('button',name='Salvar ficha',exact=True)).to_be_enabled()
+  expand(page)
   if pid_:
    saved=next(x for x in rows(page) if x['id']==pid_);expect(page.locator('#eg-presc-name')).to_have_value(saved['name'])
-  expand(page)
  def expand(page=q):
   # O carregamento assíncrono pode recolher metadados após renderização inicial.
   field=page.locator('#eg-presc-name');toggle=page.get_by_role('button',name=re.compile('Editar dados da ficha'))
-  for _ in range(2):
+  page.wait_for_timeout(400)
+  for _ in range(4):
+   if field.is_visible():break
    if toggle.is_visible():toggle.tap()
-   expect(field).to_be_visible();page.wait_for_timeout(150)
+   page.wait_for_timeout(300)
   expect(field).to_be_visible()
  def rows(page=q):return page.evaluate('async()=>await __EG_PRO__.getAll("prescriptions")')
  def draft(page=q,id_=sid):return page.evaluate('(id)=>JSON.parse(localStorage.getItem("eg_pro_draft_"+id)||"null")',id_)
@@ -31,7 +33,7 @@ with sync_playwright() as pw:
  def note(k,v):r['steps'].append({'step':k,'observed':v});print(k,v,flush=True)
  try:
   restore(fixture);old=rows();edit();presc_action(q,"+ Nova ficha").tap();cancel();assert q.url.endswith(sid) and rows()==old and draft() is None;note('FIC-13',{'returnedId':sid,'noNewRecord':True,'noDraft':True})
-  edit();presc_action(q,"+ Nova ficha").tap();q.locator('#eg-presc-name').fill('Nova descartada QA');assert draft()['name']=='Nova descartada QA';cancel();expect(q.get_by_role('dialog')).to_be_visible();q.get_by_role('button',name='Descartar e sair').tap();expect(q.get_by_role('link',name='Abrir no Construtor 3.0')).to_be_visible();assert rows()==old and draft() is None;note('FIC-14',{'confirmed':True,'noDraft':True,'noRecord':True})
+  edit();presc_action(q,"+ Nova ficha").tap();expand(q);q.locator('#eg-presc-name').fill('Nova descartada QA');assert draft()['name']=='Nova descartada QA';cancel();expect(q.get_by_role('dialog')).to_be_visible();q.get_by_role('button',name='Descartar e sair').tap();expect(q.get_by_role('link',name='Abrir no Construtor 3.0')).to_be_visible();assert rows()==old and draft() is None;note('FIC-14',{'confirmed':True,'noDraft':True,'noRecord':True})
   edit();q.locator('#eg-presc-name').fill('Alteração temporária QA');before=draft();expect(q.get_by_text('Rascunho salvo no aparelho · Ficha ainda não salva.',exact=True)).to_be_visible();q.reload();expect(q.get_by_role('button',name='Recuperar rascunho')).to_be_visible();q.get_by_role('button',name='Recuperar rascunho').tap();expand(q);expect(q.locator('#eg-presc-name')).to_have_value('Alteração temporária QA');assert draft()['id']==pid
   cancel();q.get_by_role('button',name='Restaurar versão salva').tap();expand(q);expect(q.locator('#eg-presc-name')).to_have_value(presc['name']);assert rows()==old and draft() is None;note('FIC-16',{'restoredDraftId':before['id'],'studentId':before['studentId'],'discardRestored':True,'dbUnchanged':True})
   edit();q.locator('#eg-presc-name').fill('Rascunho transferido QA');originalDraft=draft();cancel();q.get_by_role('button',name='Manter rascunho e sair').tap()
@@ -45,7 +47,7 @@ with sync_playwright() as pw:
   saved=[x for x in rows(q2) if x['id']==pid];assert len(saved)==1 and saved[0]['name']=='Rascunho transferido QA' and saved[0]['studentId']==sid and saved[0]['version']==presc['version']+1 and draft(q2) is None
   note('backup rascunho ficha',{'sameDraft':True,'crossStudentDraftAbsent':True,'exportChecksum':export['checksum'],'restoredId':saved[0]['id'],'savedVersion':saved[0]['version'],'cleared':True,'noDuplicate':len(rows(q2))==len(old),'oldSnapshot':saved[0]['versions'][-1]['name']==presc['name']})
   # Create a second prescription for the same student; recovery of draft from the first must not silently edit the second.
-  presc_action(q2,"+ Nova ficha").tap();q2.locator('#eg-presc-name').fill('Ficha alternativa QA');q2.get_by_role('button',name='Salvar ficha',exact=True).tap();expect(q2.get_by_text(re.compile('salva neste aparelho com sucesso'))).to_be_visible()
+  presc_action(q2,"+ Nova ficha").tap();expand(q2);q2.locator('#eg-presc-name').fill('Ficha alternativa QA');q2.get_by_role('button',name='Salvar ficha',exact=True).tap();expect(q2.get_by_text(re.compile('salva neste aparelho com sucesso'))).to_be_visible()
   alternate=next(x for x in rows(q2) if x['name']=='Ficha alternativa QA')
   edit(q2,sid,pid);expect(q2.locator('#eg-presc-name')).to_have_value('Rascunho transferido QA');q2.locator('#eg-presc-name').fill('Rascunho ficha original QA');firstDraft=draft(q2);assert firstDraft['id']==pid,firstDraft['id']
   edit(q2,sid,alternate['id']);expect(q2.get_by_role('button',name='Recuperar rascunho')).to_be_visible();expect(q2.locator('#eg-presc-name')).to_have_value(alternate['name'])

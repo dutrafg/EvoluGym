@@ -49,3 +49,12 @@ Compilar na raiz do pacote:
 python3 source/build_r230.py -o output/R230-CANDIDATA.html --pwa-output pwa/index.html
 ```
 A revisão 0.1-R230 consolida a estabilização AUD216, escopo real/demonstrativo, indicadores de carga, prontidão, periodização e PDF de performance. O módulo 12 concentra os cálculos e integrações de performance; documentação científica em CIENCIA-DO-TREINAMENTO.md. A versão PWA preserva o banco nativo e exige atualização segura após sessão ativa. Não depende de servidor de IA nem de API paga.
+
+## 0.1-R240 — candidata beta de integração seletiva
+Base main R230 8ce5da78a72a93b734a1ef7c85568fd2f77fdd49, Trainer R100 somente fonte de soluções. Comando: `python3 source/build_r240.py -o output/R240-CANDIDATA.html --pwa-output pwa/index.html`. Sem APK, sem rede de inferência, sem mídia proprietária. R231–R240 preservam o núcleo e o banco IndexedDB. Backup criptografado opcional AES-256-GCM; EDX manual compatível com cabeçalho efetivamente aceito pelo Trainer `evolugym-edx/1.0`. Catálogo suplementar opt-in, sem substituir os canônicos. Sem publicação.
+
+## 0.1-R241 — congelamento e estabilização (candidata não publicada)
+Build: `python3 source/build_r241.py -o output/R241-CANDIDATA.html --pwa-output pwa/index.html`.
+Compactação sem perdas dos cinco literais JSON do núcleo (Python padrão, decoder JS síncrono, sem eval ou serviços remotos); o código e o catálogo canônico são preservados. EDX: branco não converte para zero e arredondamento não admite magnitude não finita. Cache e manifesto R241. A R240 original continua disponível como checkpoint separado.
+Testes locais: `python -m unittest discover -s qa -p 'test*.py' -v` e `node --test qa/test-normalization.cjs qa/test_edx_r241.cjs`.
+Para homologar: repetir testes de navegador, incluindo `python qa/run_regression_r241.py --previous qa/fixtures-r200 --workers 3`, provas complementares e matriz de 309 critérios sem afrouxar o gate. Executores herdados usam Chromium em /tmp/chromium; configurar para um executável Chromium válido. As provas R240 não são evidências da R241. Não publicar com testes bloqueados.

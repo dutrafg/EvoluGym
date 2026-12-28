@@ -859,7 +859,8 @@ function EgUnifiedProfilePage() {
                             children: "Tornar vigente"
                           }),
                           Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => egProOpenPdfReport("ficha", { student, prescription: p }), children: "PDF da ficha" }),
-                          Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProShareFicha(student,p),children:"Compartilhar ficha de treino"})
+                          Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProShareFicha(student,p),children:"Compartilhar ficha de treino"}),
+                          Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProDownloadCsv(egProCsvPrescription(p),"EvoluGym-Ficha.csv"),children:"CSV da ficha"})
                         ]
                       })
                     ]
@@ -899,6 +900,7 @@ function EgUnifiedProfilePage() {
       tab === "historico" && Z9.jsxs("section", { className: "eg-card", "data-eg-pro-history": true,
         children: [
           Z9.jsx("h2", { children: "Histórico de atendimentos presenciais e importações" }),
+          Z9.jsxs("div",{className:"eg-pro-actions",children:[Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProDownloadCsv(egProCsvSeries(historyPro),"EvoluGym-Historico.csv"),children:"CSV Histórico"}),Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>egProOpenPdfReport("historico",{student,sessions:historyPro}),children:"PDF Histórico"})]}),
           Z9.jsx("p", { className: "eg-muted", children: `${historyPro.length} sessão(ões) concluída(s) deste aluno. Abra uma sessão para ver os registros reais.` }),
           ...historyPro.slice(0, historyLimit).map(sess => Z9.jsxs("details", { style: { borderBottom: "1px solid var(--sep-op)", padding: "10px 0" }, "data-session-id": sess.id, children: [
             Z9.jsx("summary", { children: `${egProFmtDateBr(sess.date)} · ${sess.dayLabel || "Treino"} · ${sess.totalSetsDone} séries · ${egFmtWeight(sess.totalVolumeKg || 0, W6().weightUnit)}` }),
@@ -913,6 +915,7 @@ function EgUnifiedProfilePage() {
           historyLimit < historyPro.length && Z9.jsx("button", { type:"button", className:"eg-btn", onClick:()=>setHistoryLimit(v=>v+20), children:"Mostrar mais sessões" })
         ] }),
       tab === "dados" && Z9.jsxs("div", {style:{display:"grid",gap:14},children:[
+        Z9.jsxs("details",{className:"eg-card",children:[Z9.jsx("summary",{children:`Avaliações externas EDX (${(meta.externalAssessments||[]).length})`}),...(meta.externalAssessments||[]).map(r=>Z9.jsxs("details",{children:[Z9.jsx("summary",{children:r.sourceApp+" · "+egProFmtDateBr(r.date)}),Z9.jsx("ul",{children:Object.entries(r.measures||{}).map(([k,v])=>Z9.jsx("li",{children:`${k}: ${v} ${r.units?.[k]||""}`},k))})]},r.id)),Z9.jsx(hr,{className:"eg-btn eg-btn-sm",to:"/settings",children:"Importar avaliação nas Configurações"})]}),
         Z9.jsx(EgProStudentProForm,{studentId:id,student,meta,onSaved:(updated,native)=>{
           setMeta(updated);if(native)setStudent(native);setSavedMsg("Cadastro profissional atualizado e sincronizado.");egProNotifySync("student_meta");
         }}),

@@ -89,6 +89,9 @@ function egProNormalizeStudentMeta(raw = {}, student = null) {
     restrictions: String(raw.restrictions || student?.restrictions || "").trim(),
     quickNotes: String(raw.quickNotes || student?.notes || "").trim(),
     reportNote:String(raw.reportNote||"").trim().slice(0,1200),
+    ...(Array.isArray(raw.externalAssessments)?{externalAssessments:structuredClone(raw.externalAssessments)}:{}),
+    ...(Array.isArray(raw.edxHistory)?{edxHistory:structuredClone(raw.edxHistory)}:{}),
+    ...(raw.edxUndo?{edxUndo:structuredClone(raw.edxUndo)}:{}),
     reviewDate: String(raw.reviewDate || "").trim(),
     updatedAt: raw.updatedAt || today
   };
@@ -185,6 +188,27 @@ function egProFmtShortDateBr(iso) {
  * - Separa total real de recordes (totalRecordsCount) dos destaques exibidos (records).
  * - Contabiliza todos os grupos musculares (séries diretas) sem omitir Glúteos ou Panturrilhas.
  */
+// R237 — histórico individual por série, derivado de snapshots; ausência continua nula.
+function egProSeriesHistoryRows(sessions){
+  const rows=[],num=v=>v==null||String(v).trim()===""||!Number.isFinite(Number(v))?null:Number(v);
+  for(const session of sessions||[]){
+    if(!session?.studentId||session.status!=="completed")continue;
+    for(const ex of session.exercises||[]){
+      const name=ex.executedName||ex.originalName||ex.name||"Exercício";
+      const id=String(ex.executedCatalogId||(!ex.substituted?ex.catalogId:"")||ex.exerciseId||"");
+      if(!id)continue;
+      for(const [i,st] of (ex.sets||[]).entries())if(st.done===true){
+        const cardio=ex.block==="cardiovascular"||ex.mode==="cardio",sem=egProExerciseSemantics(ex);
+        rows.push({studentId:String(session.studentId),sessionId:String(session.id),date:session.date,division:session.dayLabel||"",exerciseId:id,name,
+          series:st.setIndex||i+1,type:st.type||"trabalho",reps:num(st.reps),weightKg:cardio?null:num(st.weightKg),
+          leftKg:num(st.weightLeftKg),rightKg:num(st.weightRightKg),durationSec:num(st.durationSec),distanceKm:cardio?num(st.distanceKm):null,
+          rir:num(st.rir),rpe:num(st.rpe),rest:num(st.rest),volumeKg:cardio||sem.isometric||sem.assisted?null:num(st.volumeKg),
+          plannedWeightKg:num(st.prescribed?.weightKg),plannedReps:st.prescribed?.reps??null,method:ex.method||""});
+      }
+    }
+  }
+  return rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.sessionId.localeCompare(b.sessionId)||a.series-b.series);
+}
 function egProComputeEvolutionMetrics(sessions = [], options = {}) {
   const wUnit = options.weightUnit === "lb" ? "lb" : "kg";
   const dUnit = options.distanceUnit === "mi" ? "mi" : "km";
@@ -211,7 +235,7 @@ function egProComputeEvolutionMetrics(sessions = [], options = {}) {
     if(Array.isArray(ex.secondaryMuscles))return {names:ex.secondaryMuscles,inferred:false};
     const id=String(ex.executedCatalogId||(!ex.substituted?ex.catalogId:"")||"");
     if(!id)return null;
-    if(!coreMuscleById)coreMuscleById=new Map(egProCatalogService.getAll([]).filter(x=>x.source==="core").map(x=>[String(x.id),x.secondaryMuscles]));
+    if(!coreMuscleById)coreMuscleById=new Map(egProCatalogService.getAll([],true).filter(x=>["core","trainer_r100"].includes(x.source)).map(x=>[String(x.id),x.secondaryMuscles]));
     return coreMuscleById.has(id)?{names:coreMuscleById.get(id),inferred:true}:null;
   };
   const records = [];

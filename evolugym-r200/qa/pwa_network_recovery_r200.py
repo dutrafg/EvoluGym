@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as temp:
    settings()
    # Alterar somente cópia isolada servida pelo teste, sem mudar a build candidata.
    (root/'index.html').write_text((root/'index.html').read_text().replace('<html lang="pt-BR"', '<html data-eg-test-update="yes" lang="pt-BR"',1))
-   (root/'sw.js').write_text((root/'sw.js').read_text().replace('evolugym-r230-v1','evolugym-r230-v1-test-update'))
+   (root/'sw.js').write_text((root/'sw.js').read_text().replace('evolugym-r241-v1','evolugym-r241-v1-test-update'))
    # A tentativa de precache falha por HTTP 503; contexto velho deve continuar funcionando.
    fail['active']=True;q.get_by_role('button',name='Verificar atualização').click()
    q.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r && !r.installing && !r.waiting}",timeout=30000)
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as temp:
    assert fail['hits']>0
    q.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!r && !r.installing && !r.waiting}",timeout=30000)
    failState=q.evaluate("async()=>({active:!!(await navigator.serviceWorker.getRegistration()).active,waiting:!!(await navigator.serviceWorker.getRegistration()).waiting,cache:await caches.keys(),draft:JSON.parse(localStorage.getItem('eg_pro_active_session_v2')),marker:document.documentElement.getAttribute('data-eg-test-update')})")
-   assert failState['active'] and not failState['waiting'] and 'evolugym-r230-v1' in failState['cache'] and failState['draft']['sessionId']==draft['sessionId'] and failState['marker'] is None
+   assert failState['active'] and not failState['waiting'] and 'evolugym-r241-v1' in failState['cache'] and failState['draft']['sessionId']==draft['sessionId'] and failState['marker'] is None
    ctx.set_offline(True);route('/aluno/'+sid);expect(q.locator('.eg-focus-set-card').first.get_by_role('button',name=re.compile('Concluída'))).to_be_visible();q.reload();expect(q.locator('.eg-focus-set-card').first.get_by_role('button',name=re.compile('Concluída'))).to_be_visible()
    ctx.set_offline(False);fail['active']=False;settings()
    note('falha temporária precache',{'http503':fail['hits'],'oldWorkerActive':True,'oldCachePreserved':True,'offlineReloadPreservedDraft':True,'sameDraft':failState['draft']['sessionId']==draft['sessionId'],'retryOnline':True})
@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory() as temp:
    assert q.evaluate("()=>localStorage.getItem('eg_pro_active_session_v2')")==None
    settings();q.get_by_role('button',name='Atualizar agora').click();expect(q.locator('html')).to_have_attribute('data-eg-test-update','yes',timeout=30000)
    q.wait_for_selector('.eg-pro-app');q.wait_for_function('typeof __EG_PRO__ !== "undefined"');state=q.evaluate('async()=>({cache:await caches.keys(),sessions:await __EG_PRO__.getAll("sessions")})')
-   assert 'evolugym-r230-v1-test-update' in state['cache'] and 'evolugym-r230-v1' not in state['cache']
+   assert 'evolugym-r241-v1-test-update' in state['cache'] and 'evolugym-r241-v1' not in state['cache']
    assert len(state['sessions'])==1 and state['sessions'][0]['id']==draft['sessionId']
    note('atualização explícita após concluir',{'cache':state['cache'],'sessionId':state['sessions'][0]['id']})
    q.close();ctx.set_offline(True);q=ctx.new_page();route('/personal-local');expect(q.get_by_text('Atualização QA',exact=True)).to_be_visible()

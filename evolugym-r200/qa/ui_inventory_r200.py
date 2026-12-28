@@ -35,7 +35,7 @@ with sync_playwright() as pw:
   route('/diagnostic');q.locator('#eg-diag-mode').select_option('audit');q.get_by_role('button',name='Executar diagnóstico').click();expect(q.get_by_role('button',name='Executar diagnóstico')).to_be_enabled(timeout=90000)
   with q.expect_download() as dl:q.get_by_role('button',name='Exportar JSON',exact=True).click()
   f=out/'diagnostic.json';dl.value.save_as(f);j=json.loads(f.read_text())
-  r['diagnosticIds']=[x['id'] for x in j['checks']];assert len(set(r['diagnosticIds']))==len(r["diagnosticIds"])==131
+  r['diagnosticIds']=[x['id'] for x in j['checks']];assert len(set(r['diagnosticIds']))==len(r["diagnosticIds"])==134
  except Exception as e:r['failure']=repr(e);print('FAIL',e,flush=True)
  finally:b.close()
 (out/'result.json').write_text(json.dumps(r,ensure_ascii=False,indent=2));print('surfaces',len(r['steps']),'controls',sum(len(x['observed']['controls']) for x in r['steps']));raise SystemExit(2 if r.get('failure') or r['errors'] else 0)

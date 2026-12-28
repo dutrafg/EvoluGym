@@ -190,13 +190,7 @@ function EgModoAlunoPage() {
               })
             ]
           }),
-          (meta.restrictions || meta.quickNotes || student.notes) && Z9.jsxs("div", {
-            style: { marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "var(--bg-el)", border: "1px solid var(--sep-op)", fontSize: "0.82rem" },
-            children: [
-              meta.restrictions && Z9.jsxs("div", { children: [Z9.jsx("strong", { children: "Restrições: " }), meta.restrictions] }),
-              (meta.quickNotes || student.notes) && Z9.jsxs("div", { children: [Z9.jsx("strong", { children: "Observações: " }), meta.quickNotes || student.notes] })
-            ]
-          })
+          meta.restrictions && Z9.jsx("p",{className:"eg-muted",children:"Há restrições registradas. Consulte o personal antes de adaptar a execução."})
         ]
       }),
 
@@ -717,6 +711,29 @@ const EG_DIAG_R184_CHECKS = [
       return {expected:"PDF binário 2–4 páginas, aluno correto, sem demais alunos",observed:res.pdfBytes+" bytes / "+res.pdfPages+" páginas",assertions:[egR205Proof("PDF binário",true,txt.startsWith("%PDF-")&&txt.trimEnd().endsWith("%%EOF")),egR205Proof("Páginas",true,res.pdfPages>=2&&res.pdfPages<=4),egR205Proof("Identidade",true,txt.includes(s.name)),egR205Proof("Sem terceiros",true,data.rows.slice(1).every(x=>!txt.includes(x.student.name))),egR205Proof("Cobertura fictícia",30,m.periodLoad.knownDays)]};
     }
   }
+,
+  {id:"r239-encrypted-backup",title:"R239 · Backup AES-GCM: roundtrip, senha incorreta e alteração rejeitados",module:"Armazenamento e Backup",modes:["quick","full","audit"],severity:"P1",executionType:"integracao",timeoutMs:15000,run:async()=>{
+    const tmp="EgAuditCrypto_"+crypto.randomUUID();
+    try{const plain=await egProExportBackup(tmp,{includeLegacy:false}),enc=await egProEncryptBackup(plain,"senha-sintetica-123"),round=await egProDecryptBackup(enc,"senha-sintetica-123");
+      let wrong=false,tamper=false;try{await egProDecryptBackup(enc,"senha-incorreta");}catch{wrong=true;}
+      const obj=JSON.parse(enc);obj.ciphertext=(obj.ciphertext[0]==="A"?"B":"A")+obj.ciphertext.slice(1);try{await egProDecryptBackup(obj,"senha-sintetica-123");}catch{tamper=true;}
+      return {expected:"Bytes recuperados idênticos; senha e dados adulterados rejeitados",observed:"Roundtrip "+(round===plain)+"; senha inválida "+wrong+"; adulteração "+tamper,assertions:[egR205Proof("Roundtrip exato",true,round===plain),egR205Proof("Senha errada",true,wrong),egR205Proof("Adulteração",true,tamper)]};
+    }finally{await new Promise(r=>{const q=indexedDB.deleteDatabase(tmp);q.onsuccess=q.onerror=q.onblocked=r;});}
+  }},
+  {id:"r239-edx-csv-prescription",title:"R239 · EDX, CSV e pirâmides: controles negativos",module:"Prescrição e Métodos",modes:["quick","full","audit"],severity:"P1",executionType:"integracao",timeoutMs:5000,run:async()=>{
+    const edx={format:"evolugym-edx",schemaVersion:"1.0",sourceApp:"EvoluForce",assessment:{date:"2026-12-24",externalId:"qa",measures:{weightKg:82,bodyFatPct:null},units:{weightKg:"kg"}}};
+    const n=await egProEdxPreview(edx),bad=egProValidateEdxPayload({...edx,assessment:{...edx.assessment,units:{weightKg:"lb"}}});
+    const invalid=egProMethodErrors([{name:"QA",method:"piramide_cresc",sets:[{type:"trabalho",reps:"12"}]}]);
+    const csv=egProCsv([["=1+1","@SUM(A1)",0,null]]);
+    return {expected:"EDX válido sem inventar medida ausente; unidade errada e pirâmide incompleta rejeitadas; CSV seguro",observed:"EDX "+n.measures.weightKg+" kg; "+invalid.join(" "),assertions:[egR205Proof("Peso",82,n.measures.weightKg),egR205Proof("Ausente",false,"bodyFatPct" in n.measures),egR205Proof("Unidade incompatível",false,bad.ok),egR205Proof("Pirâmide incompleta rejeitada",true,invalid.length>0),egR205Proof("Injeção protegida",true,csv.includes("'=1+1")&&csv.includes("'@SUM(A1)")&&csv.includes(";0;"))]};
+  }},
+  {id:"r239-program-batch-duplicate",title:"R239 · Programa em lote e repetição protegida",module:"Programas",modes:["full","audit"],severity:"P1",executionType:"integracao",timeoutMs:8000,run:async()=>{
+    const db="EgAuditPrograms_"+crypto.randomUUID(),p={id:"qa",name:"QA",version:1,days:[{id:"d",name:"A",exercises:[{id:"e",name:"Supino",block:"principal",sets:[{type:"trabalho",reps:"10",weightKg:0,rest:0}]}]}]},st=[{id:"a",name:"A"},{id:"b",name:"B"}];
+    try{const first=await egProApplyProgramBatchAtomic(p,st,{},db);let blocked=false;try{await egProApplyProgramBatchAtomic(p,st,{},db);}catch(e){blocked=e.code==="EG_DUPLICATE_PROGRAM";}
+      const rows=await egProGetAll("prescriptions",db,true);
+      return {expected:"Duas fichas distintas; repetição bloqueada; nenhuma alteração",observed:rows.length+" registros; bloqueio="+blocked,assertions:[egR205Proof("Dois alunos",2,first.length),egR205Proof("IDs distintos",2,new Set(first.map(x=>x.id)).size),egR205Proof("Repetição rejeitada",true,blocked),egR205Proof("Nenhuma duplicação",2,rows.length)]};
+    }finally{await new Promise(r=>{const q=indexedDB.deleteDatabase(db);q.onsuccess=q.onerror=q.onblocked=r;});}
+  }}
 
 ];
 
@@ -801,10 +818,10 @@ async function egDiagExecuteSingleCheck(def, signal) {
 // Estresse sintético sob demanda em banco descartável (100 / 1.000 / 10.000 / 50.000) com progresso e cancelamento
 // Cenário de escala: alunos e fichas preservam identidade, sessões contêm séries reais.
 // Todas as gravações, restaurações e exclusões ocorrem exclusivamente em bancos descartáveis.
-async function egDiagRunSyntheticStress(targetCount = 1000, { onProgress, signal } = {}) {
+async function egDiagRunSyntheticStress(targetCount = 1000, { onProgress, signal, students=50 } = {}) {
   const count=Math.max(100,Math.min(50000,Math.trunc(Number(targetCount)||1000)));
   const token=crypto.randomUUID(),tmpDb="EvoluGymProV2_Stress_"+token,dest=tmpDb+"_restore";
-  const t0=performance.now(),studentCount=50,batchSize=count>=10000?1000:250;
+  const t0=performance.now(),studentCount=[50,100,250].includes(students)?students:50,batchSize=count>=10000?1000:250;
   let db,written=0,readCount=0,writeMs=0,readMs=0,searchMs=0,metricMs=0,exportMs=0,restoreMs=0,backupBytes=0;
   let volume=0,engineVolume=0,expectedVol=0,restoredCount=0,restoredEqual=false,distinct=0,isolated=false,profiles=0,prescriptions=0;
   let assertions=[],cancelled=false,rollbackRejected=false,rollbackPreserved=false;
@@ -1116,14 +1133,15 @@ function EgProDiagnosticCenter() {
     if (abortRef.current) abortRef.current.abort();
   }
 
-  async function runStress() {
+  async function runStress(requestedSize=stressSize,studentCount=50) {
+    if(typeof requestedSize!=="number")requestedSize=stressSize;
     if (running) return;
     const ac = new AbortController();
     abortRef.current = ac;
     setRunning(true);
-    setStressState({ written: 0, total: stressSize, pct: 0, status: "RUNNING" });
+    setStressState({ written: 0, total: requestedSize, pct: 0, status: "RUNNING" });
     try {
-      const res = await egDiagRunSyntheticStress(stressSize, {
+      const res = await egDiagRunSyntheticStress(requestedSize, {students:studentCount,
         signal: ac.signal,
         onProgress: p => setStressState({ ...p, status: "RUNNING" })
       });
@@ -1287,6 +1305,7 @@ function EgProDiagnosticCenter() {
           Z9.jsxs("div", {
             className: "eg-pro-actions",
             children: [
+              ...[50,100,250].map(n=>Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:running,onClick:()=>runStress(n*12,n),children:`Estresse ${n} alunos`},"students-"+n)),
               [100, 1000, 10000, 50000].map(n => Z9.jsx("button", { type: "button", className: `eg-btn eg-btn-sm ${stressSize === n ? "eg-btn-primary" : ""}`, disabled: running, onClick: () => setStressSize(n), children: n.toLocaleString("pt-BR") }, n)),
               Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm eg-btn-primary", disabled: running, onClick: runStress, children: `Executar estresse (${stressSize.toLocaleString("pt-BR")})` }),
               running && Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: cancelRun, children: "Cancelar estresse" })

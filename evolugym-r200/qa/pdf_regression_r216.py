@@ -64,7 +64,7 @@ with sync_playwright() as pw:
   q.get_by_label('Subseções de Evolução').get_by_role('tab',name='Histórico',exact=True).click()
   sec=q.locator('[data-eg-pro-history=true]');expect(sec.locator('[data-session-id]')).to_have_count(20)
   detail=sec.locator('[data-session-id]').first;session_id=detail.get_attribute('data-session-id');ss=next(v for v in sessions if v['id']==session_id)
-  detail.locator('summary').click();expect(detail.get_by_text(ss['exercises'][0]['executedName'],exact=True)).to_be_visible();assert str(ss['totalSetsDone'])+' séries' in detail.inner_text()
+  detail.locator(':scope > summary').click();expect(detail.get_by_text(ss['exercises'][0]['executedName'],exact=True)).to_be_visible();assert str(ss['totalSetsDone'])+' séries' in detail.inner_text()
   pdf(detail.get_by_role('button',name='PDF da sessão executada'),'sessao',lambda t,pt,page:session_check(t,pt,page,ss))
   q.screenshot(path=str(out/'historico.png'))
   q.get_by_label('Seções principais do perfil do aluno').get_by_role('tab',name='Mais',exact=True).click()

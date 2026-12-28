@@ -82,12 +82,12 @@ function egProExecutionSet(ex, prescribed = {}, edit = {}, done = false) {
   if(plan?.valid&&segments.length){common.segmentReps=[...segments];common.segmentRestSec=plan.rest;common.plannedSegmentReps=[...plan.reps];}
   const reps = validNum(plan?.valid&&segments.length?segments.reduce((a,b)=>a+b,0):edit.reps ?? prescribed.reps, 1, 1000, "Repetições", true);
   if (ex.unilateral) {
-    const left = validNum(edit.weightLeftKg ?? prescribed.weightLeftKg ?? prescribed.weightKg ?? 0, 0, 1000, "Carga esquerda");
-    const right = validNum(edit.weightRightKg ?? prescribed.weightRightKg ?? prescribed.weightKg ?? 0, 0, 1000, "Carga direita");
-    return { ...common, reps: reps == null ? "" : String(reps), weightLeftKg: left, weightRightKg: right, weightKg: left == null || right == null ? 0 : (left + right) / 2, volumeKg: done && !sem.assisted ? (left + right) * reps : 0 };
+    const left = validNum(edit.weightLeftKg ?? prescribed.weightLeftKg ?? prescribed.weightKg ?? (sem.bodyweight?0:null), 0, 1000, "Carga esquerda");
+    const right = validNum(edit.weightRightKg ?? prescribed.weightRightKg ?? prescribed.weightKg ?? (sem.bodyweight?0:null), 0, 1000, "Carga direita");
+    return { ...common, reps: reps == null ? "" : String(reps), weightLeftKg: left, weightRightKg: right, weightKg: left == null || right == null ? null : (left + right) / 2, volumeKg: done && !sem.assisted ? (left + right) * reps : 0 };
   }
-  const weight = validNum(edit.weightKg ?? prescribed.weightKg ?? 0, 0, 1000, "Carga");
-  return { ...common, reps: reps == null ? "" : String(reps), weightKg: weight ?? 0, volumeKg: done && !sem.assisted ? weight * reps : 0 };
+  const weight = validNum(edit.weightKg ?? prescribed.weightKg ?? (sem.bodyweight?0:null), 0, 1000, "Carga");
+  return { ...common, reps: reps == null ? "" : String(reps), weightKg: weight, volumeKg: done && !sem.assisted ? weight * reps : 0 };
 }
 function egProExecutionSubstitution(ex, substitution) {
   if (!substitution) return ex;
@@ -643,6 +643,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
         dayIdx: safeDayIdx,
         dayLabel: activeDay.label || activeDay.name || `Dia ${safeDayIdx + 1}`,
         status: "completed",
+        completion:totalSetsDone<totalSetsCurrentDay?"partial":"full",plannedSets:totalSetsCurrentDay,
         date: todayIso,
         startedAt: sessionStartedAt || finishedAt,
         finishedAt,
@@ -766,8 +767,8 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
             ]
           }),
 
-          !sessionStartedAt&&latestProgressionSession&&!progressionSession&&Z9.jsx("button",{type:"button",className:"eg-btn",onClick:openProgression,children:"Revisar progressão"}),
-          progressionSession&&Z9.jsxs("section",{className:"eg-card","aria-label":"Revisão de progressão",children:[
+          !studentMode&&!sessionStartedAt&&latestProgressionSession&&!progressionSession&&Z9.jsx("button",{type:"button",className:"eg-btn",onClick:openProgression,children:"Revisar progressão"}),
+          !studentMode&&progressionSession&&Z9.jsxs("section",{className:"eg-card","aria-label":"Revisão de progressão",children:[
             Z9.jsx("h3",{children:"Sugestões de progressão da última sessão"}),
             Z9.jsx("p",{className:"eg-muted",children:"Somente séries completas, comparáveis e com esforço informado. Revise e selecione as sugestões; nenhuma mudança sem sua aprovação."}),
             Z9.jsxs("div",{className:"eg-grid-3",children:[
@@ -825,10 +826,10 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                           const key = setKeyOf(currentEx.id, si);
                           const done = Boolean(completedSets[key]);
                           const edit = setEdits[key] || {};
-                          const displayWeight = kg => kg === "" ? "" : wUnit === "lb" ? Math.round(Number(kg || 0) * 2.20462 * 100) / 100 : (kg ?? 0);
+                          const displayWeight = kg => kg == null || kg === "" ? "" : wUnit === "lb" ? Math.round(Number(kg || 0) * 2.20462 * 100) / 100 : (kg ?? 0);
                           const displayDistance = km => km === "" ? "" : dUnit === "mi" ? Math.round(Number(km || 0) * 0.621371 * 1000) / 1000 : (km ?? 0);
                           const plan=egProSegmentPlan(currentEx,s),segments=edit.segmentReps||[];
-                          const weightDisp = displayWeight(edit.weightKg ?? s.weightKg ?? 0);
+                          const weightDisp = displayWeight(edit.weightKg ?? s.weightKg ?? (egProExerciseSemantics(currentActual).bodyweight?0:null));
                           const repsVal = edit.reps ?? s.reps ?? "";
                           const cardio = currentActual.block === "cardiovascular" || currentActual.mode === "cardio";
                           const sem = egProExerciseSemantics(currentActual);
@@ -861,8 +862,8 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                                       input(`Carga adicional (${wUnit})`, "weightDisplay", weightDisp, {type:"number",min:0,step:"0.5"})
                                     ] : [
                                       ...(currentActual.unilateral ? [
-                                        input(`Carga esquerda (${wUnit})`, "leftDisplay", displayWeight(edit.weightLeftKg ?? s.weightLeftKg ?? s.weightKg ?? 0), { type: "number", min: 0, step: "0.5" }),
-                                        input(`Carga direita (${wUnit})`, "rightDisplay", displayWeight(edit.weightRightKg ?? s.weightRightKg ?? s.weightKg ?? 0), { type: "number", min: 0, step: "0.5" })
+                                        input(`Carga esquerda (${wUnit})`, "leftDisplay", displayWeight(edit.weightLeftKg ?? s.weightLeftKg ?? s.weightKg ?? (sem.bodyweight?0:null)), { type: "number", min: 0, step: "0.5" }),
+                                        input(`Carga direita (${wUnit})`, "rightDisplay", displayWeight(edit.weightRightKg ?? s.weightRightKg ?? s.weightKg ?? (sem.bodyweight?0:null)), { type: "number", min: 0, step: "0.5" })
                                       ] : [input(sem.assisted ? `Assistência (${wUnit})` : sem.bodyweight ? `Carga adicional (${wUnit})` : `Carga (${wUnit})`, "weightDisplay", weightDisp, { type: "number", min: 0, step: "0.5" })]),
                                       ...(plan?.valid?[Z9.jsx("small",{children:`Segmentos previstos: ${plan.reps.join("+")}`})]:[input("Reps", "reps", repsVal, { inputMode: "numeric" })])
                                     ]),
@@ -927,7 +928,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                     className: "eg-btn eg-btn-primary",
                     disabled: finishing || !activeDay || Boolean(activePresc?.egSchemaIssues?.length) || totalSetsCurrentDay === 0,
                     onClick: finishSession,
-                    children: finishing ? "Salvando sessão…" : "Concluir sessão"
+                    "aria-label": "Concluir sessão", children: finishing ? "Salvando sessão…" : doneCountCurrentDay>0&&doneCountCurrentDay<totalSetsCurrentDay ? `Concluir sessão parcial (${doneCountCurrentDay}/${totalSetsCurrentDay})` : "Concluir sessão"
                   })
                 ]
               })
@@ -1286,7 +1287,7 @@ function EgAgendaModule() {
                             Z9.jsxs("div", {
                               className: "eg-pro-actions",
                               children: [
-                                Z9.jsx("span", { className: `eg-badge ${sm.cls}`, children: sm.label }),
+                                Z9.jsx("span", { className: `eg-badge ${sm.cls}`, children: a.completion==="partial"?sm.label+" · parcial":sm.label }),
                                 a.status==="scheduled"&&activeAgendaIds.has(a.studentId)&&Z9.jsx(hr, { className: "eg-btn eg-btn-sm eg-btn-primary", to: `/aluno/${encodeURIComponent(a.studentId)}?appt=${encodeURIComponent(a.id)}`, children: "Iniciar atendimento" }),
                                 !a.sessionId&&activeAgendaIds.has(a.studentId)&&Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",disabled:agendaBusy,onClick:()=>openAgendaEdit(a),children:a.status==="scheduled"?"Editar compromisso":"Reagendar"}),
                                 a.editHistory?.length>0&&Z9.jsx("small",{className:"eg-muted",children:`${a.editHistory.length} alteração(ões) registrada(s)`}),

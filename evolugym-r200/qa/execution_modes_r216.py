@@ -112,7 +112,7 @@ with sync_playwright() as pw:
   note('snapshot unilateral + multiaba',{'id':ss['id'],'volume':ss['totalVolumeKg'],'set':st,'sessions':len(sessions)})
   q2.close();q.reload()
   route('/alunos/'+ids[0]);q.get_by_label('Seções principais do perfil do aluno').get_by_role('tab',name='Evolução',exact=True).click();q.get_by_label('Subseções de Evolução').get_by_role('tab',name='Histórico',exact=True).click()
-  detail=q.locator('[data-session-id="'+ss['id']+'"]');detail.locator('summary').click()
+  detail=q.locator('[data-session-id="'+ss['id']+'"]');detail.locator(':scope > summary').click()
   with q.expect_popup() as po:detail.get_by_role('button',name='PDF da sessão executada').click()
   pg=po.value;pg.wait_for_load_state();f=out/'unilateral.pdf';pg.pdf(path=str(f),format='A4',print_background=True);txt=subprocess.check_output(['pdftotext',str(f),'-'],text=True);pg.close();assert '264 kg' in txt and '10' in txt and '12' in txt and '0.1-R216' in txt,txt
   note('PDF unilateral',{'volumeKg':264,'left':10,'right':12,'native':True,'fileSha':hashlib.sha256(f.read_bytes()).hexdigest()})

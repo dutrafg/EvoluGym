@@ -1,0 +1,3194 @@
+[
+  {
+    "id": "0025",
+    "name": "Supino reto com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1030",
+    "name": "Crucifixo no peck deck",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0151",
+    "name": "Supino na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0577",
+    "name": "Supino na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3359",
+    "name": "Supino em pé na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5814",
+    "name": "Supino baixo na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0308",
+    "name": "Crucifixo com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "2144",
+    "name": "Supino sentado na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0179",
+    "name": "Crucifixo baixo na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0188",
+    "name": "Crucifixo médio na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0227",
+    "name": "Crucifixo em pé na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0748",
+    "name": "Supino na máquina Smith",
+    "primary": "Peitoral",
+    "equipment": "Smith"
+  },
+  {
+    "id": "3758",
+    "name": "Supino em pé na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0169",
+    "name": "Supino inclinado na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0289",
+    "name": "Supino reto com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1261",
+    "name": "Supino declinado na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "3724",
+    "name": "Supino no chão com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5013",
+    "name": "Supino com pausa e barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5660",
+    "name": "Supino com pinos e barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0185",
+    "name": "Crucifixo deitado na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1301",
+    "name": "Supino interno na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3234",
+    "name": "Crucifixo alto com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "3310",
+    "name": "Supino com peso com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "3869",
+    "name": "Crucifixo sentado na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5079",
+    "name": "Crucifixo no chão deitado",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0033",
+    "name": "Supino declinado com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0047",
+    "name": "Supino inclinado com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1029",
+    "name": "Supino paralelo na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "9398",
+    "name": "Crucifixo em pé na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0045",
+    "name": "Supino guilhotina com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0158",
+    "name": "Crucifixo declinado na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0171",
+    "name": "Crucifixo inclinado na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0458",
+    "name": "Crucifixo no chão com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1299",
+    "name": "Supino inclinado na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1300",
+    "name": "Supino declinado na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0596",
+    "name": "Crucifixo sentado na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3911",
+    "name": "Crucifixo baixo com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4731",
+    "name": "Supino em ponte com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0301",
+    "name": "Supino declinado com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0314",
+    "name": "Supino inclinado com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "3681",
+    "name": "Supino com squeeze e halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0122",
+    "name": "Supino pegada aberta com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4149",
+    "name": "Crucifixo no chão com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5843",
+    "name": "Crucifixo inclinado na máquina",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0302",
+    "name": "Crucifixo declinado com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0319",
+    "name": "Crucifixo inclinado com halteres",
+    "primary": "Peitoral",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5091",
+    "name": "Supino pegada supinada com barra",
+    "primary": "Peitoral",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0753",
+    "name": "Supino declinado na máquina Smith",
+    "primary": "Peitoral",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0155",
+    "name": "Crossover na polia",
+    "primary": "Peitoral",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0662",
+    "name": "Flexão de braços",
+    "primary": "Peitoral",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "0198",
+    "name": "Puxada na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4957",
+    "name": "Puxada alta deitado",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5090",
+    "name": "Remada em pé na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0581",
+    "name": "Remada alta na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0861",
+    "name": "Remada baixa na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "10329",
+    "name": "Remada kroc com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1046",
+    "name": "Remada elevada na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "3859",
+    "name": "Remada curvada na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0205",
+    "name": "Puxada traseira na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0244",
+    "name": "Puxada com giro na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1324",
+    "name": "Remada superior na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0027",
+    "name": "Remada curvada com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "3017",
+    "name": "Remada Pendlay com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0579",
+    "name": "Puxada frontal na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1350",
+    "name": "Remada sentada na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "6881",
+    "name": "Puxada cruzada na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0049",
+    "name": "Remada inclinada com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0293",
+    "name": "Remada curvada com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0606",
+    "name": "Remada cavalinho na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2563",
+    "name": "Remada puxando o power sled",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2961",
+    "name": "Prancha com flexão e remada",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0180",
+    "name": "Remada sentada baixa na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2980",
+    "name": "Remada renegada com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0167",
+    "name": "Remada alta ajoelhado na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0327",
+    "name": "Remada inclinada com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0022",
+    "name": "Pullover para supino com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0163",
+    "name": "Remada sentada frontal na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0245",
+    "name": "Puxada pegada supinada na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0248",
+    "name": "Remada deitado com barra curva",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4391",
+    "name": "Remada baixa com corda na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0062",
+    "name": "Remada pegada fechada com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0238",
+    "name": "Puxada com braços retos na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0761",
+    "name": "Remada fechada na máquina Smith",
+    "primary": "Costas",
+    "equipment": "Smith"
+  },
+  {
+    "id": "1359",
+    "name": "Remada curvada na máquina Smith",
+    "primary": "Costas",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2464",
+    "name": "Remada kayak thibaudeau na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0150",
+    "name": "Puxada lateral com barra na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0153",
+    "name": "Puxada lateral crossover na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1323",
+    "name": "Remada sentada com corda na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2665",
+    "name": "Puxada lateral aberta na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3654",
+    "name": "Remada deitada no rack com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4011",
+    "name": "Remada curvada com barra na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4368",
+    "name": "Remada curvada com corda na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1318",
+    "name": "Remada no banco inclinado na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2291",
+    "name": "Puxada alta pegada aberta na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4749",
+    "name": "Rdl e remada curvada com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "7583",
+    "name": "Puxada alta pegada neutra na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2326",
+    "name": "Remada com halteres pegada pronada",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "2616",
+    "name": "Puxada lateral na polia com barra v",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2661",
+    "name": "Remada baixa com triângulo",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2902",
+    "name": "Remada com afundo para trás e sled",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1194",
+    "name": "Remada cavalinho deitado na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4126",
+    "name": "Remada com parada no rack com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4217",
+    "name": "Puxada pegada neutra aberta na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5179",
+    "name": "Remada em pé pegada fechada na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5697",
+    "name": "Remada deitada no rack com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6136",
+    "name": "Remada escapular curvada com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6146",
+    "name": "Remada curvada na parede com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0218",
+    "name": "Remada sentada pegada aberta na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1863",
+    "name": "Puxada posterior na máquina na polia",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1047",
+    "name": "Puxada frontal pegada fechada na polia",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "10646",
+    "name": "Remada inclinada de bruços na máquina",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3799",
+    "name": "Remada invertida curvado com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6392",
+    "name": "Puxada lateral na polia com pegada mag",
+    "primary": "Costas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "8798",
+    "name": "Remada seal deitado no rack com barra",
+    "primary": "Costas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0652",
+    "name": "Barra fixa",
+    "primary": "Costas",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "0246",
+    "name": "Remada alta na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2909",
+    "name": "Puxada alta com sled",
+    "primary": "Ombros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0120",
+    "name": "Remada alta com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0437",
+    "name": "Remada alta com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0178",
+    "name": "Elevação lateral na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5666",
+    "name": "Puxada alta com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0603",
+    "name": "Desenvolvimento na máquina",
+    "primary": "Ombros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0584",
+    "name": "Elevação lateral na máquina",
+    "primary": "Ombros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4225",
+    "name": "Remada alta deitado na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0775",
+    "name": "Remada alta na máquina Smith",
+    "primary": "Ombros",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2905",
+    "name": "Crucifixo invertido com sled",
+    "primary": "Ombros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3237",
+    "name": "Elevação lateral no landmine",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0334",
+    "name": "Elevação lateral com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6648",
+    "name": "Puxada alta na polia com corda",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2487",
+    "name": "Crucifixo inverso com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "7114",
+    "name": "Remada alta em pé com barra W",
+    "primary": "Ombros",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "0438",
+    "name": "Desenvolvimento em w com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0219",
+    "name": "Desenvolvimento de ombro na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0378",
+    "name": "Crucifixo invertido com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0091",
+    "name": "Desenvolvimento sentado com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0240",
+    "name": "Crucifixo inverso deitado na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "8847",
+    "name": "Elevação lateral em pé na máquina",
+    "primary": "Ombros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3880",
+    "name": "Elevação lateral inclinado na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4832",
+    "name": "Elevação lateral posterior deitado",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0123",
+    "name": "Remada alta pegada aberta com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "2137",
+    "name": "Desenvolvimento arnold com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "2234",
+    "name": "Elevação lateral em pé com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "3879",
+    "name": "Elevação lateral poliquin com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0154",
+    "name": "Crucifixo invertido crossover na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0396",
+    "name": "Elevação lateral sentado com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4191",
+    "name": "Elevação lateral parcial com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0311",
+    "name": "Elevação lateral full can com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0602",
+    "name": "Crucifixo invertido sentado na máquina",
+    "primary": "Ombros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0788",
+    "name": "Desenvolvimento por trás da nuca em pé",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "3914",
+    "name": "Remada para deltoide posterior na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0380",
+    "name": "Elevação lateral posterior com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1162",
+    "name": "Desenvolvimento militar em pé com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0076",
+    "name": "Remada para deltoide posterior com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0105",
+    "name": "Desenvolvimento Bradford em pé com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1224",
+    "name": "Desenvolvimento de ombros em pé no smith",
+    "primary": "Ombros",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2500",
+    "name": "Crucifixo inverso inclinado com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "2924",
+    "name": "Elevação lateral deitado de lado na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4013",
+    "name": "Elevação lateral cruzada deitado na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0766",
+    "name": "Desenvolvimento de ombro na máquina Smith",
+    "primary": "Ombros",
+    "equipment": "Smith"
+  },
+  {
+    "id": "4108",
+    "name": "Desenvolvimento arnold em pé com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5328",
+    "name": "Desenvolvimento de ombros em pé com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0215",
+    "name": "Elevação lateral posterior sentado na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0335",
+    "name": "Elevação lateral para frontal com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "3825",
+    "name": "Elevação lateral no ar com troca de palmas",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4010",
+    "name": "Desenvolvimento de ombro ajoelhado na polia",
+    "primary": "Ombros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0868",
+    "name": "Rosca na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5696",
+    "name": "Rosca com balanço",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1632",
+    "name": "Rosca drag na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0195",
+    "name": "Rosca scott na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4546",
+    "name": "Rosca drag no smith",
+    "primary": "Bíceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0038",
+    "name": "Rosca drag com barra",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0070",
+    "name": "Rosca scott com barra",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0166",
+    "name": "Rosca martelo na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0183",
+    "name": "Rosca deitado na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0206",
+    "name": "Rosca inversa na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1641",
+    "name": "Rosca sentado na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2901",
+    "name": "Rosca bíceps com sled",
+    "primary": "Bíceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0031",
+    "name": "Rosca direta com barra",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0592",
+    "name": "Rosca scott na máquina",
+    "primary": "Bíceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4338",
+    "name": "Rosca aranha com barra",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4721",
+    "name": "Rosca bíceps com barra",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0080",
+    "name": "Rosca inversa com barra",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1664",
+    "name": "Rosca alta com halteres",
+    "primary": "Bíceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4336",
+    "name": "Rosca bíceps na máquina",
+    "primary": "Bíceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4422",
+    "name": "Rosca drag com barra W",
+    "primary": "Bíceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "5669",
+    "name": "Rosca estrita com barra",
+    "primary": "Bíceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0372",
+    "name": "Rosca scott com halteres",
+    "primary": "Bíceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0439",
+    "name": "Rosca zottman com halteres",
+    "primary": "Bíceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6406",
+    "name": "Rosca scott com barra W",
+    "primary": "Bíceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "0294",
+    "name": "Rosca bíceps com halteres",
+    "primary": "Bíceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0447",
+    "name": "Rosca direta com barra W",
+    "primary": "Bíceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "0454",
+    "name": "Rosca aranha com barra W",
+    "primary": "Bíceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "1631",
+    "name": "Rosca concentrada na polia",
+    "primary": "Bíceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "9931",
+    "name": "Rosca spider com halteres",
+    "primary": "Bíceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0313",
+    "name": "Rosca martelo com halteres",
+    "primary": "Bíceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0052",
+    "name": "Supino JM com barra",
+    "primary": "Tríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0201",
+    "name": "Tríceps pulley com barra",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0450",
+    "name": "Supino JM com barra W",
+    "primary": "Tríceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "1751",
+    "name": "Supino em pinos com barra",
+    "primary": "Tríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "9385",
+    "name": "Supino JM na máquina smith",
+    "primary": "Tríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0860",
+    "name": "Kickback de tríceps na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0420",
+    "name": "Tríceps coice em pé com halteres",
+    "primary": "Tríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0607",
+    "name": "Extensão de tríceps na máquina",
+    "primary": "Tríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0030",
+    "name": "Supino pegada fechada com barra",
+    "primary": "Tríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0060",
+    "name": "Tríceps testa deitado com barra",
+    "primary": "Tríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4351",
+    "name": "Tríceps testa inclinado na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0333",
+    "name": "Kickback de tríceps com halteres",
+    "primary": "Tríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "3920",
+    "name": "Tríceps pulldown no chão na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4960",
+    "name": "Extensão de tríceps alta na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0352",
+    "name": "Supino pegada neutra com halteres",
+    "primary": "Tríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4119",
+    "name": "Extensão de tríceps no power sled",
+    "primary": "Tríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4344",
+    "name": "Tríceps testa inclinado com barra",
+    "primary": "Tríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0296",
+    "name": "Supino pegada fechada com halteres",
+    "primary": "Tríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1749",
+    "name": "Tríceps francês em pé com barra W",
+    "primary": "Tríceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "4893",
+    "name": "Meia extensão de tríceps ajoelhado",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5873",
+    "name": "Tríceps testa deitado com barra W",
+    "primary": "Tríceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "0187",
+    "name": "Extensão de tríceps deitado na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2432",
+    "name": "Supino com barra W, pegada fechada",
+    "primary": "Tríceps",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "3363",
+    "name": "Supino pegada fechada em pé na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0430",
+    "name": "Extensão de tríceps em pé com halteres",
+    "primary": "Tríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0061",
+    "name": "Extensão de tríceps deitado com barra",
+    "primary": "Tríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0173",
+    "name": "Extensão de tríceps inclinada na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0176",
+    "name": "Extensão de tríceps ajoelhado na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1728",
+    "name": "Kickback de tríceps bilateral na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "3362",
+    "name": "Supino pegada fechada deitado na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "3364",
+    "name": "Supino pegada fechada sentado na polia",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0751",
+    "name": "Supino pegada fechada na máquina Smith",
+    "primary": "Tríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2188",
+    "name": "Extensão de tríceps sentado com halteres",
+    "primary": "Tríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0055",
+    "name": "Supino pegada fechada deitado com barra",
+    "primary": "Tríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0200",
+    "name": "Tríceps na polia com corda",
+    "primary": "Tríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "3593",
+    "name": "Agachamento livre com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5017",
+    "name": "Agachamento com pausa",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0413",
+    "name": "Agachamento com halteres",
+    "primary": "Quadríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "8660",
+    "name": "Leg press lateral na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0046",
+    "name": "Agachamento hack com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0760",
+    "name": "Leg press na máquina Smith",
+    "primary": "Quadríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "10092",
+    "name": "Agachamento core com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1436",
+    "name": "Agachamento com barra alta",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4327",
+    "name": "Leg press vertical na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "6544",
+    "name": "Agachamento taça na polia",
+    "primary": "Quadríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0744",
+    "name": "Agachamento deitado na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1435",
+    "name": "Agachamento com barra baixa",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "3349",
+    "name": "Agachamento frontal na polia",
+    "primary": "Quadríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "9878",
+    "name": "Agachamento zercher na polia",
+    "primary": "Quadríceps",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0101",
+    "name": "Agachamento rápido com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0770",
+    "name": "Agachamento na máquina Smith",
+    "primary": "Quadríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "1595",
+    "name": "Agachamento frontal no smith",
+    "primary": "Quadríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "1598",
+    "name": "Agachamento zercher no smith",
+    "primary": "Quadríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2267",
+    "name": "Leg press sentado na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3030",
+    "name": "Agachamento afundo com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0042",
+    "name": "Agachamento frontal com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0127",
+    "name": "Agachamento Zercher com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "10191",
+    "name": "Agachamento taça em relógio",
+    "primary": "Quadríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1040",
+    "name": "Agachamento pistol na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "11303",
+    "name": "Agachamento no banco no smith",
+    "primary": "Quadríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "1514",
+    "name": "Agachamento parcial com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1760",
+    "name": "Agachamento taça com halter",
+    "primary": "Quadríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5701",
+    "name": "Agachamento com pinos e barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "8375",
+    "name": "Leg press angulado na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0026",
+    "name": "Agachamento no banco com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0043",
+    "name": "Agachamento completo com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1232",
+    "name": "Agachamento sentado na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1527",
+    "name": "Agachamento olímpico com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "2803",
+    "name": "Agachamento apoiado com halteres",
+    "primary": "Quadríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4754",
+    "name": "Agachamento lateral com halteres",
+    "primary": "Quadríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5659",
+    "name": "Agachamento anderson com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0051",
+    "name": "Agachamento Jefferson com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0102",
+    "name": "Agachamento ajoelhado com barra",
+    "primary": "Quadríceps",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1039",
+    "name": "Agachamento completo na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2951",
+    "name": "Leg press horizontal na máquina",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2960",
+    "name": "Agachamento afundo com halteres",
+    "primary": "Quadríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1558",
+    "name": "Agachamento na parede com halteres",
+    "primary": "Quadríceps",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1596",
+    "name": "Agachamento até o banco no smith",
+    "primary": "Quadríceps",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0585",
+    "name": "Cadeira extensora",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2224",
+    "name": "Leg press 45°",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1597",
+    "name": "Stiff no smith",
+    "primary": "Posteriores de coxa",
+    "equipment": "Smith"
+  },
+  {
+    "id": "1543",
+    "name": "Stiff com barra",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1542",
+    "name": "Stiff com barra no banco",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1556",
+    "name": "Stiff com halteres no banco",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5313",
+    "name": "Agachamento bom dia com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "11789",
+    "name": "Stiff com barra e pés escalonados",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "6552",
+    "name": "Levantamento terra romeno na polia",
+    "primary": "Posteriores de coxa",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0085",
+    "name": "Levantamento terra romeno com barra",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1459",
+    "name": "Stiff com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1544",
+    "name": "Stiff com barra pegada e postura abertas",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "3731",
+    "name": "Levantamento terra romeno sumô com barra",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4733",
+    "name": "Mesa flexora deitado declinado com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0432",
+    "name": "Levantamento terra pernas rígidas com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "10199",
+    "name": "Levantamento terra romeno cruzado com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0116",
+    "name": "Levantamento terra pernas estendidas com barra",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1532",
+    "name": "Levantamento terra romeno com barra em déficit",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "9494",
+    "name": "Levantamento terra romeno com cinto na máquina",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0434",
+    "name": "Levantamento terra pernas estendidas com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5327",
+    "name": "Levantamento terra romeno na barra T na máquina",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0599",
+    "name": "Cadeira flexora",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4293",
+    "name": "Levantamento terra com pernas estendidas e halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4173",
+    "name": "Levantamento terra romeno com barra e elástico",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0582",
+    "name": "Flexora ajoelhada (máquina)",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "9484",
+    "name": "Levantamento terra romeno para agachamento com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0586",
+    "name": "Mesa flexora",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4757",
+    "name": "Levantamento terra romeno com base escalonada e halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "8800",
+    "name": "Levantamento terra romeno com base escalonada na máquina smith",
+    "primary": "Posteriores de coxa",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2836",
+    "name": "Levantamento terra pernas semiestendidas na polia a partir do step",
+    "primary": "Posteriores de coxa",
+    "equipment": "Polia"
+  },
+  {
+    "id": "8604",
+    "name": "Cadeira flexora com anilhas",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "6424",
+    "name": "Bom dia com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "8712",
+    "name": "Levantamento terra romeno na máquina (com anilhas)",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0044",
+    "name": "Bom dia com barra",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "9877",
+    "name": "Levantamento terra romeno com cinto na máquina (barra V)",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4851",
+    "name": "Bom dia com pinos e barra",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "11058",
+    "name": "Levantamento terra romeno com apoio do quadril com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "2904",
+    "name": "Batwing para trás com sled",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3759",
+    "name": "Bom dia sentado na máquina",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "9876",
+    "name": "Levantamento terra romeno com cinto na máquina (barra reta)",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "9515",
+    "name": "Bom dia sentado com halteres",
+    "primary": "Posteriores de coxa",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1547",
+    "name": "Flexão de perna em pé na polia",
+    "primary": "Posteriores de coxa",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2146",
+    "name": "Elevação pélvica na máquina",
+    "primary": "Glúteos",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0157",
+    "name": "Levantamento terra na polia",
+    "primary": "Glúteos",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1063",
+    "name": "Agachamento sumô com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5121",
+    "name": "Agachamento sumô com halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "9848",
+    "name": "Elevação pélvica em pé na máquina",
+    "primary": "Glúteos",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0032",
+    "name": "Levantamento terra com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "2729",
+    "name": "Levantamento terra strongman",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0578",
+    "name": "Levantamento terra na máquina",
+    "primary": "Glúteos",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0300",
+    "name": "Levantamento terra com halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0117",
+    "name": "Levantamento terra sumô com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "3142",
+    "name": "Agachamento sumô na máquina Smith",
+    "primary": "Glúteos",
+    "equipment": "Smith"
+  },
+  {
+    "id": "7547",
+    "name": "Agachamento taça sumô com halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "8192",
+    "name": "Levantamento terra sumô com halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0752",
+    "name": "Levantamento terra na máquina Smith",
+    "primary": "Glúteos",
+    "equipment": "Smith"
+  },
+  {
+    "id": "1535",
+    "name": "Levantamento terra snatch com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4116",
+    "name": "Levantamento terra reeves com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0074",
+    "name": "Levantamento terra parcial com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5014",
+    "name": "Levantamento terra com pausa e barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5670",
+    "name": "Levantamento terra zercher com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "7593",
+    "name": "Leg press com foco em glúteo na máquina",
+    "primary": "Glúteos",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "3308",
+    "name": "Levantamento terra com peso com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "9493",
+    "name": "Agachamento sumô com cinto na máquina",
+    "primary": "Glúteos",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1199",
+    "name": "Puxada alta no levantamento terra sumô",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4758",
+    "name": "Avanço para trás e remada com halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5702",
+    "name": "Levantamento terra com déficit e barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5706",
+    "name": "Levantamento terra jefferson com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "2147",
+    "name": "Elevação pélvica na máquina com elástico",
+    "primary": "Glúteos",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2431",
+    "name": "Agachamento sumô com halteres entre bancos",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "2812",
+    "name": "Agachamento búlgaro com step up e halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "7374",
+    "name": "Levantamento terra sumô na máquina smith",
+    "primary": "Glúteos",
+    "equipment": "Smith"
+  },
+  {
+    "id": "5577",
+    "name": "Levantamento terra sumô com pausa e barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1553",
+    "name": "Avanço lateral com rosca bíceps e halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "9696",
+    "name": "Levantamento terra postura de rã com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4864",
+    "name": "Levantamento terra sumô com déficit e barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "10055",
+    "name": "Avanço com agachamento estreito com halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6796",
+    "name": "Agachamento sumô na cadeira na máquina smith",
+    "primary": "Glúteos",
+    "equipment": "Smith"
+  },
+  {
+    "id": "5663",
+    "name": "Levantamento terra atrás das costas com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "2811",
+    "name": "Desenvolvimento com torção de pernas com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4030",
+    "name": "Agachamento sumô segurando o halter pela barra",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4107",
+    "name": "Levantamento terra sumô com barra sobre blocos",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "5240",
+    "name": "Levantamento terra com rosca bíceps e barra EZ",
+    "primary": "Glúteos",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "6034",
+    "name": "Levantamento terra com barra a partir de blocos",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "7237",
+    "name": "Levantamento terra com pegada em gancho e barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "7590",
+    "name": "Agachamento búlgaro com foco em glúteo e halteres",
+    "primary": "Glúteos",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1060",
+    "name": "Elevação pélvica com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0605",
+    "name": "Panturrilha em pé na máquina",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0594",
+    "name": "Panturrilha sentada na máquina",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1383",
+    "name": "Elevação de panturrilha no hack",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2315",
+    "name": "Panturrilha rotativa na máquina",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "5698",
+    "name": "Panturrilha caminhando com halteres",
+    "primary": "Panturrilhas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "2334",
+    "name": "Press de panturrilha deitado na máquina",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1375",
+    "name": "Elevação de panturrilha em pé na polia",
+    "primary": "Panturrilhas",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0108",
+    "name": "Elevação de panturrilha em pé com barra",
+    "primary": "Panturrilhas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0417",
+    "name": "Elevação de panturrilha em pé com halteres",
+    "primary": "Panturrilhas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1253",
+    "name": "Elevação de panturrilha burro na máquina",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4370",
+    "name": "Elevação de panturrilha sentado no smith",
+    "primary": "Panturrilhas",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0088",
+    "name": "Elevação de panturrilha sentado com barra",
+    "primary": "Panturrilhas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1370",
+    "name": "Elevação de panturrilha no chão com barra",
+    "primary": "Panturrilhas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "2990",
+    "name": "Ativação de panturrilha andando com barra",
+    "primary": "Panturrilhas",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1382",
+    "name": "Elevação de panturrilha com bola na parede",
+    "primary": "Panturrilhas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1220",
+    "name": "Elevação de panturrilha na máquina de supino",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1379",
+    "name": "Elevação de panturrilha sentado com halteres",
+    "primary": "Panturrilhas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0773",
+    "name": "Elevação de panturrilha em pé na máquina Smith",
+    "primary": "Panturrilhas",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0763",
+    "name": "Elevação de panturrilha invertida na máquina Smith",
+    "primary": "Panturrilhas",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0738",
+    "name": "Panturrilha no leg press 45°",
+    "primary": "Panturrilhas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4624",
+    "name": "Abdominal com halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0226",
+    "name": "Abdominal em pé na polia",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "6554",
+    "name": "Abdominal glúteo-femoral",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0212",
+    "name": "Abdominal sentado na polia",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0223",
+    "name": "Abdominal lateral na polia",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0873",
+    "name": "Abdominal reverso na polia",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0175",
+    "name": "Abdominal ajoelhado na polia",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1452",
+    "name": "Abdominal sentado na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2276",
+    "name": "Abdominal deitado na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "6561",
+    "name": "Balanço abdominal na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1857",
+    "name": "Abdominal completo na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1858",
+    "name": "Abdominal declinado na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4188",
+    "name": "Abdominal reverso com barra W",
+    "primary": "Abdômen",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "4735",
+    "name": "Abdominal declinado com halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5108",
+    "name": "Agachamento lenhador com halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5583",
+    "name": "Abdominal na máquina ab coaster",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0103",
+    "name": "Rollout abdominal em pé com barra",
+    "primary": "Abdômen",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0071",
+    "name": "Abdominal com barra acima da cabeça",
+    "primary": "Abdômen",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0242",
+    "name": "Abdominal reverso encolhido na polia",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5308",
+    "name": "Abdominal com giro russo e barra EZ",
+    "primary": "Abdômen",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "6693",
+    "name": "Abdominal lateral ajoelhado na polia",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4748",
+    "name": "Abdominal acima da cabeça com halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "3881",
+    "name": "Abdominal completo sentado na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "8221",
+    "name": "Prancha com elevação lateral e halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4248",
+    "name": "Abdominal com braços estendidos e halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "8225",
+    "name": "Caminhada com remada renegada e halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "10639",
+    "name": "Abdominal completo no glute ham developer",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4187",
+    "name": "Abdominal com pernas para o lado e barra EZ",
+    "primary": "Abdômen",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "3883",
+    "name": "Abdominal lateral direito sentado na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4626",
+    "name": "Abdominal grupado sentado no chão com halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "8222",
+    "name": "Remada renegada pegada supinada com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "3882",
+    "name": "Abdominal lateral esquerdo sentado na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4734",
+    "name": "Abdominal declinado acima da cabeça com halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4763",
+    "name": "Abdominal e giro russo no banco glúteo-femoral",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "5237",
+    "name": "Abdominal declinado acima da cabeça com um halter",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5309",
+    "name": "Abdominal com desenvolvimento de ombros e barra EZ",
+    "primary": "Abdômen",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "0600",
+    "name": "Abdominal com elevação de pernas sentado na máquina",
+    "primary": "Abdômen",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "8223",
+    "name": "Remada renegada na bola de estabilidade com halteres",
+    "primary": "Costas",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6809",
+    "name": "Abdominal acima da cabeça com pernas no banco e halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "4621",
+    "name": "Abdominal com desenvolvimento pegada fechada e halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0874",
+    "name": "Abdominal em pé na polia (com corda)",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4625",
+    "name": "Giro russo com abdominal e desenvolvimento pegada fechada e halteres",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0221",
+    "name": "Abdominal com flexão lateral na polia (bosu)",
+    "primary": "Abdômen",
+    "equipment": "Polia"
+  },
+  {
+    "id": "10873",
+    "name": "Abdominal com halteres (mãos acima da cabeça)",
+    "primary": "Abdômen",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0274",
+    "name": "Abdominal tradicional",
+    "primary": "Abdômen",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "2746",
+    "name": "Agachamento de abdução na máquina",
+    "primary": "Adutores e abdutores",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "9927",
+    "name": "Elevação lateral de perna deitado inclinado na polia",
+    "primary": "Adutores e abdutores",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0168",
+    "name": "Adução de quadril na polia",
+    "primary": "Adutores e abdutores",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2747",
+    "name": "Adução de quadril na máquina",
+    "primary": "Adutores e abdutores",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0598",
+    "name": "Cadeira adutora",
+    "primary": "Adutores e abdutores",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1035",
+    "name": "Adução de quadril lateral na máquina",
+    "primary": "Adutores e abdutores",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "6739",
+    "name": "Abdução de quadril ajoelhado na polia",
+    "primary": "Adutores e abdutores",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0597",
+    "name": "Cadeira abdutora",
+    "primary": "Adutores e abdutores",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1034",
+    "name": "Abdução de quadril lateral na máquina",
+    "primary": "Adutores e abdutores",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "10860",
+    "name": "Chute de perna lateral por trás na polia",
+    "primary": "Adutores e abdutores",
+    "equipment": "Polia"
+  },
+  {
+    "id": "11077",
+    "name": "Abdução deitado com halteres sobre o peito",
+    "primary": "Adutores e abdutores",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5349",
+    "name": "Elevação de pernas com abdução na máquina",
+    "primary": "Adutores e abdutores",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0885",
+    "name": "Elevação deitado no smith (no quadril)",
+    "primary": "Adutores e abdutores",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2755",
+    "name": "Abdução de quadril na polia (pé para fora)",
+    "primary": "Adutores e abdutores",
+    "equipment": "Polia"
+  },
+  {
+    "id": "2756",
+    "name": "Abdução de quadril na polia (pé para dentro)",
+    "primary": "Adutores e abdutores",
+    "equipment": "Polia"
+  },
+  {
+    "id": "6193",
+    "name": "Agachamento cossaco com kettlebell",
+    "primary": "Adutores e abdutores",
+    "equipment": "Kettlebell"
+  },
+  {
+    "id": "4109",
+    "name": "Agachamento afundo com adução e elástico",
+    "primary": "Adutores e abdutores",
+    "equipment": "Elástico"
+  },
+  {
+    "id": "6744",
+    "name": "Agachamento com passo lateral e elástico",
+    "primary": "Adutores e abdutores",
+    "equipment": "Elástico"
+  },
+  {
+    "id": "11569",
+    "name": "Elevação lateral de perna em pé com elástico",
+    "primary": "Adutores e abdutores",
+    "equipment": "Elástico"
+  },
+  {
+    "id": "2461",
+    "name": "Clam deitado de lado",
+    "primary": "Adutores e abdutores",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "0604",
+    "name": "Encolhimento na máquina",
+    "primary": "Trapézio",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "4226",
+    "name": "Encolhimento deitado na polia",
+    "primary": "Trapézio",
+    "equipment": "Polia"
+  },
+  {
+    "id": "5224",
+    "name": "Encolhimento aberto com barra",
+    "primary": "Trapézio",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0220",
+    "name": "Encolhimento de ombros na polia",
+    "primary": "Trapézio",
+    "equipment": "Polia"
+  },
+  {
+    "id": "4016",
+    "name": "Encolhimento sentado com barra",
+    "primary": "Trapézio",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0095",
+    "name": "Encolhimento de ombros com barra",
+    "primary": "Trapézio",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0406",
+    "name": "Encolhimento de ombros com halteres",
+    "primary": "Trapézio",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1221",
+    "name": "Encolhimento na máquina de supino",
+    "primary": "Trapézio",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0580",
+    "name": "Encolhimento sem pegada na máquina",
+    "primary": "Trapézio",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0305",
+    "name": "Encolhimento declinado com halteres",
+    "primary": "Trapézio",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "0329",
+    "name": "Encolhimento inclinado com halteres",
+    "primary": "Trapézio",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5223",
+    "name": "Encolhimento aberto na máquina smith",
+    "primary": "Trapézio",
+    "equipment": "Smith"
+  },
+  {
+    "id": "2928",
+    "name": "Encolhimento acima da cabeça com barra",
+    "primary": "Trapézio",
+    "equipment": "Barra"
+  },
+  {
+    "id": "7155",
+    "name": "Encolhimento invertido sentado na polia",
+    "primary": "Trapézio",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0746",
+    "name": "Encolhimento de ombros na máquina Smith",
+    "primary": "Trapézio",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0247",
+    "name": "Rosca de punho na polia",
+    "primary": "Antebraços",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0126",
+    "name": "Rosca de punho com barra",
+    "primary": "Antebraços",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0455",
+    "name": "Rosca de dedos com barra",
+    "primary": "Antebraços",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1437",
+    "name": "Rosca de dedos com halteres",
+    "primary": "Antebraços",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6360",
+    "name": "Rosca de punho em pé na polia",
+    "primary": "Antebraços",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0210",
+    "name": "Rosca de punho inversa na polia",
+    "primary": "Antebraços",
+    "equipment": "Polia"
+  },
+  {
+    "id": "10110",
+    "name": "Rosca inversa com barra grossa",
+    "primary": "Antebraços",
+    "equipment": "Barra"
+  },
+  {
+    "id": "6262",
+    "name": "Rosca de punho em pé com barra",
+    "primary": "Antebraços",
+    "equipment": "Barra"
+  },
+  {
+    "id": "6359",
+    "name": "Rosca de punho em pé com halteres",
+    "primary": "Antebraços",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "6358",
+    "name": "Rosca de punho em pé com barra W",
+    "primary": "Antebraços",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "0082",
+    "name": "Rosca de punho invertida com barra",
+    "primary": "Antebraços",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0385",
+    "name": "Rosca de punho inversa com halteres",
+    "primary": "Antebraços",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "5579",
+    "name": "Rosca de punho sentado com barra W",
+    "primary": "Antebraços",
+    "equipment": "Barra W"
+  },
+  {
+    "id": "6363",
+    "name": "Rosca de punho inversa em pé na polia",
+    "primary": "Antebraços",
+    "equipment": "Polia"
+  },
+  {
+    "id": "0224",
+    "name": "Rosca de punho invertida em pé na polia",
+    "primary": "Antebraços",
+    "equipment": "Polia"
+  },
+  {
+    "id": "3454",
+    "name": "Superman com halteres",
+    "primary": "Lombar",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "7328",
+    "name": "Hiperextensão com halteres",
+    "primary": "Lombar",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "8991",
+    "name": "Extensão de costas zercher com barra",
+    "primary": "Lombar",
+    "equipment": "Barra"
+  },
+  {
+    "id": "4764",
+    "name": "Hiperextensão com torção no banco glúteo-femoral",
+    "primary": "Lombar",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0573",
+    "name": "Extensão lombar (máquina)",
+    "primary": "Lombar",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "5035",
+    "name": "Hiperextensão com peso",
+    "primary": "Lombar",
+    "equipment": "Com peso"
+  },
+  {
+    "id": "1352",
+    "name": "Flexão de coluna lombar",
+    "primary": "Lombar",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "1234",
+    "name": "Hiperextensão com anilha",
+    "primary": "Lombar",
+    "equipment": "Anilha"
+  },
+  {
+    "id": "2716",
+    "name": "Círculo de conan strongman",
+    "primary": "Lombar",
+    "equipment": "Anilha"
+  },
+  {
+    "id": "3511",
+    "name": "Bird dog com elástico",
+    "primary": "Lombar",
+    "equipment": "Elástico"
+  },
+  {
+    "id": "3827",
+    "name": "Hiperextensão deitado no chão",
+    "primary": "Lombar",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "0902",
+    "name": "Hiperextensão com elástico",
+    "primary": "Lombar",
+    "equipment": "Elástico"
+  },
+  {
+    "id": "0891",
+    "name": "Extensão de costas com elástico",
+    "primary": "Lombar",
+    "equipment": "Elástico"
+  },
+  {
+    "id": "2423",
+    "name": "Hiperextensão no chão com elástico",
+    "primary": "Lombar",
+    "equipment": "Elástico"
+  },
+  {
+    "id": "3829",
+    "name": "Hiperextensão deitado no chão com toalha",
+    "primary": "Lombar",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "9509",
+    "name": "Elevação da ponta dos pés sentado na máquina",
+    "primary": "Outros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "8876",
+    "name": "Flexão de quadril deitado na polia (agachamento invertido)",
+    "primary": "Outros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "8191",
+    "name": "Flexão de quadril em pé na polia",
+    "primary": "Outros",
+    "equipment": "Polia"
+  },
+  {
+    "id": "1036",
+    "name": "Elevação de perna em pé na máquina",
+    "primary": "Outros",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0050",
+    "name": "Elevação de ombro inclinada com barra",
+    "primary": "Ombros",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0328",
+    "name": "Elevação de ombro inclinada com halteres",
+    "primary": "Ombros",
+    "equipment": "Halteres"
+  },
+  {
+    "id": "1396",
+    "name": "Elevação da ponta do pé na máquina Smith",
+    "primary": "Outros",
+    "equipment": "Smith"
+  },
+  {
+    "id": "0759",
+    "name": "Elevação de ombro inclinada na máquina Smith",
+    "primary": "Ombros",
+    "equipment": "Smith"
+  },
+  {
+    "id": "6559",
+    "name": "Rosca de tibial anterior com anilha",
+    "primary": "Outros",
+    "equipment": "Anilha"
+  },
+  {
+    "id": "6759",
+    "name": "Press de tibial anterior sentado",
+    "primary": "Outros",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "1236",
+    "name": "Remada unilateral com halter (apoiada)",
+    "primary": "Costas",
+    "equipment": "Halter"
+  },
+  {
+    "id": "1061",
+    "name": "Elevação pélvica unilateral com barra",
+    "primary": "Glúteos",
+    "equipment": "Barra"
+  },
+  {
+    "id": "1756",
+    "name": "Levantamento terra unilateral com barra",
+    "primary": "Posteriores de coxa",
+    "equipment": "Barra"
+  },
+  {
+    "id": "0409",
+    "name": "Panturrilha unilateral com halter",
+    "primary": "Panturrilhas",
+    "equipment": "Halter"
+  },
+  {
+    "id": "9387",
+    "name": "Leg press inclinado unilateral",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "1590",
+    "name": "Mesa flexora unilateral",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "10763",
+    "name": "Cadeira flexora unilateral",
+    "primary": "Posteriores de coxa",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "5178",
+    "name": "Cadeira extensora unilateral (anilhas)",
+    "primary": "Quadríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0463",
+    "name": "Prancha frontal",
+    "primary": "Abdômen",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "0715",
+    "name": "Prancha lateral",
+    "primary": "Abdômen",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "3983",
+    "name": "Prancha frontal unilateral de braço",
+    "primary": "Abdômen",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "7557",
+    "name": "Agachamento isométrico na parede",
+    "primary": "Quadríceps",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "9325",
+    "name": "Flexão de braço isométrica",
+    "primary": "Peitoral",
+    "equipment": "Peso corporal"
+  },
+  {
+    "id": "0017",
+    "name": "Barra fixa assistida",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0015",
+    "name": "Barra fixa assistida pegada neutra",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0572",
+    "name": "Barra fixa assistida supinada",
+    "primary": "Costas",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0019",
+    "name": "Paralelas assistidas para tríceps",
+    "primary": "Tríceps",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "0009",
+    "name": "Mergulho assistido para peito",
+    "primary": "Peitoral",
+    "equipment": "Máquina"
+  },
+  {
+    "id": "2258",
+    "name": "Caminhada",
+    "primary": "Cardiovascular",
+    "equipment": "Livre"
+  },
+  {
+    "id": "3004",
+    "name": "Caminhada rápida",
+    "primary": "Cardiovascular",
+    "equipment": "Livre"
+  },
+  {
+    "id": "0685",
+    "name": "Corrida",
+    "primary": "Cardiovascular",
+    "equipment": "Livre"
+  },
+  {
+    "id": "2259",
+    "name": "Caminhada na esteira",
+    "primary": "Cardiovascular",
+    "equipment": "Esteira"
+  },
+  {
+    "id": "2197",
+    "name": "Corrida na esteira",
+    "primary": "Cardiovascular",
+    "equipment": "Esteira"
+  },
+  {
+    "id": "3666",
+    "name": "Caminhada inclinada na esteira",
+    "primary": "Cardiovascular",
+    "equipment": "Esteira"
+  },
+  {
+    "id": "0798",
+    "name": "Bicicleta ergométrica",
+    "primary": "Cardiovascular",
+    "equipment": "Bicicleta"
+  },
+  {
+    "id": "5214",
+    "name": "Ciclismo ao ar livre",
+    "primary": "Cardiovascular",
+    "equipment": "Bicicleta"
+  },
+  {
+    "id": "2192",
+    "name": "Elíptico",
+    "primary": "Cardiovascular",
+    "equipment": "Elíptico"
+  },
+  {
+    "id": "1161",
+    "name": "Remo ergométrico",
+    "primary": "Cardiovascular",
+    "equipment": "Remo"
+  },
+  {
+    "id": "0938",
+    "name": "Simulador de escada",
+    "primary": "Cardiovascular",
+    "equipment": "Escada"
+  },
+  {
+    "id": "2311",
+    "name": "Escada ergométrica",
+    "primary": "Cardiovascular",
+    "equipment": "Escada"
+  },
+  {
+    "id": "3893",
+    "name": "Air bike",
+    "primary": "Cardiovascular",
+    "equipment": "Bicicleta"
+  },
+  {
+    "id": "2193",
+    "name": "Bicicleta reclinada",
+    "primary": "Cardiovascular",
+    "equipment": "Bicicleta"
+  }
+]

@@ -23,7 +23,7 @@ with sync_playwright() as pw:
   pdftext=subprocess.check_output(['pdftotext','-layout',str(file),'-'],text=True)
   pageinfo=subprocess.check_output(['pdfinfo',str(file)],text=True);pages=int(re.search(r'Pages:\s+(\d+)',pageinfo).group(1))
   assert all(v.strip() for v in pdftext.split('\f')[:-1]),'página sem texto'
-  assert '0.1-R230' in pdftext,text[-250:]
+  assert '0.1-R241' in pdftext,text[-250:]
   observation=valid(text,pdftext,page)
   note(filename,{'pages':pages,'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),**observation})
   (out/(filename+'.txt')).write_text(pdftext);page.close()

@@ -18,12 +18,12 @@ function egProPdfNativeText(v){
 function egProBuildNativePdf(kind,payload={}) {
   const ctor=globalThis.jspdf?.jsPDF;
   if(typeof ctor!=="function")throw new Error("Motor PDF offline indisponível.");
-  if(!["aderencia","ficha","performance"].includes(kind))throw new Error("Tipo de PDF nativo não suportado.");
+  if(!["aderencia","ficha","performance","historico"].includes(kind))throw new Error("Tipo de PDF nativo não suportado.");
   const cfg=payload.settings||(typeof W6==="function"?W6():{});
   const doc=new ctor({unit:"mm",format:"a4",orientation:"portrait",compress:false});
   const palette={green:"#4d7c0f",blue:"#1d4ed8",slate:"#334155",teal:"#0f766e"};
   const ink=palette[cfg.pdfAccent]||palette.green,muted="#475569",black="#111827",border="#d1d5db",soft="#f8fafc";
-  const title=kind==="performance"?"Relatório de Performance e Controle de Carga":kind==="aderencia"?"Relatório de Frequência e Aderência":"Ficha de Prescrição de Treinamento";
+  const title=kind==="historico"?"Relatório de Histórico de Treinamento":kind==="performance"?"Relatório de Performance e Controle de Carga":kind==="aderencia"?"Relatório de Frequência e Aderência":"Ficha de Prescrição de Treinamento";
   const student=payload.student?.name|| (kind==="aderencia"?(payload.scope?EG_PRO_SCOPE_LABELS[payload.scope]:"Todos os alunos"):"Modelo sem aluno vinculado");
   let y=0;
   const txt=(text,x,yy,size=10,color=black,bold=false)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(color);doc.text(egProPdfNativeText(text),x,yy);};
@@ -76,6 +76,18 @@ function egProBuildNativePdf(kind,payload={}) {
       const label=egProFmtDateBr(a.date)+(a.time?" "+a.time:"")+" | "+(payload.student?.id?"":(studentMap.get(String(a.studentId))||"Aluno não identificado")+" | ")+(a.title||"Sessão de treino")+" | "+(status[a.status]||"Pendente");
       const ls=wrap(label,178,9);need(Math.min(7+ls.length*4.8,220));doc.setDrawColor(border);doc.line(14,y-2,196,y-2);line(label,9,black,false,2);
     }
+  }else if(kind==="historico"){
+    if(!payload.student?.id)throw new Error("Histórico exige aluno selecionado.");
+    const sessions=(payload.sessions||[]).filter(s=>String(s.studentId)===String(payload.student.id)&&s.status==="completed"&&(!payload.from||s.date>=payload.from)&&(!payload.to||s.date<=payload.to));
+    const rows=egProSeriesHistoryRows(sessions);
+    line("Período: "+(payload.from?egProFmtDateBr(payload.from):"histórico disponível")+" a "+(payload.to?egProFmtDateBr(payload.to):"data atual"),9,muted);
+    line(sessions.length+" sessões | "+rows.length+" séries registradas",10,black,true);gap();
+    if(!rows.length)line("Nenhum registro realizado no período.",10,muted);
+    let last="";
+    for(const r of rows){
+      if(last!==r.sessionId){last=r.sessionId;need(18);section(egProFmtDateBr(r.date)+" | "+r.division);}
+      line(r.name+" | Série "+r.series+" | "+r.type+" | "+(r.reps==null?"reps não informadas":r.reps+" reps")+" | "+(r.weightKg==null?"carga não informada":egProNumberBr(r.weightKg)+" kg")+(r.durationSec==null?"":" | "+r.durationSec+" s")+(r.distanceKm==null?"":" | "+egProNumberBr(r.distanceKm)+" km"),8.5);
+    }
   }else if(kind==="performance"){
     const model=egPerfReportModel(payload);
     const table=rows=>{for(const [label,value] of rows){need(8);txt(label,14,y,9,muted);line(value,9,black,true,82);}};
@@ -102,7 +114,7 @@ function egProBuildNativePdf(kind,payload={}) {
     if(!days.length)throw new Error("Divisão selecionada não encontrada.");
     line(p.name+" | Elaborada: "+egProFmtDateBr(String(p.createdAt||p.startDate||"").slice(0,10)),11,black,true);
     const w=cfg.weightUnit==="lb"?"lb":"kg",d=cfg.distanceUnit==="mi"?"mi":"km",hide=Boolean(cfg.pdfPrivacyHideSensitive||cfg.privacyHideSensitive||cfg.pdfHideSensitive);
-    const catalog=new Map((payload.catalog||egProCatalogService.getAll([])).map(e=>[String(e.id),e]));
+    const catalog=new Map((payload.catalog||egProCatalogService.getAll([],true)).map(e=>[String(e.id),e]));
     for(const division of days){
       need(38);gap();section(division.name||"Treino");
       for(const ex of division.exercises||[]){
@@ -129,7 +141,7 @@ function egProBuildNativePdf(kind,payload={}) {
 /** Carrega o catálogo local para a ficha selecionada; não depende de rede. */
 async function egProShareFicha(student,prescription){
   try{
-    const catalog=egProCatalogService.getAll(await egProGetAll("custom_exercises"));
+    const catalog=egProCatalogService.getAll(await egProGetAll("custom_exercises"),true);
     return egProOpenPdfReport("ficha",{student,prescription,catalog,forceNative:true,forcePreviewModal:true});
   }catch(err){
     window.dispatchEvent(new CustomEvent("eg-pro-pdf-preview",{detail:{reportType:"ficha",title:"Ficha de treinamento",error:err?.message||"Não foi possível preparar a ficha."}}));

@@ -1,0 +1,23 @@
+"""Anotações da inspeção visual real em 24/12/2026; não altera result.raw.json."""
+from pathlib import Path
+import json,hashlib
+r=Path('qa/evidence-r200');h=hashlib.sha256(Path('EvoluGym-R215-CANDIDATA.html').read_bytes()).hexdigest()
+def write(path,step,obs):
+ p=r/path/'result.json';p.parent.mkdir(exist_ok=True,parents=True)
+ if p.exists():
+  j=json.load(open(p));assert j['hash']==h,(path,j.get('hash'));j['steps']=[s for s in j.get('steps',[]) if s['step']!=step]
+ else:j={'hash':h,'steps':[],'errors':[]}
+ j['steps'].append({'step':step,'observed':obs});p.write_text(json.dumps(j,ensure_ascii=False,indent=2))
+write('dashboard-visual','DASH-08',{'viewedSixScreens':True,'states':['vazio','3 alunos','100 alunos'],'widths':[390,1366],'distinctKpis':['Alunos ativos','Treinos de hoje','Revisões próximas / vencidas','Aderência (30 dias)','Sessões (30 dias)','Feedbacks registrados'],'clippingObserved':False,'hierarchy':'seis KPIs legíveis, duas colunas mobile; desktop 5+1 inelegante (UX210-14), sem corte dos cartões; rolagem abaixo da dobra','note':'Seis capturas realmente vistas; 0,3,100 alunos. Achado de alinhamento encaminhado à R209.'})
+write('settings-diag-access','DIAG-A14 visual',{'viewedTwelveCaptures':True,'focusVisible':True,'detailsHiddenUntilOpen':True,'themeObserved':['light','dark'],'note':'12 capturas vistas: 390/768/1366, foco contornado verde, Detalhes técnicos/Ocultar detalhes técnicos distintos, barra lateral não sobrepõe título. Informação técnica densa continua limitada à Central.'})
+write('ux-final-surfaces','visual inspection',{'viewed40':True,'emptyStudentHelpful':True,'horizontalScrollTablesExplicit':True,'note':'40 capturas vistas. Últimas ações mensuradas em viewport; tabela de alunos e séries usam rolagem interna, colunas fora da vista inicial. Não equivale a layout satisfatório: UX210-01/08/09 serão corrigidos na R207. Agenda populada pré-seleciona Ângela QA (UX210-05). Textos técnicos e labels dos botões são agenda R209.'})
+pages=json.load(open(r/'pdf-visual-inspection/pages.json'));variants=json.load(open(r/'pdf-variants-visual/pages.json'))
+write('pdf-visual-inspection','PDF-15',{'files':len({p['file'] for p in pages}),'pages':len(pages),'viewedAll':True,'blankPages':sum(p['chars']==0 for p in pages),'badNumbers':sum(p['badNumbers'] for p in pages),'visualLayoutAcceptable':True,'noFalseProgression':True,'finding':'45 relatórios/100 páginas realmente vistas em nove montagens. Gabriel 26 sessões, gráficos e 3 páginas; B sem dados exibe insuficiência sem curva fictícia; estilos profissionais e paginação legíveis, sem corte evidente.'})
+write('pdf-variants-visual','PDF-12',{'pages':len(variants),'files':len({p['file'] for p in variants}),'blank':sum(p['chars']==0 for p in variants),'bad':sum(p['bad'] for p in variants),'viewedAll':True,'visualNoClipping':True,'variants':['unilateral','cardio imperial','1000 sessões','evolução lb','ficha lb','ABC desktop','ABC mobile'],'observed':'20 páginas em duas montagens vistas; 10/12kg e 264kg, cardio 2,49 mi, 1000 sessões 6.825.000 kg ou 15.046.531,5 lb; gráficos e tabelas legíveis.'})
+p=r/'physical-verification/result.json';p.parent.mkdir(exist_ok=True,parents=True)
+j={'hash':h,'reason':'Aparelho físico indisponível; checklist não executado.', 'cases':{
+'TRE-21':{'partial':'30+30 reaberturas em file/HTTP e cronômetros no Chromium; mobile emulado.', 'missing':'Bloqueio de tela, áudio e retomada Android físico.', 'checklist':['Iniciar sessão sintética, descanso 90 s','Bloquear tela 30 s, retomar e conferir relógio/série','Concluir e confirmar histórico único']},
+'PDF-14':{'partial':'100 páginas canônicas e 20 variantes renderizadas e inspecionadas em Chromium.', 'missing':'Diálogo nativo Android, gravação/compartilhamento físico.', 'checklist':['Ativar modo avião em PWA instalada de teste','Gerar PDF pelo botão nativo','Salvar no Android e reabrir; compartilhar em destino de teste']},
+'PWA-03':{'partial':'Manifesto, Service Worker, offline/atualização e recuperação em Chromium.', 'missing':'Instalação real Chrome Android e abertura pelo ícone após encerramento.', 'checklist':['Abrir HTTPS exclusivo de teste e instalar','Cadastrar sintético, fechar e ativar modo avião','Abrir pelo ícone e conferir dados']},
+'UX-06':{'partial':'Touch emulado, matriz de larguras/temas, foco, axe e 40 capturas.', 'missing':'Teclado virtual, rotação, safe-area e TalkBack físico.', 'checklist':['Abrir cadastro/ficha e digitar com teclado real','Girar aparelho e rolar, conferir ações','Voltar após fechar teclado e conferir persistência']}}}
+p.write_text(json.dumps(j,ensure_ascii=False,indent=2))

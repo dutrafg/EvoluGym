@@ -1,0 +1,2 @@
+# R242 — ajuste de hospedagem estática
+O primeiro deploy e redeploy ficaram READY, mas os caminhos de mídia retornaram 404, sem execução do staging nos logs. O diretório public reutiliza exatamente os blobs existentes do mesmo fork (incluindo avisos) e a mesma build R242, sem novo download, alteração dos arquivos ou incorporação ao HTML. A configuração Vercel aponta para public. Conferir HTTP e homologar a reprodução no Android.

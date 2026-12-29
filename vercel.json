@@ -1,6 +1,6 @@
 {
   "framework": null,
   "installCommand": "true",
-  "buildCommand": "node scripts/eg-r242-stage-pwa.cjs",
-  "outputDirectory": "dist-pwa"
+  "buildCommand": "true",
+  "outputDirectory": "public"
 }

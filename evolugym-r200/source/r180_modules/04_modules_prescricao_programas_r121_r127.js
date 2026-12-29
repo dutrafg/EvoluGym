@@ -305,7 +305,7 @@ function EgProCatalogPicker({ context, customExs = [], multiSelect = false, onAd
             const checked = multiSelect && selected.some(x => x.id === item.id);
             return Z9.jsxs("div", {
               "data-catalog-id": item.id,
-              style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, padding: "7px 9px", borderRadius: 9, border: "1px solid var(--sep-op)", background: checked ? "var(--acc-soft)" : "var(--bg-el)" },
+              style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap:"wrap", padding: "7px 9px", borderRadius: 9, border: "1px solid var(--sep-op)", background: checked ? "var(--acc-soft)" : "var(--bg-el)" },
               children: [
                 multiSelect
                   ? Z9.jsxs("label", {
@@ -323,6 +323,7 @@ function EgProCatalogPicker({ context, customExs = [], multiSelect = false, onAd
                       style: { fontSize: "0.82rem", flex: 1, minWidth: 0, overflowWrap: "anywhere" },
                       children: [Z9.jsx("strong", { children: item.name }), " · ", item.muscle, item.equipment ? ` · ${item.equipment}` : ""]
                     }),
+                Z9.jsx(EgR242Media,{item},item.id),
                 Z9.jsx("button", {
                   type: "button",
                   className: "eg-btn eg-btn-sm",
@@ -1071,6 +1072,7 @@ function EgPrescricaoModule() {
                     ]
                   }),
 
+                  Z9.jsx(EgR242Media,{item:ex},ex.catalogId||ex.id),
                   Z9.jsxs("div", {
                     className: "eg-builder-meta-grid",
                     style: { marginBottom: 10 },
@@ -1833,6 +1835,7 @@ function EgProgramasModule() {
                           return Z9.jsxs("div", {
                             style: { padding: 12, marginBottom: 10, borderRadius: 10, background: "var(--surface)", border: "1px solid var(--sep-op)" },
                             children: [
+                              Z9.jsx(EgR242Media,{item:ex},ex.catalogId||ex.id),
                               Z9.jsxs("div", {
                                 className: "eg-pro-actions",
                                 style: { justifyContent: "space-between", marginBottom: 8 },

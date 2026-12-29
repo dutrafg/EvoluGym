@@ -4167,3 +4167,6 @@ Backup cifrado opcional, catálogo suplementar opt-in, fichas/modelos e associa�
 
 ## 0.1-R241 — publicação beta autorizada
 Escopo congelado; compactação sem perdas de cinco literais JSON, validação EDX corrigida, cache PWA R241. Publicação expressamente autorizada após divulgação das pendências. Ver EVOLUGYM-R241.md.
+
+## 0.1-R242 — integração de mídia no fork não comercial
+Biblioteca, seleção, ficha/programa e execução compartilham visualizador por ID. Carregamento explícito de MP4/WebP da pasta original do fork; cache local limitado, fallback sem bloquear treino, créditos. Staging Vercel explícito. Nenhuma mídia nova no Git e nenhuma outra função adicionada.

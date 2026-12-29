@@ -811,6 +811,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                         ]
                       }),
 
+                      Z9.jsx(EgR242Media,{item:typeof substitutions[`${safeDayIdx}::${currentEx.id}`]==="string"?null:currentActual},currentActual.catalogId||currentEx.id),
                       lastExercise && Z9.jsx("p", { className: "eg-muted", "data-eg-exercise-history": true, children: `Última execução (${egProFmtDateBr(lastExercise.date)}): ${lastExercise.exercise.sets.filter(st => st.done).map(st => egProHistorySetText(lastExercise.exercise,st,wUnit,dUnit)).join(" · ")}` }),
                       showSubBox && Z9.jsxs("div", {
                         style: { marginBottom: 10, padding: 10, borderRadius: 10, background: "var(--bg-el)", border: "1px solid var(--sep-op)" },

@@ -56,3 +56,6 @@ frontend/ios/App/WatchCore/.build/
 /dist/
 .wrangler/
 .taste-skill/
+
+# R242: artefato temporário do build Vercel
+/dist-pwa/

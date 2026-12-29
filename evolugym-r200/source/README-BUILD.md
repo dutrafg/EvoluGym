@@ -58,3 +58,7 @@ Build: `python3 source/build_r241.py -o output/R241-CANDIDATA.html --pwa-output 
 Compactação sem perdas dos cinco literais JSON do núcleo (Python padrão, decoder JS síncrono, sem eval ou serviços remotos); o código e o catálogo canônico são preservados. EDX: branco não converte para zero e arredondamento não admite magnitude não finita. Cache e manifesto R241. A R240 original continua disponível como checkpoint separado.
 Testes locais: `python -m unittest discover -s qa -p 'test*.py' -v` e `node --test qa/test-normalization.cjs qa/test_edx_r241.cjs`.
 Para homologar: repetir testes de navegador, incluindo `python qa/run_regression_r241.py --previous qa/fixtures-r200 --workers 3`, provas complementares e matriz de 309 critérios sem afrouxar o gate. Executores herdados usam Chromium em /tmp/chromium; configurar para um executável Chromium válido. As provas R240 não são evidências da R241. Não publicar com testes bloqueados.
+
+## R242 — mídia sob demanda
+`python source/build_r242.py -o output/R242-CANDIDATA.html --pwa-output pwa/index.html`.
+A build PWA publicada na raiz é servida pelo staging `node scripts/eg-r242-stage-pwa.cjs` na raiz do repositório, que exige os 6.554 pares originais já existentes no Git e preserva os avisos. O HTML independente permanece sem mídia embutida; o cache offline depende do navegador. Uso somente conforme os avisos de licença. Testes: `node --test qa/test_media_r242.cjs qa/test-normalization.cjs qa/test_edx_r241.cjs` em evolugym-r200.

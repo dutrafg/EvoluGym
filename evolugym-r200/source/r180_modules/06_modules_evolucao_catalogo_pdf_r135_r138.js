@@ -852,7 +852,7 @@ function EgProCatalogPage() {
             ]
           }),
 
-          Z9.jsxs("label",{className:"eg-pro-actions",children:[Z9.jsx("input",{type:"checkbox",checked:expanded,onChange:e=>{setExpanded(e.target.checked);setLimit(30);}}),"Incluir catálogo ampliado (Trainer, sem mídias)"]}),
+          Z9.jsxs("label",{className:"eg-pro-actions",children:[Z9.jsx("input",{type:"checkbox",checked:expanded,onChange:e=>{setExpanded(e.target.checked);setLimit(30);}}),"Incluir catálogo ampliado (Trainer)"]}),
           showArchived && Z9.jsx("section",{className:"eg-card",children:customs.filter(c=>c.archived).map(c=>Z9.jsxs("div",{children:[c.name," ",Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>archiveCustom(c.id,false),children:"Restaurar "+c.name})]},c.id))}),
           visible.length === 0
             ? Z9.jsx("div", { className: "eg-empty", children: "Nenhum exercício corresponde aos filtros selecionados." })
@@ -893,6 +893,7 @@ function EgProCatalogPage() {
                       archiveCustomId===ex.id ? Z9.jsxs(Z9.Fragment,{children:[Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>archiveCustom(ex.id,true),children:"Confirmar arquivamento"}),Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setArchiveCustomId(null),children:"Cancelar"})]}) : Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setArchiveCustomId(ex.id),children:"Arquivar"})
                     ]}),
                     ex.commonErrors && Z9.jsx("p",{className:"eg-muted",children:"Erros comuns: "+ex.commonErrors}),
+                    Z9.jsx(EgR242Media,{item:ex},ex.id),
                     ex.media && Z9.jsxs("div",{children:[Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setPreviewMediaId(previewMediaId===ex.id?null:ex.id),children:previewMediaId===ex.id?"Fechar mídia":"Mídia local"}),previewMediaId===ex.id&&Z9.jsx("img",{src:ex.media.data,alt:"Mídia local de "+ex.name,loading:"lazy",style:{maxWidth:"100%",maxHeight:250,objectFit:"contain"}})]}),
                     ex.guidance && Z9.jsx("p", {
                       style: { margin: 0, fontSize: "0.78rem", color: "var(--label-2)", lineHeight: 1.4 },

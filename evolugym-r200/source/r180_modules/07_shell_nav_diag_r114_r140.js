@@ -213,7 +213,7 @@ function EgAdaptiveShell() {
 
   const loc = ct();
   const nav = ut();
-  const [sidebarState, setSidebarState] = X9.useState(() => localStorage.getItem(EG_PRO_SIDEBAR_KEY) || "expanded");
+  const [sidebarState, setSidebarState] = X9.useState(() => egProSafeStorageGet(EG_PRO_SIDEBAR_KEY, "expanded"));
   const [drawerOpen, setDrawerOpen] = X9.useState(false);
   const [profile, setProfile] = X9.useState(() => egProGetModuleProfile());
 
@@ -247,7 +247,7 @@ function EgAdaptiveShell() {
   function toggleSidebar() {
     setSidebarState(prev => {
       const next = prev === "collapsed" ? "expanded" : "collapsed";
-      localStorage.setItem(EG_PRO_SIDEBAR_KEY, next);
+      egProSafeStorageSet(EG_PRO_SIDEBAR_KEY, next);
       return next;
     });
   }

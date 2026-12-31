@@ -62,3 +62,33 @@ Para homologar: repetir testes de navegador, incluindo `python qa/run_regression
 ## R242 — mídia sob demanda
 `python source/build_r242.py -o output/R242-CANDIDATA.html --pwa-output pwa/index.html`.
 A build PWA publicada na raiz é servida pelo staging `node scripts/eg-r242-stage-pwa.cjs` na raiz do repositório, que exige os 6.554 pares originais já existentes no Git e preserva os avisos. O HTML independente permanece sem mídia embutida; o cache offline depende do navegador. Uso somente conforme os avisos de licença. Testes: `node --test qa/test_media_r242.cjs qa/test-normalization.cjs qa/test_edx_r241.cjs` em evolugym-r200.
+
+## R243 — integração seletiva do Trainer R138
+Compilar na raiz `evolugym-r200`:
+`python source/build_r243.py -o output/R243-TESTE.html --pwa-output pwa/index.html`.
+A revisão não altera nomes de bancos, esquema IndexedDB ou IDs. Modelos reutilizáveis
+são guardados opcionalmente em settings.seriesProtocols (diário de preferências e backup integral).
+O HTML portátil funciona sem servidor e não embute mídias de exercícios; o alvo PWA
+preserva o suporte R242 na origem autorizada. Não executar scripts de build anteriores
+sobre os módulos R243. Ver RELATORIO-R243.md e EVIDENCIAS-R243. Não publicar sem autorização.
+
+## R244
+Base recuperada: pacote EvoluGym Professional R243, mantido inalterado no arquivo original. O Trainer R138 continua congelado.
+```bash
+python source/build_r244.py -o EvoluGym-Professional-R244-TESTE.html --pwa-output pwa/index.html
+```
+Mudanças: registro misto tempo/repetições por série, mapas musculares locais (MuscleMap MIT, ver NOTICE.md), backup incremental autocontido com SHA-256 e AES-GCM opcional, emissão binária de ficha e evolução, diário e checkpoints. PWA e HTML portátil usam a mesma fonte; no HTML, armazenamento é separado por origem/arquivo. Teste com dados fictícios; exporte cópia antes de qualquer restauração.
+
+## R245 — acabamento visual e recuperação segura
+Build: `python source/build_r245.py -o output/R245-CANDIDATA.html --pwa-output pwa/index.html`.
+Preserva os módulos, banco e IDs da R244, mantendo o acabamento do pacote polido.
+As preferências visuais descartáveis toleram falha; rascunhos e restauração não.
+O worker R245 usa cache novo e recarrega recursos no momento da instalação; a ativação
+continua condicionada ao encerramento do atendimento. Não limpa o cache de mídia R242.
+O alvo produtivo usa public/ e os arquivos PWA na raiz; não recria nem transfere mídias.
+Testes: `node --test qa/test*.cjs`, `python -m unittest discover -s qa -p 'test*.py'`,
+`python qa/trainer_r245_ui.py output/R245-CANDIDATA.html evidencia-ui`,
+`python qa/storage_regression_r245.py output/R245-CANDIDATA.html evidencia-storage`,
+`python qa/pwa_diagnostic_r245.py output/R245-CANDIDATA.html /caminho/pwa-anterior pwa evidencia-pwa 242`
+(último argumento é a revisão de base; 244 por padrão). Ajuste EG_CHROMIUM conforme o navegador.
+As evidências históricas não constituem aprovação da R245. Consulte EVOLUGYM-R245.md.

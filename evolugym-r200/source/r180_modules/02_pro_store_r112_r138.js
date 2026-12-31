@@ -25,6 +25,15 @@ const EG_PRO_PROFILE_KEY = "eg_pro_module_profile_v1";
 const EG_PRO_SIDEBAR_KEY = "eg_pro_sidebar_state_v1";
 const EG_PRO_DRAFT_PREFIX = "eg_pro_draft_";
 
+/** R245 — Tolerância a falhas somente nas preferências visuais descartáveis.
+ * Não utilizar estas funções para rascunhos, restauração ou confirmação de backup. */
+function egProSafeStorageGet(key, fallback = null) {
+  try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch { return fallback; }
+}
+function egProSafeStorageSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
 /** Data civil local: datas de agenda e sessão não devem virar no meio da noite UTC. */
 function egProLocalDateIso(date = new Date()) {
   const d = date instanceof Date ? date : new Date(date);
@@ -79,7 +88,7 @@ function egProHistorySetText(ex, st, wUnit, dUnit) {
   const sem=egProExerciseSemantics(ex);
   const w = st.weightLeftKg != null ? `E ${egFmtWeight(st.weightLeftKg,wUnit)} / D ${egFmtWeight(st.weightRightKg,wUnit)}` : egFmtWeight(st.weightKg||0,wUnit);
   const primary=ex.block==="cardiovascular" || ex.mode==="cardio" ? `${st.durationSec||0}s · ${egFromKm(st.distanceKm||0,dUnit)} ${dUnit||"km"}` :
-    sem.isometric ? `${st.durationSec||0}s de isometria · carga adicional ${w}` :
+    egR244IsTimed(ex,st) ? `${st.durationSec||0}s por tempo · carga ${w}` :
     sem.assisted ? `${st.reps} reps · assistência ${w}` :
     sem.bodyweight ? `${st.reps} reps · carga adicional ${w}` : `${w} × ${st.reps}`;
   return [primary,(ex.block==="cardiovascular"||ex.mode==="cardio")?"Média "+egProFmtSpeed(egProCardioSpeed(st.distanceKm,st.durationSec),dUnit):"",egProMethodSetSuffix(ex,st)].filter(Boolean).join(" · ");
@@ -337,6 +346,7 @@ async function egProPut(storeName, record, dbName = EG_PRO_DB_NAME) {
   if (["prescriptions", "programs"].includes(storeName)) item = egProNormalizeTrainingRecord(item, true);
   if (storeName==="custom_exercises" && item.media != null) item.media=egProValidateCustomMedia(item.media);
   await egProTx(storeName, "readwrite", store => store.put(item), dbName);
+  if(dbName===EG_PRO_DB_NAME&&EG_PRO_STORES.includes(storeName))egR243MarkBackup(storeName);
   return item;
 }
 
@@ -473,7 +483,9 @@ async function egProSaveCycleAtomic(record, previous=null, dbName=EG_PRO_DB_NAME
 }
 
 async function egProDelete(storeName, id, dbName = EG_PRO_DB_NAME) {
+  if(dbName===EG_PRO_DB_NAME&&EG_PRO_STORES.includes(storeName)&&typeof W6==="function"&&W6().autoBackup&&!egProRestoring)await egProBackupHistorySave(await egProExportBackup(),"preventivo");
   await egProTx(storeName, "readwrite", store => store.delete(id), dbName);
+  if(dbName===EG_PRO_DB_NAME&&EG_PRO_STORES.includes(storeName))egR243MarkBackup(storeName);
   return true;
 }
 
@@ -672,7 +684,7 @@ function egProCalc1RM(weightKg, reps, formula) {
 /** Sugestões conservadoras de progressão a partir da sessão real, nunca aplicadas automaticamente.
  * Trabalha somente com séries de força comparáveis e sem substituições. */
 const EG_PRO_PROGRESSION_MODELS=[["double","Progressão dupla"],["linear","Progressão linear"],["rir","Por RIR"],["greyskull","Greyskull LP"],["training_max","Training max"],["percent_1rm","Percentual de 1RM"]];
-function egProProgressionSuggestions(prescription,session,{model="double",incrementKg=2.5,percent=75,formula="epley"}={}) {
+function egProProgressionSuggestions(prescription,session,{model="double",incrementKg=2.5,percent=75,formula="epley",byEquipment=false}={}) {
   const out=[];
   if(!prescription||!session||session.status!=="completed"||session.prescriptionId!==prescription.id||
      session.studentId!==prescription.studentId||Number(session.prescriptionVersion)!==Number(prescription.version||1)||
@@ -680,10 +692,12 @@ function egProProgressionSuggestions(prescription,session,{model="double",increm
      !Number.isFinite(percent)||percent<30||percent>90)return out;
   const day=prescription.days?.[session.dayIdx];if(!day)return out;
   for(const ex of day.exercises){
+    const stepKg=byEquipment?egR243EquipmentIncrement(ex.equipment,incrementKg):incrementKg;
+    if(!Number.isFinite(stepKg)||stepKg<=0)continue;
     const snap=session.exercises?.find(x=>x.exerciseId===ex.id),sem=egProExerciseSemantics(ex);
-    const working=(ex.sets||[]).map((st,index)=>({st,index})).filter(({st})=>!["aquecimento","preparatoria"].includes(st.type));
+    const working=(ex.sets||[]).map((st,index)=>({st,index})).filter(({st})=>!["aquecimento","preparatoria"].includes(st.type)&&!egR244IsTimed(ex,st));
     if(!snap||snap.substituted||sem.assisted||sem.bodyweight||sem.isometric||ex.unilateral||ex.block==="cardiovascular"||ex.mode==="cardio"||egProGroupId(ex)||EG_PRO_INTRA_METHODS.includes(ex.method)||!working.length)continue;
-    const pairs=working.map(({st,index})=>({st,index,actual:snap.sets?.find(x=>x.setIndex===index+1&&x.done)}));
+    const pairs=working.map(({st,index})=>({st,index,actual:snap.sets?.find(x=>x.setIndex===index+1&&x.done&&!egR244IsTimed(ex,x))}));
     if(pairs.some(({actual})=>!actual||!Number.isInteger(Number(actual.reps))||Number(actual.reps)<1||!Number.isFinite(Number(actual.weightKg))||Number(actual.weightKg)<=0))continue;
     const ranges=pairs.map(({st})=>String(st.progressionRange||st.reps).split(/[-–]/).map(Number));
     if(ranges.some(r=>r.length>2||r.some(n=>!Number.isInteger(n)||n<1||n>500)||r[0]>r[r.length-1]))continue;
@@ -697,21 +711,21 @@ function egProProgressionSuggestions(prescription,session,{model="double",increm
     if(model==="training_max"||model==="percent_1rm"){
       if(pairs.some(({actual})=>Number(actual.reps)>10))continue;
       reference=Math.max(...pairs.map(({actual})=>egProCalc1RM(actual.weightKg,actual.reps,formula)))*(model==="training_max"?.9:1);
-      const load=round(Math.floor(reference*percent/100/incrementKg)*incrementKg);
+      const load=round(Math.floor(reference*percent/100/stepKg)*stepKg);
       if(load<=0||load>1000)continue;
       reason=`${percent}% de ${model==="training_max"?"training max (90% do 1RM estimado)":"1RM estimado"} de ${round(reference)} kg, arredondado para baixo. Referência, não medição real.`;
       changes=pairs.map(({st,index})=>({index,fromKg:st.weightKg??0,fromReps:st.reps,weightKg:load,reps:String(st.reps)}));
     } else {
-      const jump=model==="greyskull"&&Number(pairs.at(-1).actual.reps)>=2*Number(String(pairs.at(-1).st.reps).split(/[-–]/)[0])?2*incrementKg:incrementKg;
+      const jump=model==="greyskull"&&Number(pairs.at(-1).actual.reps)>=2*Number(String(pairs.at(-1).st.reps).split(/[-–]/)[0])?2*stepKg:stepKg;
       reason=model==="double"?(allTop?"Todas as séries no topo da faixa com esforço informado; elevar carga e retornar à base.":"Mesma carga, aumentar uma repetição sem ultrapassar a faixa.") :
-        model==="rir"?"Reserva informada acima do alvo; incremento conservador.":model==="greyskull"&&jump>incrementKg?"Última série atingiu pelo menos o dobro do alvo registrado; sugestão de incremento duplo.":"Alvo de repetições atingido e reserva adequada; incremento informado.";
+        model==="rir"?"Reserva informada acima do alvo; incremento conservador.":model==="greyskull"&&jump>stepKg?"Última série atingiu pelo menos o dobro do alvo registrado; sugestão de incremento duplo.":"Alvo de repetições atingido e reserva adequada; incremento informado.";
       changes=pairs.map(({st,actual,index},i)=>{
         const w=Number(actual.weightKg),range=ranges[i],target=model==="double"?(allTop?range[0]:Math.min(range.at(-1),Number(actual.reps)+1)):st.reps;
         return {index,fromKg:st.weightKg??0,fromReps:st.reps,weightKg:round(w+(model==="double"&&!allTop?0:jump)),reps:String(target),...(model==="double"?{progressionRange:range.join("-")}:{})};
       });
     }
     if(changes.some(x=>x.weightKg>1000)||!changes.some(x=>Number(x.fromKg)!==x.weightKg||String(x.fromReps)!==x.reps))continue;
-    out.push({exerciseId:ex.id,name:ex.name,model,reason,referenceKg:reference,dayIdx:session.dayIdx,changes});
+    out.push({exerciseId:ex.id,name:ex.name,model,reason:reason+(byEquipment?" Incremento-base por equipamento: "+stepKg+" kg.":""),referenceKg:reference,dayIdx:session.dayIdx,changes});
   }
   return out;
 }
@@ -852,6 +866,8 @@ function egProAnalyzePrescription(prescription) {
       const sets = Array.isArray(ex.sets) ? ex.sets : [];
       if (!sets.length) errors.push(`"${ex.name}" não possui séries prescritas.`);
       for (const s of sets) {
+        if(s.trackingMode!==undefined&&!["time","reps"].includes(s.trackingMode))errors.push("Forma de registro inválida em "+ex.name+".");
+        if(s.trackingMode==="time"&&!sem.isometric&&!egR244CanMix(ex))errors.push("Série por tempo incompatível com o método em "+ex.name+".");
         totalSets++;
         const isWorking = !["aquecimento", "preparatoria"].includes(s.type);
         if (isWorking) {
@@ -873,7 +889,7 @@ function egProAnalyzePrescription(prescription) {
           cardioDistanceKm += dKm;
           cardioDurationSec += dur;
           estDurationSec += dur + rest;
-        } else if (sem.isometric) {
+        } else if (egR244IsTimed(ex,s)) {
           const duration = Number(s.durationSec || 0);
           if (!Number.isInteger(duration) || duration < 1 || duration>86400) errors.push(`Duração isométrica ausente ou inválida em "${ex.name}".`);
           if([s.weightKg,s.weightLeftKg,s.weightRightKg].some(v=>v!=null&&v!==""&&(!Number.isFinite(Number(v))||Number(v)<0||Number(v)>1000)))errors.push(`Carga isométrica fora do intervalo em "${ex.name}".`);
@@ -1053,6 +1069,7 @@ try {
 
 function egProNotifySync(storeName, action = "write") {
   const payload = { store: storeName, action, at: Date.now() };
+  if(EG_PRO_STORES.includes(storeName)||["demo-change","restore"].includes(action))egR243MarkBackup(storeName);
   try { _egProBc?.postMessage(payload); } catch {}
   try { localStorage.setItem("evolugym-pro-sync-ping", JSON.stringify(payload)); } catch {}
 }
@@ -1127,7 +1144,7 @@ function egProQueuePrescriptionDraft(key,raw){
     const db=await egProOpenDB();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction(EG_PRO_ACTIVE_DRAFT_STORE,"readwrite"),st=tx.objectStore(EG_PRO_ACTIVE_DRAFT_STORE),id=egProPrescriptionJournalId(key),req=st.get(id);let reason;
-      tx.oncomplete=()=>{db.close();resolve(true);};tx.onabort=()=>{db.close();reject(reason||tx.error||new Error("Rascunho não gravado em IndexedDB."));};
+      tx.oncomplete=()=>{db.close();if(prior!==raw)egR243MarkBackup("rascunho");resolve(true);};tx.onabort=()=>{db.close();reject(reason||tx.error||new Error("Rascunho não gravado em IndexedDB."));};
       req.onsuccess=()=>{
         if(req.result&&req.result.raw!==prior){reason=new Error("Rascunho alterado em outro contexto. Reabra antes de editar.");tx.abort();return;}
         st.put({id,raw,updatedAt:new Date().toISOString()});
@@ -1142,8 +1159,15 @@ async function egProHydratePrescriptionDrafts(){
   const rows=await egProGetAll(EG_PRO_ACTIVE_DRAFT_STORE,EG_PRO_DB_NAME,true),prefix="prescription:"+EG_PRO_DRAFT_PREFIX,seen=new Set();
   for(const row of rows.filter(x=>x.id.startsWith(prefix))){
     const key=row.id.slice("prescription:".length);seen.add(key);
+    // IndexedDB é a fonte durável. Falha de leitura ou gravação bloqueia a
+    // inicialização, sem substituir o diário por um estado vazio.
     if(row.raw===null)localStorage.removeItem(key);
-    else if(typeof row.raw==="string"&&JSON.parse(row.raw).studentId===key.slice(EG_PRO_DRAFT_PREFIX.length))localStorage.setItem(key,row.raw);
+    else {
+      const draft=egProParseStoredDraft(row.raw,key);
+      if(draft.studentId!==key.slice(EG_PRO_DRAFT_PREFIX.length))
+        throw new Error("Identidade do rascunho durável divergente; preserve os dados.");
+      localStorage.setItem(key,row.raw);
+    }
   }
   // Migração não destrutiva dos rascunhos anteriores à existência do diário.
   for(const key of egProDraftKeys().filter(k=>k.startsWith(EG_PRO_DRAFT_PREFIX)&&!seen.has(k))){
@@ -1164,8 +1188,8 @@ function egProQueueDurableDraft(draft,owner){
     const db=await egProOpenDB();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction([EG_PRO_ACTIVE_DRAFT_STORE,"sessions"],"readwrite"),store=tx.objectStore(EG_PRO_ACTIVE_DRAFT_STORE);
-      let reason=null;
-      tx.oncomplete=()=>{db.close();resolve(true);};
+      let reason=null,changed=false;
+      tx.oncomplete=()=>{db.close();if(changed)egR243MarkBackup("serie");resolve(true);};
       tx.onabort=()=>{db.close();reject(reason||tx.error||new Error("Diário de atendimento não gravado."));};
       const q=store.get("active"),closed=store.get("closed:"+snapshot.sessionId),finished=tx.objectStore("sessions").get(snapshot.sessionId);
       finished.onsuccess=()=>{
@@ -1173,6 +1197,7 @@ function egProQueueDurableDraft(draft,owner){
         if(finished.result||closed.result||current?.closedSessionId===snapshot.sessionId||current?.draft&&current.draft.writeToken!==owner.writeToken){
           reason=new Error("Diário alterado em outro contexto.");tx.abort();return;
         }
+        changed=JSON.stringify(current?.draft?.completedSets)!==JSON.stringify(snapshot.completedSets)||JSON.stringify(current?.draft?.setEdits)!==JSON.stringify(snapshot.setEdits);
         store.put({id:"active",draft:snapshot,closedSessionId:current?.closedSessionId||null});
       };
     });
@@ -1263,14 +1288,28 @@ function egProDraftKeys() {
   return Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(k=>k && (k===EG_PRO_SESSION_DRAFT_STORAGE||k.startsWith(EG_PRO_DRAFT_PREFIX)));
 }
 function egProRawDraftSnapshot() {return egProDraftKeys().map(k=>[k,localStorage.getItem(k)]);}
-function egProReadDraftPayload() {
-  const raw=egProRawDraftSnapshot();
-  return {active:JSON.parse(raw.find(([k])=>k===EG_PRO_SESSION_DRAFT_STORAGE)?.[1]||"null"),
-    prescriptions:raw.filter(([k])=>k.startsWith(EG_PRO_DRAFT_PREFIX)).map(([k,v])=>({studentId:k.slice(EG_PRO_DRAFT_PREFIX.length),draft:JSON.parse(v)}))};
+/** Lê rascunhos estritamente: nunca gera uma cópia válida omitindo JSON corrompido. */
+function egProParseStoredDraft(raw,key) {
+  let draft;
+  try { draft=JSON.parse(raw); } catch { throw new Error("Rascunho corrompido ("+key+"). Backup bloqueado; preserve o armazenamento."); }
+  if(!draft||typeof draft!=="object"||Array.isArray(draft)||typeof raw!=="string")
+    throw new Error("Rascunho inválido ("+key+"). Nenhum dado foi descartado.");
+  return draft;
 }
+function egProReadDraftPayload() {
+  const raw=egProRawDraftSnapshot(),active=raw.find(([k])=>k===EG_PRO_SESSION_DRAFT_STORAGE);
+  return {active:active?egProParseStoredDraft(active[1],active[0]):null,
+    prescriptions:raw.filter(([k])=>k.startsWith(EG_PRO_DRAFT_PREFIX)).map(([k,v])=>({studentId:k.slice(EG_PRO_DRAFT_PREFIX.length),draft:egProParseStoredDraft(v,k)}))};
+}
+/** Aplica o snapshot sem remover previamente os rascunhos que serão mantidos.
+ * Qualquer exceção alcança o rollback; o diário só é limpo após a recuperação. */
 function egProRestoreRawDraftSnapshot(raw) {
-  for(const k of egProDraftKeys())localStorage.removeItem(k);
-  for(const [k,v] of raw||[])if(v!==null)localStorage.setItem(k,v);
+  const expected=new Map((raw||[]).filter(([,v])=>v!==null));
+  for(const [k,v] of expected)if(localStorage.getItem(k)!==v)localStorage.setItem(k,v);
+  for(const k of egProDraftKeys())if(!expected.has(k))localStorage.removeItem(k);
+  const actual=new Map(egProRawDraftSnapshot());
+  if(actual.size!==expected.size||[...expected].some(([k,v])=>actual.get(k)!==v))
+    throw new Error("Gravação dos rascunhos incompleta. Restauração bloqueada.");
 }
 function egProApplyDraftPayload(drafts) {
   const raw=[];
@@ -1458,7 +1497,22 @@ async function egProWithRestoreLock(fn) {
 }
 
 async function egProExportBackup(dbName = EG_PRO_DB_NAME, opts = {}) {
-  if(dbName===EG_PRO_DB_NAME)await egProPrescriptionDraftChain;
+  if(dbName===EG_PRO_DB_NAME){
+    await egProPrescriptionDraftChain;
+    await egProDraftWriteChain;
+    // Não emitir uma cópia integral incompleta quando a camada local divergir
+    // da gravação durável já confirmada. Reabrir permite hidratar o diário.
+    const rows=await egProGetAll(EG_PRO_ACTIVE_DRAFT_STORE,EG_PRO_DB_NAME,true);
+    const prefix="prescription:"+EG_PRO_DRAFT_PREFIX;
+    for(const row of rows.filter(x=>x.id.startsWith(prefix))){
+      const key=row.id.slice("prescription:".length);
+      if(localStorage.getItem(key)!==row.raw)
+        throw new Error("Rascunho local divergente do diário. Reabra o aplicativo antes de exportar.");
+    }
+    const active=rows.find(x=>x.id==="active");
+    if(active?.draft&&!localStorage.getItem(EG_PRO_SESSION_DRAFT_STORAGE))
+      throw new Error("Atendimento durável ausente da camada local. Reabra antes de exportar.");
+  }
   const data = await (async()=>{
     const db=await egProOpenDB(dbName);
     return new Promise((resolve,reject)=>{
@@ -1673,17 +1727,19 @@ async function egProMaybeAutoBackup() {
   egProAutoBackupPending=navigator.locks.request("eg-pro-backup-history",{ifAvailable:true},async lock=>{
     if(!lock || !W6().autoBackup || egProRestoring)return false;
     const day=egProLocalDateIso();
-    if(localStorage.getItem("eg_pro_auto_backup_day")===day)return false;
+    const pending=localStorage.getItem(EG_R243_PENDING_BACKUP);
+    if(!pending&&localStorage.getItem("eg_pro_auto_backup_day")===day)return false;
     try {
       const text=await egProExportBackup();
       if(egProRestoring || await egProReadRestoreJournal())return false;
       await egProBackupHistorySave(text,"automatico");
       localStorage.setItem("eg_pro_auto_backup_day",day);
+      if(pending&&localStorage.getItem(EG_R243_PENDING_BACKUP)===pending)localStorage.removeItem(EG_R243_PENDING_BACKUP);
       localStorage.removeItem("eg_pro_auto_backup_failure");
       window.dispatchEvent(new Event("eg-pro-backup-history"));
       return true;
     }catch(err){
-      localStorage.setItem("eg_pro_auto_backup_failure","Não foi possível guardar a cópia automática. Exporte manualmente.");
+      try { localStorage.setItem("eg_pro_auto_backup_failure","Não foi possível confirmar a cópia automática. Exporte manualmente."); } catch { console.warn("Não foi possível registrar falha da cópia automática.",err); }
       window.dispatchEvent(new Event("eg-pro-backup-history"));
       return false;
     }
@@ -1735,6 +1791,8 @@ async function egProImportBackupUnlocked(jsonText, dbName, opts) {
   const prevSettings = typeof W6 === "function" ? W6() : null;
   if(live){
     await egProPrescriptionDraftChain;
+    await egProDraftWriteChain;
+    egProReadDraftPayload();
     const j={id:"pending",kind:"restore-v1",snapshot,prevLegacy,prevLibrary,prevFavoritesRaw,prevModuleProfileRaw,prevSettings,prevDraftsRaw:egProRawDraftSnapshot()};
     await egProTx(EG_PRO_RESTORE_JOURNAL,"readwrite",st=>st.add(j));
   }
@@ -1853,6 +1911,7 @@ globalThis.__EG_PRO__ = {
   seedPrograms: egProSeedProgramsIfEmpty,
   calc1RM: egProCalc1RM,
   calcTUT: egProCalcTUT,
+  trainer243: {normalizeProtocols:egR243NormalizeProtocols,applyProtocol:egR243ApplyProtocol,builtinProtocols:egR243BuiltinProtocols,quickSeries:egR243QuickSeries,muscleVolume:egR243MuscleVolume,equipmentIncrement:egR243EquipmentIncrement,progression:egProProgressionSuggestions},
   calcPlates: egProCalcPlates,
   analyzePrescription: egProAnalyzePrescription,
   calcAdherence: egProCalcAdherence,

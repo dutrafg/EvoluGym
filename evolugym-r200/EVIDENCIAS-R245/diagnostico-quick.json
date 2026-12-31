@@ -1,0 +1,2006 @@
+{
+  "schema": "evolugym-diagnostic-v2",
+  "runId": "run_1798681697739_giza",
+  "revision": "0.1-R245",
+  "mode": "quick",
+  "moduleFilter": "all",
+  "cancelled": false,
+  "startedAt": "2026-12-31T01:48:17.739Z",
+  "finishedAt": "2026-12-31T01:48:18.022Z",
+  "durationMs": 283,
+  "environment": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36",
+    "protocol": "file:",
+    "online": true,
+    "viewport": "1280x850"
+  },
+  "counts": {
+    "PASS": 27,
+    "FAIL": 0,
+    "WARN": 0,
+    "BLOCKED": 0,
+    "MANUAL": 0,
+    "SKIPPED": 0
+  },
+  "total": 27,
+  "checks": [
+    {
+      "id": "settings",
+      "title": "Preferências e limites",
+      "module": "Configurações e UX",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "U6({...K6,rest:120}).rest===120 | e",
+      "observed": "U6({...K6,rest:120}).rest===120 → true | e → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "U6({...K6,rest:120}).rest===120",
+          "operador": "===",
+          "esperado": 120,
+          "observado": 120,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "U6({...K6,rest:120}).rest===120",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "e",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "e",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 2,
+        "traceCount": 4
+      },
+      "status": "PASS",
+      "durationMs": 1,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "quarantine",
+      "title": "Isolamento de histórico inconsistente",
+      "module": "Armazenamento e Backup",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "r.find(e=>e.id===t.id).blocked&&r.find(e=>e.id===n.id).sessions===0 | i",
+      "observed": "r.find(e=>e.id===t.id).blocked&&r.find(e=>e.id===n.id).sessions===0 → true | i → true",
+      "assertions": [
+        {
+          "tipo": "predicado",
+          "expressão": "r.find(e=>e.id===t.id).blocked",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "r.find(e=>e.id===n.id).sessions===0",
+          "operador": "===",
+          "esperado": 0,
+          "observado": 0,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "r.find(e=>e.id===t.id).blocked&&r.find(e=>e.id===n.id).sessions===0",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "i",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "i",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 2,
+        "traceCount": 5
+      },
+      "status": "PASS",
+      "durationMs": 33,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "logging",
+      "title": "Classificação de erros e revisões",
+      "module": "Núcleo",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "e.revision===`legacy`&&!(`private`in e) | b({target:{tagName:`IMG`}}).event===`resource-error` | b({error:TypeError(`private`)}).type===`TypeError`",
+      "observed": "e.revision===`legacy`&&!(`private`in e) → true | b({target:{tagName:`IMG`}}).event===`resource-error` → true | b({error:TypeError(`private`)}).type===`TypeError` → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "e.revision===`legacy`",
+          "operador": "===",
+          "esperado": "legacy",
+          "observado": "legacy",
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "`private`in e",
+          "observado": false,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "e.revision===`legacy`&&!(`private`in e)",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "b({target:{tagName:`IMG`}}).event===`resource-error`",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 14
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 14
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "b({target:{tagName:`IMG`}}).event===`resource-error`",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "b({error:TypeError(`private`)}).type===`TypeError`",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 9
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 9
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "b({error:TypeError(`private`)}).type===`TypeError`",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 3,
+        "traceCount": 7
+      },
+      "status": "PASS",
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "completion",
+      "title": "Proteção ao concluir treino",
+      "module": "Núcleo",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "!Pi(e.active) | t | !Pi(e.active) | t | Pi(e.active)&&t8(e).workouts.length===1",
+      "observed": "!Pi(e.active) → true | t → true | !Pi(e.active) → true | t → true | Pi(e.active)&&t8(e).workouts.length===1 → true",
+      "assertions": [
+        {
+          "tipo": "predicado",
+          "expressão": "Pi(e.active)",
+          "observado": false,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "!Pi(e.active)",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "t",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "t",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "Pi(e.active)",
+          "observado": false,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "!Pi(e.active)",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "t",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "t",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "Pi(e.active)",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "t8(e).workouts.length===1",
+          "operador": "===",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Pi(e.active)&&t8(e).workouts.length===1",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 5,
+        "traceCount": 11
+      },
+      "status": "PASS",
+      "durationMs": 6,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "catalogue",
+      "title": "Catálogo de 500 exercícios",
+      "module": "Catálogo",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Q_.length===500&&new Set(Q_.map(e=>e.id)).size===500&&new Set(Q_.map(e=>$_(e.name))).size===500&&Q_.every(e=>X6(e.id))",
+      "observed": "Q_.length===500&&new Set(Q_.map(e=>e.id)).size===500&&new Set(Q_.map(e=>$_(e.name))).size===500&&Q_.every(e=>X6(e.id)) → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "Q_.length===500",
+          "operador": "===",
+          "esperado": 500,
+          "observado": 500,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "new Set(Q_.map(e=>e.id)).size===500",
+          "operador": "===",
+          "esperado": 500,
+          "observado": 500,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "new Set(Q_.map(e=>$_(e.name))).size===500",
+          "operador": "===",
+          "esperado": 500,
+          "observado": 500,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "Q_.every(e=>X6(e.id))",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Q_.length===500&&new Set(Q_.map(e=>e.id)).size===500&&new Set(Q_.map(e=>$_(e.name))).size===500&&Q_.every(e=>X6(e.id))",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 1,
+        "traceCount": 5
+      },
+      "status": "PASS",
+      "durationMs": 2,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "storage",
+      "title": "Banco de dados e isolamento",
+      "module": "Armazenamento e Backup",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "t.id!==n.id | i===1&&(await e.readStudentTraining(n.id)).state===null | Entrada inválida deve ser rejeitada | a.filter(e=>e.status===`fulfilled`).length===1 | o.revision===2&&o.state.studentId===t.id | (await e.readStudentTraining(t.id)).state.studentId===t.id | s.id!==t.id&&(await e.readStudentTraining(s.id)).state.studentId===s.id | Entrada inválida deve ser rejeitada | (await e.listStudents()).length===2 | Entrada inválida deve ser rejeitada",
+      "observed": "t.id!==n.id → true | i===1&&(await e.readStudentTraining(n.id)).state===null → true | Entrada inválida deve ser rejeitada → true | a.filter(e=>e.status===`fulfilled`).length===1 → true | o.revision===2&&o.state.studentId===t.id → true | (await e.readStudentTraining(t.id)).state.studentId===t.id → true | s.id!==t.id&&(await e.readStudentTraining(s.id)).state.studentId===s.id → true | Entrada inválida deve ser rejeitada → true | (await e.listStudents()).length===2 → true | Entrada inválida deve...",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "t.id!==n.id",
+          "operador": "!==",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "t.id!==n.id",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "i===1",
+          "operador": "===",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "(await e.readStudentTraining(n.id)).state===null",
+          "operador": "===",
+          "esperado": null,
+          "observado": null,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "i===1&&(await e.readStudentTraining(n.id)).state===null",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Entrada inválida deve ser rejeitada",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "a.filter(e=>e.status===`fulfilled`).length===1",
+          "operador": "===",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "a.filter(e=>e.status===`fulfilled`).length===1",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "o.revision===2",
+          "operador": "===",
+          "esperado": 2,
+          "observado": 2,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "o.state.studentId===t.id",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "o.revision===2&&o.state.studentId===t.id",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "(await e.readStudentTraining(t.id)).state.studentId===t.id",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "(await e.readStudentTraining(t.id)).state.studentId===t.id",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "s.id!==t.id",
+          "operador": "!==",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "(await e.readStudentTraining(s.id)).state.studentId===s.id",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "s.id!==t.id&&(await e.readStudentTraining(s.id)).state.studentId===s.id",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Entrada inválida deve ser rejeitada",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "(await e.listStudents()).length===2",
+          "operador": "===",
+          "esperado": 2,
+          "observado": 2,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "(await e.listStudents()).length===2",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Entrada inválida deve ser rejeitada",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 10,
+        "traceCount": 20
+      },
+      "status": "PASS",
+      "durationMs": 9,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "rest",
+      "title": "Cronômetro e registro",
+      "module": "Treinamento",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Fi(t,31e3)===60 | n.personalRest.until===91e3&&n.entries[0].sets[0].at===1e3 | Ai(n,31e3).entries[0].sets[0].personalRestElapsedSec===30",
+      "observed": "Fi(t,31e3)===60 → true | n.personalRest.until===91e3&&n.entries[0].sets[0].at===1e3 → true | Ai(n,31e3).entries[0].sets[0].personalRestElapsedSec===30 → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "Fi(t,31e3)===60",
+          "operador": "===",
+          "esperado": 60,
+          "observado": 60,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Fi(t,31e3)===60",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "n.personalRest.until===91e3",
+          "operador": "===",
+          "esperado": 91000,
+          "observado": 91000,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "n.entries[0].sets[0].at===1e3",
+          "operador": "===",
+          "esperado": 1000,
+          "observado": 1000,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "n.personalRest.until===91e3&&n.entries[0].sets[0].at===1e3",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "Ai(n,31e3).entries[0].sets[0].personalRestElapsedSec===30",
+          "operador": "===",
+          "esperado": 30,
+          "observado": 30,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Ai(n,31e3).entries[0].sets[0].personalRestElapsedSec===30",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 3,
+        "traceCount": 7
+      },
+      "status": "PASS",
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "methods",
+      "title": "Drop-set e Back-off",
+      "module": "Prescrição e Métodos",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "e.length===3&&e.at(-1).drops?.length===2&&e.at(-1).drops[0].w<e.at(-1).w | t.length===3&&t[1].w<t[0].w&&t[1].r===12",
+      "observed": "e.length===3&&e.at(-1).drops?.length===2&&e.at(-1).drops[0].w<e.at(-1).w → true | t.length===3&&t[1].w<t[0].w&&t[1].r===12 → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "e.length===3",
+          "operador": "===",
+          "esperado": 3,
+          "observado": 3,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "e.at(-1).drops?.length===2",
+          "operador": "===",
+          "esperado": 2,
+          "observado": 2,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "e.at(-1).drops[0].w<e.at(-1).w",
+          "operador": "<",
+          "esperado": 50,
+          "observado": 40,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "e.length===3&&e.at(-1).drops?.length===2&&e.at(-1).drops[0].w<e.at(-1).w",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "t.length===3",
+          "operador": "===",
+          "esperado": 3,
+          "observado": 3,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "t[1].w<t[0].w",
+          "operador": "<",
+          "esperado": 50,
+          "observado": 40,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "t[1].r===12",
+          "operador": "===",
+          "esperado": 12,
+          "observado": 12,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "t.length===3&&t[1].w<t[0].w&&t[1].r===12",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 2,
+        "traceCount": 8
+      },
+      "status": "PASS",
+      "durationMs": 1,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "backup",
+      "title": "Validação de backup",
+      "module": "Armazenamento e Backup",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "r.state.workouts.length===1&&r.state.studentId===t.studentId | A8(i).state.workouts[0].vol===t.workouts[0].vol | a.id!==t.studentId&&(await e.readStudentTraining(a.id)).state.studentId===a.id | s | c",
+      "observed": "r.state.workouts.length===1&&r.state.studentId===t.studentId → true | A8(i).state.workouts[0].vol===t.workouts[0].vol → true | a.id!==t.studentId&&(await e.readStudentTraining(a.id)).state.studentId===a.id → true | s → true | c → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "r.state.workouts.length===1",
+          "operador": "===",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "r.state.studentId===t.studentId",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "r.state.workouts.length===1&&r.state.studentId===t.studentId",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "A8(i).state.workouts[0].vol===t.workouts[0].vol",
+          "operador": "===",
+          "esperado": 500,
+          "observado": 500,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "A8(i).state.workouts[0].vol===t.workouts[0].vol",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "a.id!==t.studentId",
+          "operador": "!==",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "(await e.readStudentTraining(a.id)).state.studentId===a.id",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 36
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "a.id!==t.studentId&&(await e.readStudentTraining(a.id)).state.studentId===a.id",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "s",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "s",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "c",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "c",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 5,
+        "traceCount": 12
+      },
+      "status": "PASS",
+      "durationMs": 14,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "r101-core-bridge",
+      "title": "R101 · Integração $6(e) com 1RM, volume efetivo/total e unidades",
+      "module": "Núcleo",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "b.unit===`kg`&&b.oneRmFormula===`brzycki`&&b.volumeWarmups===!0&&b.weekStart===0",
+      "observed": "b.unit===`kg`&&b.oneRmFormula===`brzycki`&&b.volumeWarmups===!0&&b.weekStart===0 → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "b.unit===`kg`",
+          "operador": "===",
+          "esperado": "kg",
+          "observado": "kg",
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "b.oneRmFormula===`brzycki`",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 7
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 7
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "b.volumeWarmups===!0",
+          "operador": "===",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "b.weekStart===0",
+          "operador": "===",
+          "esperado": 0,
+          "observado": 0,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "b.unit===`kg`&&b.oneRmFormula===`brzycki`&&b.volumeWarmups===!0&&b.weekStart===0",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 1,
+        "traceCount": 5
+      },
+      "status": "PASS",
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "r102-units-roundtrip",
+      "title": "R102 · Conversão kg↔lb, km↔mi e fórmulas 1RM (Epley/Brzycki/Lombardi)",
+      "module": "Evolução e Cálculos",
+      "severity": "P1",
+      "executionType": "nucleo",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Math.abs(egToKg(egFromKg(100,`lb`),`lb`)-100)<0.1 | egFmtDist(10,`km`)===`10 km`&&egFmtDist(10,`mi`).startsWith(`6,21`) | e1>130&&b1>130&&l1>120&&e1!==l1",
+      "observed": "Math.abs(egToKg(egFromKg(100,`lb`),`lb`)-100)<0.1 → true | egFmtDist(10,`km`)===`10 km`&&egFmtDist(10,`mi`).startsWith(`6,21`) → true | e1>130&&b1>130&&l1>120&&e1!==l1 → true",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "Math.abs(egToKg(egFromKg(100,`lb`),`lb`)-100)<0.1",
+          "operador": "<",
+          "esperado": 0.1,
+          "observado": 0.01999999999999602,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Math.abs(egToKg(egFromKg(100,`lb`),`lb`)-100)<0.1",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "egFmtDist(10,`km`)===`10 km`",
+          "operador": "===",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 5
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 5
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "egFmtDist(10,`mi`).startsWith(`6,21`)",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "egFmtDist(10,`km`)===`10 km`&&egFmtDist(10,`mi`).startsWith(`6,21`)",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "e1>130",
+          "operador": ">",
+          "esperado": 130,
+          "observado": 133.3,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "b1>130",
+          "operador": ">",
+          "esperado": 130,
+          "observado": 133.3,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "l1>120",
+          "operador": ">",
+          "esperado": 120,
+          "observado": 125.9,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "e1!==l1",
+          "operador": "!==",
+          "esperado": 125.9,
+          "observado": 133.3,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "e1>130&&b1>130&&l1>120&&e1!==l1",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "core",
+        "assertionCount": 3,
+        "traceCount": 10
+      },
+      "status": "PASS",
+      "durationMs": 1,
+      "error": null,
+      "recommendation": "",
+      "source": "core"
+    },
+    {
+      "id": "r113-fullwidth-layout",
+      "title": "R113 · Largura integral sem teto global de 1120px",
+      "module": "Configurações e UX",
+      "severity": "P1",
+      "executionType": "pro_integracao",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Não deve ocorrer: !el | R210 sonda: largura de série sem overflow | R210 sonda: cartões responsivos | R210 sonda: altura dos controles >=44px | R210 sonda: campos têm nomes acessíveis",
+      "observed": "main-wrap=1032px, viewport=1280px; sonda CSS isolada=228/228px, layout=grid, altura mínima=44px. Fluxos reais de acessibilidade e responsividade: testes externos.",
+      "assertions": [
+        {
+          "tipo": "predicado",
+          "expressão": "el",
+          "observado": {
+            "tipo": "object"
+          },
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: !el",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "R210 sonda: largura de série sem overflow",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "R210 sonda: cartões responsivos",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "R210 sonda: altura dos controles >=44px",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "R210 sonda: campos têm nomes acessíveis",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "pro",
+        "assertionCount": 5,
+        "traceCount": 6
+      },
+      "status": "PASS",
+      "durationMs": 2,
+      "error": null,
+      "recommendation": "",
+      "source": "pro"
+    },
+    {
+      "id": "r114-nine-modules",
+      "title": "R114 · Arquitetura de 9 módulos com rotas distintas",
+      "module": "Núcleo",
+      "severity": "P1",
+      "executionType": "pro_integracao",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Não deve ocorrer: EG_PRO_NAV_MODULES.length !== 9 | Não deve ocorrer: uniquePaths.size !== 9",
+      "observed": "9 módulos e 9 rotas únicas verificados.",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "EG_PRO_NAV_MODULES.length !== 9",
+          "operador": "!==",
+          "esperado": 9,
+          "observado": 9,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: EG_PRO_NAV_MODULES.length !== 9",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "uniquePaths.size !== 9",
+          "operador": "!==",
+          "esperado": 9,
+          "observado": 9,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: uniquePaths.size !== 9",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "pro",
+        "assertionCount": 2,
+        "traceCount": 4
+      },
+      "status": "PASS",
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "pro"
+    },
+    {
+      "id": "r122-1rm-formulas",
+      "title": "R122 · Fórmulas 1RM (Epley, Brzycki, Lombardi)",
+      "module": "Evolução e Cálculos",
+      "severity": "P1",
+      "executionType": "pro_integracao",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Não deve ocorrer: !(e > 130 && b > 130 && l > 120 && e !== l)",
+      "observed": "Epley=133.33kg, Brzycki=133.33kg, Lombardi=125.89kg",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "e > 130",
+          "operador": ">",
+          "esperado": 130,
+          "observado": 133.33,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "b > 130",
+          "operador": ">",
+          "esperado": 130,
+          "observado": 133.33,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "l > 120",
+          "operador": ">",
+          "esperado": 120,
+          "observado": 125.89,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "e !== l",
+          "operador": "!==",
+          "esperado": 125.89,
+          "observado": 133.33,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: !(e > 130 && b > 130 && l > 120 && e !== l)",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "pro",
+        "assertionCount": 1,
+        "traceCount": 5
+      },
+      "status": "PASS",
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "pro"
+    },
+    {
+      "id": "r125-programs-seed",
+      "title": "R125 · Biblioteca de programas com 7 modelos editáveis",
+      "module": "Programas",
+      "severity": "P1",
+      "executionType": "pro_integracao",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Não deve ocorrer: list.length < 7",
+      "observed": "7 modelos carregados em banco isolado.",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "list.length < 7",
+          "operador": "<",
+          "esperado": 7,
+          "observado": 7,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: list.length < 7",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "pro",
+        "assertionCount": 1,
+        "traceCount": 2
+      },
+      "status": "PASS",
+      "durationMs": 16,
+      "error": null,
+      "recommendation": "",
+      "source": "pro"
+    },
+    {
+      "id": "r130-plate-calculator",
+      "title": "R130 · Calculadora de anilhas kg e lb",
+      "module": "Treinamento",
+      "severity": "P1",
+      "executionType": "pro_integracao",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Não deve ocorrer: !rKg.valid || rKg.achieved !== 100 || !rLb.valid",
+      "observed": "100kg => 2x20 por lado.",
+      "assertions": [
+        {
+          "tipo": "predicado",
+          "expressão": "rKg.valid",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "rKg.achieved !== 100",
+          "operador": "!==",
+          "esperado": 100,
+          "observado": 100,
+          "resultado": false
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "rLb.valid",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: !rKg.valid || rKg.achieved !== 100 || !rLb.valid",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "pro",
+        "assertionCount": 1,
+        "traceCount": 4
+      },
+      "status": "PASS",
+      "durationMs": 1,
+      "error": null,
+      "recommendation": "",
+      "source": "pro"
+    },
+    {
+      "id": "r132-adherence-dedup",
+      "title": "R132 · Aderência sem duplicidade com faltas justificadas",
+      "module": "Agenda e Aderência",
+      "severity": "P1",
+      "executionType": "pro_integracao",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Não deve ocorrer: ad.effectiveDenominator !== 2 || ad.adherencePct !== 50",
+      "observed": "1/2 efetivos = 50% (justificadas e canceladas excluídas do denominador).",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "ad.effectiveDenominator !== 2",
+          "operador": "!==",
+          "esperado": 2,
+          "observado": 2,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "ad.adherencePct !== 50",
+          "operador": "!==",
+          "esperado": 50,
+          "observado": 50,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: ad.effectiveDenominator !== 2 || ad.adherencePct !== 50",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "pro",
+        "assertionCount": 1,
+        "traceCount": 3
+      },
+      "status": "PASS",
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "pro"
+    },
+    {
+      "id": "r156-full-flow-integrity",
+      "title": "R156 · Fluxo integrado cadastro → prescrição → execução → evolução → PDF",
+      "module": "Núcleo",
+      "severity": "P1",
+      "executionType": "pro_integracao",
+      "procedure": "Executar o teste sintético legado e avaliar as condições individuais",
+      "expected": "Não deve ocorrer: done.volumeKg!==450||done.done!==true||done.weightKg!==45 | R210 Agenda sem aluno rejeitada | R210 Agenda inválida não persistida | Não deve ocorrer: sessions.length!==1||foreign.length!==0||agenda[0]?.status!==\"completed\"||agenda[0]?.sessionId!==\"qa_session\" | Não deve ocorrer: ev.sessionsCount!==1||ev.totalStrengthVolKg!==450||ex.sets[0].weightKg!==40 | Não deve ocorrer: pages<2||pages>4||!pdf.includes(\"<svg \")||!pdf.includes(\"Supino reto com barra\") | Não deve ocorrer: !res.ok||restored.length!==1||restored[0]?.totalVolumeKg!==450||restoredOther.length!==0",
+      "observed": "Programa aplicado, carga prescrita=40, executada=45; volume=450; agenda=completed; sessões A=1, B=0; páginas HTML nativo=3; restauração=1. Impressão e UI ponta a ponta são verificadas externamente.",
+      "assertions": [
+        {
+          "tipo": "comparação",
+          "expressão": "done.volumeKg!==450",
+          "operador": "!==",
+          "esperado": 450,
+          "observado": 450,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "done.done!==true",
+          "operador": "!==",
+          "esperado": true,
+          "observado": true,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "done.weightKg!==45",
+          "operador": "!==",
+          "esperado": 45,
+          "observado": 45,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: done.volumeKg!==450||done.done!==true||done.weightKg!==45",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "R210 Agenda sem aluno rejeitada",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "R210 Agenda inválida não persistida",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "sessions.length!==1",
+          "operador": "!==",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "foreign.length!==0",
+          "operador": "!==",
+          "esperado": 0,
+          "observado": 0,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "agenda[0]?.status!==\"completed\"",
+          "operador": "!==",
+          "esperado": "completed",
+          "observado": "completed",
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "agenda[0]?.sessionId!==\"qa_session\"",
+          "operador": "!==",
+          "esperado": {
+            "tipo": "texto",
+            "comprimento": 10
+          },
+          "observado": {
+            "tipo": "texto",
+            "comprimento": 10
+          },
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: sessions.length!==1||foreign.length!==0||agenda[0]?.status!==\"completed\"||agenda[0]?.sessionId!==\"qa_session\"",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "ev.sessionsCount!==1",
+          "operador": "!==",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "ev.totalStrengthVolKg!==450",
+          "operador": "!==",
+          "esperado": 450,
+          "observado": 450,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "ex.sets[0].weightKg!==40",
+          "operador": "!==",
+          "esperado": 40,
+          "observado": 40,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: ev.sessionsCount!==1||ev.totalStrengthVolKg!==450||ex.sets[0].weightKg!==40",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "pages<2",
+          "operador": "<",
+          "esperado": 2,
+          "observado": 3,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "pages>4",
+          "operador": ">",
+          "esperado": 4,
+          "observado": 3,
+          "resultado": false
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "pdf.includes(\"<svg \")",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "pdf.includes(\"Supino reto com barra\")",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: pages<2||pages>4||!pdf.includes(\"<svg \")||!pdf.includes(\"Supino reto com barra\")",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "predicado",
+          "expressão": "res.ok",
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "restored.length!==1",
+          "operador": "!==",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "restored[0]?.totalVolumeKg!==450",
+          "operador": "!==",
+          "esperado": 450,
+          "observado": 450,
+          "resultado": false
+        },
+        {
+          "tipo": "comparação",
+          "expressão": "restoredOther.length!==0",
+          "operador": "!==",
+          "esperado": 0,
+          "observado": 0,
+          "resultado": false
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Não deve ocorrer: !res.ok||restored.length!==1||restored[0]?.totalVolumeKg!==450||restoredOther.length!==0",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "pro",
+        "assertionCount": 7,
+        "traceCount": 25
+      },
+      "status": "PASS",
+      "durationMs": 22,
+      "error": null,
+      "recommendation": "",
+      "source": "pro"
+    },
+    {
+      "id": "r184-modo-aluno-route-and-isolation",
+      "title": "R183/R184 · Rota /aluno/:id ativa, motor único e isolamento por ID",
+      "module": "Modo Aluno",
+      "severity": "P0",
+      "executionType": "integracao",
+      "procedure": "R183/R184 · Rota /aluno/:id ativa, motor único e isolamento por ID",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "Fichas de A",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Fichas de B",
+          "esperado": 1,
+          "observado": 1,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "IDs isolados",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 3
+      },
+      "expected": "Isolamento 1:1 entre stu_a e stu_b",
+      "observed": "Fichas A=1, B=1; IDs correspondentes=true",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 13,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r184-single-diagnostic-entry",
+      "title": "R184 · Central de Diagnóstico única em Configurações (sem duplicação em barras)",
+      "module": "Configurações e UX",
+      "severity": "P1",
+      "executionType": "ui",
+      "procedure": "R184 · Central de Diagnóstico única em Configurações (sem duplicação em barras)",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "Links topbar",
+          "esperado": 0,
+          "observado": 0,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Links sidebar",
+          "esperado": 0,
+          "observado": 0,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 2
+      },
+      "expected": "0 links duplicados na topbar/sidebar",
+      "observed": "Links duplicados: barra superior=0, lateral=0",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r184-pdf-print-css-no-controls",
+      "title": "R182/R184 · CSS @media print oculta botões de controle (.no-print !important)",
+      "module": "Relatórios e PDFs",
+      "severity": "P1",
+      "executionType": "unitario",
+      "procedure": "R182/R184 · CSS @media print oculta botões de controle (.no-print !important)",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "PDF real sem dados",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "CSS de ocultação Aderência",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "CSS de impressão Evolução",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 3
+      },
+      "expected": "PDF real de aderência sem dados e CSS de impressão sem controles",
+      "observed": "PDF 14148 bytes / 1 página; sem dados; CSS validado",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 8,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r184-diag-log-pii-sanitization",
+      "title": "R184 · Sanitização de logs impede exposição de e-mail, telefone, CPF e tokens",
+      "module": "Motor de Diagnóstico",
+      "severity": "P0",
+      "executionType": "seguranca",
+      "procedure": "R184 · Sanitização de logs impede exposição de e-mail, telefone, CPF e tokens",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "Marcador sensível 1 ausente",
+          "esperado": false,
+          "observado": false,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Marcador sensível 2 ausente",
+          "esperado": false,
+          "observado": false,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Marcador sensível 3 ausente",
+          "esperado": false,
+          "observado": false,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Marcador sensível 4 ausente",
+          "esperado": false,
+          "observado": false,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 4
+      },
+      "expected": "Dados sensíveis mascarados",
+      "observed": "Erro aluno [email-oculto] tel [tel-oculto] cpf [doc-oculto] token=[credencial-oculta]",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r216-student-operational-state",
+      "title": "R216 · Situação operacional e compatibilidade de cadastro",
+      "module": "Alunos e identidade",
+      "severity": "P1",
+      "executionType": "unitario",
+      "procedure": "R216 · Situação operacional e compatibilidade de cadastro",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "Situação 1",
+          "esperado": "ativo",
+          "observado": "ativo",
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Situação 2",
+          "esperado": "inativo",
+          "observado": "inativo",
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Situação 3",
+          "esperado": "bloqueado",
+          "observado": "bloqueado",
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Situação 4",
+          "esperado": "inativo",
+          "observado": "inativo",
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Situação 5",
+          "esperado": "inativo",
+          "observado": "inativo",
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Identidade preservada",
+          "esperado": "diag-a",
+          "observado": "diag-a",
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Motivo preservado",
+          "esperado": "Teste",
+          "observado": "Teste",
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Data preservada",
+          "esperado": "2026-01-01T12:00:00Z",
+          "observado": "2026-01-01T12:00:00Z",
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 8
+      },
+      "expected": "Classificação ativa/inativa/bloqueada, migração de arquivado e metadados de alteração preservados",
+      "observed": "ativo, inativo, bloqueado, inativo, inativo; metadados testados em memória; operação UI em teste externo",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r230-scope-cohort",
+      "title": "R230 · Escopos por identidade, incluindo homônimos",
+      "module": "Alunos e identidade",
+      "severity": "P1",
+      "executionType": "unitario",
+      "procedure": "R230 · Escopos por identidade, incluindo homônimos",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "Escopo 0",
+          "esperado": 7,
+          "observado": 7,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Escopo 1",
+          "esperado": 40,
+          "observado": 40,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Escopo 2",
+          "esperado": 47,
+          "observado": 47,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 3
+      },
+      "expected": "Volumes real 7, demonstrativo 40, todos 47, sem usar nomes",
+      "observed": "7, 40, 47",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r230-pse-cr10",
+      "title": "R230 · Carga interna e entradas ausentes",
+      "module": "Treinamento",
+      "severity": "P1",
+      "executionType": "unitario",
+      "procedure": "R230 · Carga interna e entradas ausentes",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "PSE e duração 0",
+          "esperado": 420,
+          "observado": 420,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "PSE e duração 1",
+          "esperado": 0,
+          "observado": 0,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "PSE e duração 2",
+          "esperado": null,
+          "observado": null,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "PSE e duração 3",
+          "esperado": null,
+          "observado": null,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "PSE e duração 4",
+          "esperado": null,
+          "observado": null,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 5
+      },
+      "expected": "420, 0, null, null, null",
+      "observed": "[420,0,null,null,null]",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 0,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r239-encrypted-backup",
+      "title": "R239 · Backup AES-GCM: roundtrip, senha incorreta e alteração rejeitados",
+      "module": "Armazenamento e Backup",
+      "severity": "P1",
+      "executionType": "integracao",
+      "procedure": "R239 · Backup AES-GCM: roundtrip, senha incorreta e alteração rejeitados",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "Roundtrip exato",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Senha errada",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Adulteração",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 3
+      },
+      "expected": "Bytes recuperados idênticos; senha e dados adulterados rejeitados",
+      "observed": "Roundtrip true; senha inválida true; adulteração true",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 146,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    },
+    {
+      "id": "r239-edx-csv-prescription",
+      "title": "R239 · EDX, CSV e pirâmides: controles negativos",
+      "module": "Prescrição e Métodos",
+      "severity": "P1",
+      "executionType": "integracao",
+      "procedure": "R239 · EDX, CSV e pirâmides: controles negativos",
+      "assertions": [
+        {
+          "tipo": "asserção",
+          "expressão": "Peso",
+          "esperado": 82,
+          "observado": 82,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Ausente",
+          "esperado": false,
+          "observado": false,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Unidade incompatível",
+          "esperado": false,
+          "observado": false,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Pirâmide incompleta rejeitada",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        },
+        {
+          "tipo": "asserção",
+          "expressão": "Injeção protegida",
+          "esperado": true,
+          "observado": true,
+          "resultado": true
+        }
+      ],
+      "evidence": {
+        "source": "r184",
+        "assertionCount": 5
+      },
+      "expected": "EDX válido sem inventar medida ausente; unidade errada e pirâmide incompleta rejeitadas; CSV seguro",
+      "observed": "EDX 82 kg; QA: pirâmide requer 2 a 10 séries efetivas.",
+      "status": "PASS",
+      "failureKind": null,
+      "durationMs": 1,
+      "error": null,
+      "recommendation": "",
+      "source": "r184"
+    }
+  ],
+  "sanitizedErrorLogs": []
+}

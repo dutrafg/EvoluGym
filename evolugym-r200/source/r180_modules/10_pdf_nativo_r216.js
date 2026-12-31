@@ -18,12 +18,12 @@ function egProPdfNativeText(v){
 function egProBuildNativePdf(kind,payload={}) {
   const ctor=globalThis.jspdf?.jsPDF;
   if(typeof ctor!=="function")throw new Error("Motor PDF offline indisponível.");
-  if(!["aderencia","ficha","performance","historico"].includes(kind))throw new Error("Tipo de PDF nativo não suportado.");
+  if(!["aderencia","ficha","performance","historico","evolucao"].includes(kind))throw new Error("Tipo de PDF nativo não suportado.");
   const cfg=payload.settings||(typeof W6==="function"?W6():{});
   const doc=new ctor({unit:"mm",format:"a4",orientation:"portrait",compress:false});
   const palette={green:"#4d7c0f",blue:"#1d4ed8",slate:"#334155",teal:"#0f766e"};
   const ink=palette[cfg.pdfAccent]||palette.green,muted="#475569",black="#111827",border="#d1d5db",soft="#f8fafc";
-  const title=kind==="historico"?"Relatório de Histórico de Treinamento":kind==="performance"?"Relatório de Performance e Controle de Carga":kind==="aderencia"?"Relatório de Frequência e Aderência":"Ficha de Prescrição de Treinamento";
+  const title=kind==="evolucao"?"Relatório de Evolução e Estatísticas":kind==="historico"?"Relatório de Histórico de Treinamento":kind==="performance"?"Relatório de Performance e Controle de Carga":kind==="aderencia"?"Relatório de Frequência e Aderência":"Ficha de Prescrição de Treinamento";
   const student=payload.student?.name|| (kind==="aderencia"?(payload.scope?EG_PRO_SCOPE_LABELS[payload.scope]:"Todos os alunos"):"Modelo sem aluno vinculado");
   let y=0;
   const txt=(text,x,yy,size=10,color=black,bold=false)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(color);doc.text(egProPdfNativeText(text),x,yy);};
@@ -76,6 +76,36 @@ function egProBuildNativePdf(kind,payload={}) {
       const label=egProFmtDateBr(a.date)+(a.time?" "+a.time:"")+" | "+(payload.student?.id?"":(studentMap.get(String(a.studentId))||"Aluno não identificado")+" | ")+(a.title||"Sessão de treino")+" | "+(status[a.status]||"Pendente");
       const ls=wrap(label,178,9);need(Math.min(7+ls.length*4.8,220));doc.setDrawColor(border);doc.line(14,y-2,196,y-2);line(label,9,black,false,2);
     }
+  }else if(kind==="evolucao"){
+    const period=Math.max(1,Number(payload.periodDays||cfg.statsPeriod||30)),to=payload.to||egProLocalDateIso(),from=payload.from||egShiftIsoDate(to,period-1);
+    const sessions=payload.student?.id?(payload.sessions||[]).filter(s=>String(s.studentId)===String(payload.student.id)):payload.scope&&Array.isArray(payload.scopeStudentIds)?egProScopeRows(payload.sessions||[],new Set(payload.scopeStudentIds.map(String))):(payload.sessions||[]);
+    const m=egProComputeEvolutionMetrics(sessions,{weightUnit:cfg.weightUnit,distanceUnit:cfg.distanceUnit,oneRmFormula:cfg.oneRmFormula,fromDate:from,toDate:to});
+    const bars=(heading,items,unit)=>{
+      section(heading);if(!items.length){line("Dados insuficientes.",9,muted);return;}
+      const max=Math.max(1,...items.map(i=>i[1]));
+      for(const [label,n] of items){need(8);txt(wrap(label,58,8)[0],14,y+4,8);doc.setFillColor("#e5e7eb");doc.roundedRect(75,y,91,5,1,1,"F");if(n>0){doc.setFillColor(ink);doc.roundedRect(75,y,91*n/max,5,1,1,"F");}txt(egProNumberBr(n)+" "+unit,169,y+4,8);y+=8;}gap(2);
+    };
+    const w=cfg.weightUnit==="lb"?"lb":"kg",d=cfg.distanceUnit==="mi"?"mi":"km",fw=n=>Math.round(egFromKg(n,w)*100)/100;
+    line("Período: "+egProFmtDateBr(from)+" a "+egProFmtDateBr(to)+" ("+period+" dias)",10,muted);
+    if(payload.scope)line(egProReportScopeLabel(payload),9,muted);
+    gap();section("Resumo de treinamento");
+    line(m.sessionsCount+" sessões concluídas | "+m.activeDays+" dias ativos | "+m.totalWorkingSets+" séries efetivas",10,black,true);
+    line("Volume de carga: "+egProNumberBr(fw(m.totalStrengthVolKg))+" "+w+" | "+m.totalReps+" repetições",10);
+    line("Cardio: "+m.cardio.sessions+" sessões | "+m.cardio.minutes+" min | "+egFmtDist(m.cardio.distanceKm,d));
+    const adh=payload.adherence;line(adh?.adherencePct!=null?"Aderência à agenda: "+egProPctBr(adh.adherencePct):"Aderência à agenda: sem dados suficientes.",9,muted);
+    gap();const batch=Math.max(1,Math.ceil(m.weekly.length/10)),groups=[];
+    for(let i=0;i<m.weekly.length;i+=batch){const rows=m.weekly.slice(i,i+batch),label=batch===1?rows[0].label:rows[0].label+" - "+rows.at(-1).label;groups.push([label,fw(rows.reduce((sum,r)=>sum+r.volKg,0))]);}
+    bars("Volume por período",groups,w);
+    line("Volume inclui séries efetivas com repetições e carga registradas. Séries por tempo não geram tonelagem.",8,muted);
+    if(m.hasPartialWeek)line("* Semana parcial.",8,muted);
+    page();section("Distribuição e progresso");
+    const muscles=Object.entries(m.muscleSets).sort((a,b)=>b[1]-a[1]),shown=muscles.slice(0,10);
+    if(muscles.length>10)shown.push(["Demais grupos",muscles.slice(10).reduce((n,a)=>n+a[1],0)]);
+    bars("Séries efetivas por grupo principal",shown,"");
+    section("Progressão de carga comparável");line("Recordes de carga no período: "+m.totalRecordsCount,9,black,true);
+    if(!m.topEvolving.length)line("Sem evolução percentual comparável registrada.",9,muted);
+    for(const ex of m.topEvolving)line(ex.name+" | "+egProNumberBr(fw(ex.firstWeightKg))+" - "+egProNumberBr(fw(ex.lastWeightKg))+" "+w+" | +"+egProNumberBr(ex.deltaPct)+"%",8.5);
+    gap();line("Estimativas dependem da qualidade dos registros; o relatório não substitui avaliação profissional.",8,muted);line("A versão de impressão mantém os demais gráficos, detalhes e observações.",8,muted);
   }else if(kind==="historico"){
     if(!payload.student?.id)throw new Error("Histórico exige aluno selecionado.");
     const sessions=(payload.sessions||[]).filter(s=>String(s.studentId)===String(payload.student.id)&&s.status==="completed"&&(!payload.from||s.date>=payload.from)&&(!payload.to||s.date<=payload.to));
@@ -130,7 +160,7 @@ function egProBuildNativePdf(kind,payload={}) {
       }
     }
   }
-  if(cfg.pdfOpinion&&!Boolean(cfg.pdfPrivacyHideSensitive||cfg.privacyHideSensitive||cfg.pdfHideSensitive)){gap();section("Parecer técnico");line(cfg.pdfOpinion,9,muted);}
+  if(cfg.pdfOpinion&&!payload.scope&&!Boolean(cfg.pdfPrivacyHideSensitive||cfg.privacyHideSensitive||cfg.pdfHideSensitive)){gap();section("Parecer técnico");line(cfg.pdfOpinion,9,muted);}
   const pages=doc.getNumberOfPages();
   for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(border);doc.line(14,284,196,284);txt("EvoluGym "+(typeof k!=="undefined"?k:"0.1-R216")+" | Página "+i+" de "+pages,14,289,8,muted);}
   const bytes=doc.output("arraybuffer"),sig=new TextDecoder().decode(new Uint8Array(bytes,0,5));

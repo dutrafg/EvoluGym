@@ -117,7 +117,7 @@ function egPerfExternalMetrics(sessions,studentId,from,to){
   for(const ex of s.exercises||[]){
    const sem=egProExerciseSemantics(ex);if(sem.assisted||sem.isometric||ex.block==="cardiovascular"||ex.mode==="cardio")continue;
    const name=ex.executedName||ex.originalName||ex.name||"Exercício",muscle=ex.muscle||"Outros";
-   for(const st of ex.sets||[]){if(!st.done||st.warmup||["preparatoria","aquecimento"].includes(st.type))continue;
+   for(const st of ex.sets||[]){if(!st.done||st.warmup||["preparatoria","aquecimento"].includes(st.type)||egR244IsTimed(ex,st))continue;
     const reps=Number(st.reps),w=ex.unilateral&&st.weightLeftKg!=null&&st.weightRightKg!=null?Number(st.weightLeftKg)+Number(st.weightRightKg):Number(st.weightKg);
     const v=Number.isFinite(st.volumeKg)&&st.volumeKg>=0?st.volumeKg:Number.isFinite(w)&&w>=0&&Number.isFinite(reps)&&reps>0?w*reps:0;
     byExercise[name]=(byExercise[name]||0)+v;byMuscle[muscle]=(byMuscle[muscle]||0)+v;daily[s.date]=(daily[s.date]||0)+v;
@@ -278,13 +278,31 @@ function EgPerfComparisonChart({title,unit,labels,points}){
  const original=points.length;points=egPerfPlotBuckets(points,["a","b"]);
  const known=points.flatMap(p=>[p.a,p.b]).filter(x=>x!=null&&Number.isFinite(x));
  if(!known.length)return Z9.jsxs("section",{className:"eg-perf-chart",children:[Z9.jsx("h3",{children:title}),Z9.jsx("p",{className:"eg-muted",children:"Sem pares comparáveis no período."})]});
- const max=Math.max(1,...known),n=points.length,pos=i=>12+(n===1?148:i*296/(n-1)),y=v=>114-v/max*102;
+ const max=Math.max(1,...known),n=points.length,left=36,right=348,top=14,bottom=126;
+ const pos=i=>left+(n===1?(right-left)/2:i*(right-left)/(n-1)),y=v=>bottom-Math.max(0,v)/max*(bottom-top);
  const lines=key=>{const groups=[];let current=[];points.forEach((p,i)=>{if(p[key]==null){if(current.length)groups.push(current);current=[];}else current.push([pos(i),y(p[key])]);});if(current.length)groups.push(current);return groups;};
- const colors=["#65a30d","#0ea5e9"];
+ const colors=["var(--eg-chart-1, var(--acc))","var(--eg-chart-2, #38bdf8)"];
+ const gid="eg-cmp-"+String(title).replace(/[^a-z0-9]/gi,"").slice(0,12);
+ const areaPath=g=>g.length>1?`M ${g[0][0]},${bottom} L ${g.map(p=>p.join(",")).join(" L ")} L ${g[g.length-1][0]},${bottom} Z`:"";
  return Z9.jsxs("section",{className:"eg-perf-chart",children:[
   Z9.jsx("h3",{children:title}),
-  Z9.jsxs("svg",{viewBox:"0 0 320 126",role:"img","aria-label":title,children:[Z9.jsx("path",{d:"M12 12V114H308",fill:"none",stroke:"currentColor",opacity:.3}),...["a","b"].flatMap((k,i)=>[...lines(k).map((g,j)=>Z9.jsx("polyline",{points:g.map(p=>p.join(",")).join(" "),stroke:colors[i],strokeWidth:2,fill:"none"},k+j)),...points.map((p,j)=>p[k]!=null?Z9.jsx("circle",{cx:pos(j),cy:y(p[k]),r:2.5,fill:colors[i]},k+"-p"+j):null)])]}),
-  Z9.jsx("p",{className:"eg-muted",children:labels[0]+" (verde) · "+labels[1]+" (azul) · Máx. "+egProNumberBr(max)+" "+unit}),
+  Z9.jsxs("svg",{viewBox:"0 0 360 140",role:"img","aria-label":title,children:[
+   Z9.jsxs("defs",{children:[
+    Z9.jsxs("linearGradient",{id:gid+"-a",x1:"0",y1:"0",x2:"0",y2:"1",children:[Z9.jsx("stop",{offset:"0%",stopColor:colors[0],stopOpacity:.24}),Z9.jsx("stop",{offset:"100%",stopColor:colors[0],stopOpacity:0})]}),
+    Z9.jsxs("linearGradient",{id:gid+"-b",x1:"0",y1:"0",x2:"0",y2:"1",children:[Z9.jsx("stop",{offset:"0%",stopColor:colors[1],stopOpacity:.18}),Z9.jsx("stop",{offset:"100%",stopColor:colors[1],stopOpacity:0})]})
+   ]}),
+   ...[0,0.5,1].map(f=>{const gy=bottom-f*(bottom-top);return Z9.jsxs("g",{children:[Z9.jsx("line",{x1:left,y1:gy,x2:right,y2:gy,stroke:"var(--eg-chart-grid, rgba(128,128,128,0.14))",strokeDasharray:f===0?undefined:"3 4",strokeWidth:1}),Z9.jsx("text",{x:left-6,y:gy+3,textAnchor:"end",fill:"var(--label-2)",fontSize:8.5,fontWeight:600,children:egProNumberBr(max*f,max>=10?0:1)})]},"grid-"+f);}),
+   ...["a","b"].flatMap((k,i)=>[
+    ...lines(k).map((g,j)=>g.length>1?Z9.jsx("path",{d:areaPath(g),fill:`url(#${gid}-${k})`},k+"-area-"+j):null),
+    ...lines(k).map((g,j)=>Z9.jsx("polyline",{points:g.map(p=>p.join(",")).join(" "),stroke:colors[i],strokeWidth:2.3,strokeLinecap:"round",strokeLinejoin:"round",fill:"none"},k+j)),
+    ...points.map((p,j)=>p[k]!=null?Z9.jsx("circle",{cx:pos(j),cy:y(p[k]),r:3.2,fill:colors[i],stroke:"var(--surface)",strokeWidth:1.4},k+"-p"+j):null)
+   ])
+  ]}),
+  Z9.jsxs("div",{className:"eg-chart-legend",children:[
+   Z9.jsxs("span",{className:"eg-chart-legend-item",children:[Z9.jsx("span",{className:"eg-chart-dot",style:{background:colors[0]}}),labels[0]]}),
+   Z9.jsxs("span",{className:"eg-chart-legend-item",children:[Z9.jsx("span",{className:"eg-chart-dot",style:{background:colors[1]}}),labels[1]]}),
+   Z9.jsx("span",{children:"Máx. "+egProNumberBr(max)+" "+unit})
+  ]}),
   original>points.length&&Z9.jsx("p",{className:"eg-muted",children:"Médias dos valores informados por bloco de datas; lacunas sem observações não são zero."}),
   Z9.jsxs("details",{children:[Z9.jsx("summary",{children:"Valores comparativos"}),Z9.jsx("ul",{children:points.map((p,i)=>Z9.jsx("li",{children:p.label+": "+egPerfValue(p.a,unit)+" / "+egPerfValue(p.b,unit)},i))})]})
  ]});
@@ -293,18 +311,26 @@ function EgPerfChart({title,points,unit=""}){
  const original=points.length;points=egPerfPlotBuckets(points);
  const clean=points.filter(x=>x.value!=null&&Number.isFinite(x.value));
  if(!clean.length)return Z9.jsxs("section",{className:"eg-perf-chart",children:[Z9.jsx("h3",{children:title}),Z9.jsx("p",{className:"eg-muted",children:"Dados insuficientes para este gráfico."})]});
- const max=Math.max(1,...clean.map(x=>Math.abs(x.value))),n=points.length,h=126,w=320;
- const pos=i=>12+(n===1?148:i*296/(n-1)),y=v=>h-12-Math.max(0,v)/max*(h-24);
+ const max=Math.max(1,...clean.map(x=>Math.abs(x.value))),n=points.length,left=36,right=348,top=14,bottom=126;
+ const pos=i=>left+(n===1?(right-left)/2:i*(right-left)/(n-1)),y=v=>bottom-Math.max(0,v)/max*(bottom-top);
+ const color="var(--eg-chart-1, var(--acc))";
+ const gid="eg-line-"+String(title).replace(/[^a-z0-9]/gi,"").slice(0,12);
  // Segmentos separados: o gráfico não interpola dias desconhecidos.
  let groups=[],part=[];points.forEach((x,i)=>{if(x.value==null||!Number.isFinite(x.value)){if(part.length)groups.push(part);part=[];}else part.push([pos(i),y(x.value)]);});if(part.length)groups.push(part);
+ const areaPath=g=>g.length>1?`M ${g[0][0]},${bottom} L ${g.map(p=>p.join(",")).join(" L ")} L ${g[g.length-1][0]},${bottom} Z`:"";
  return Z9.jsxs("section",{className:"eg-perf-chart",children:[
   Z9.jsx("h3",{children:title}),
-  Z9.jsxs("svg",{viewBox:"0 0 320 126",role:"img","aria-label":title+" · "+clean.length+" de "+n+" pontos com dados",children:[
-   Z9.jsx("path",{d:"M12 12V114H308",fill:"none",stroke:"currentColor",opacity:.3}),
-   ...groups.map((g,i)=>Z9.jsx("polyline",{points:g.map(x=>x.join(",")).join(" "),fill:"none",stroke:"#65a30d",strokeWidth:2},i)),
-   ...points.map((p,i)=>p.value!=null&&Number.isFinite(p.value)?Z9.jsx("circle",{cx:pos(i),cy:y(p.value),r:2.5,fill:"#65a30d"},i):null)
+  Z9.jsxs("svg",{viewBox:"0 0 360 140",role:"img","aria-label":title+" · "+clean.length+" de "+n+" pontos com dados",children:[
+   Z9.jsx("defs",{children:Z9.jsxs("linearGradient",{id:gid,x1:"0",y1:"0",x2:"0",y2:"1",children:[Z9.jsx("stop",{offset:"0%",stopColor:color,stopOpacity:.28}),Z9.jsx("stop",{offset:"100%",stopColor:color,stopOpacity:0})]})}),
+   ...[0,0.5,1].map(f=>{const gy=bottom-f*(bottom-top);return Z9.jsxs("g",{children:[Z9.jsx("line",{x1:left,y1:gy,x2:right,y2:gy,stroke:"var(--eg-chart-grid, rgba(128,128,128,0.14))",strokeDasharray:f===0?undefined:"3 4",strokeWidth:1}),Z9.jsx("text",{x:left-6,y:gy+3,textAnchor:"end",fill:"var(--label-2)",fontSize:8.5,fontWeight:600,children:egProNumberBr(max*f,max>=10?0:1)})]},"grid-"+f);}),
+   ...groups.map((g,i)=>g.length>1?Z9.jsx("path",{d:areaPath(g),fill:`url(#${gid})`},"area-"+i):null),
+   ...groups.map((g,i)=>Z9.jsx("polyline",{points:g.map(x=>x.join(",")).join(" "),fill:"none",stroke:color,strokeWidth:2.4,strokeLinecap:"round",strokeLinejoin:"round"},i)),
+   ...points.map((p,i)=>p.value!=null&&Number.isFinite(p.value)?Z9.jsx("circle",{cx:pos(i),cy:y(p.value),r:3.3,fill:color,stroke:"var(--surface)",strokeWidth:1.5},i):null)
   ]}),
-  Z9.jsx("p",{className:"eg-muted",children:"Máx. "+egProNumberBr(max)+" "+unit+" · "+clean.length+"/"+n+" pontos informados"+(original>n?" · Médias dos valores informados por bloco":"")}),
+  Z9.jsxs("div",{className:"eg-chart-legend",children:[
+   Z9.jsxs("span",{className:"eg-chart-legend-item",children:[Z9.jsx("span",{className:"eg-chart-dot",style:{background:color}}),"Máx. "+egProNumberBr(max)+" "+unit]}),
+   Z9.jsx("span",{children:clean.length+"/"+n+" pontos informados"+(original>n?" · Médias por bloco":"")})
+  ]}),
   Z9.jsxs("details",{children:[Z9.jsx("summary",{children:"Valores do gráfico"}),Z9.jsx("ul",{children:points.map((p,i)=>Z9.jsx("li",{children:p.label+": "+(p.value==null?"Sem dados":egProNumberBr(p.value)+" "+unit)},i))})]})
  ]});
 }

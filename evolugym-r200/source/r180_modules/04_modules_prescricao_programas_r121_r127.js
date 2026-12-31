@@ -69,7 +69,7 @@ const EG_PRO_QUICK_EXERCISES = [
 /** Configuração de novas séries; preparatórias conservadoras de força externa.
  * Não modificar nenhuma ficha existente. Modalidades especiais requerem preparação individual. */
 function egProDefaultSeries(cfg={},base={},opts={}) {
-  const count=Math.max(1,Math.min(20,Number(cfg.sets)||3));
+  const count=opts.prepOnly?0:Math.max(1,Math.min(20,Number(cfg.sets)||3));
   const prep=opts.externalStrength?Math.max(0,Math.min(5,Number(cfg.warmupSets)||0)):0;
   const work={...base,type:"trabalho",rest:Number(cfg.rest??base.rest??90),cadence:opts.cardio?"":(cfg.cadence||base.cadence||"3-1-1-0")};
   if(!opts.cardio&&!opts.isometric)work.reps=String(cfg.reps||10);
@@ -993,14 +993,15 @@ function EgPrescricaoModule() {
             className: "eg-card eg-presc-editor",
             children: [
               Z9.jsxs("div", {
-                className: "eg-tablist",
+                className: "eg-tablist eg-r243-divisions",
                 children: [
                   doc.days.map((d, i) => Z9.jsx("button", {
                     type: "button",
                     className: "eg-tab-btn",
                     "aria-pressed": i === activeDayIdx,
                     onClick: () => {setActiveDayIdx(i);setReplaceExerciseIdx(null);},
-                    children: d.name
+                    title:d.name,"aria-label":d.name,
+                    children:Z9.jsxs(Z9.Fragment,{children:[Z9.jsx("span",{className:"eg-r243-day-letter",children:i<26?String.fromCharCode(65+i):i+1}),Z9.jsx("span",{className:"eg-r243-day-name",children:d.name})]})
                   }, d.id)),
                   Z9.jsx("button", {
                     type: "button",
@@ -1062,7 +1063,7 @@ function EgPrescricaoModule() {
                           Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled: exIdx === 0, onClick: () => moveExercise(exIdx, -1), "aria-label": "Mover para cima", children: "↑" }),
                           Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", disabled: exIdx === currentDay.exercises.length - 1, onClick: () => moveExercise(exIdx, 1), "aria-label": "Mover para baixo", children: "↓" }),
                           Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => setClipboardSets(JSON.parse(JSON.stringify(ex.sets))), children: "Copiar séries" }),
-                          ex.block!=="cardiovascular"&&!egProExerciseSemantics(ex).isometric&&Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>{if(!ex.sets.length)return;updateExercise(exIdx,{sets:[12,10,8].map((reps,i)=>({...ex.sets[Math.min(i,ex.sets.length-1)],reps:String(reps)}))});},children:"Preset 12-10-8"}),
+                          ex.block!=="cardiovascular"&&!egProExerciseSemantics(ex).isometric&&Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>{if(!ex.sets.length)return;if(!confirm("Aplicar pirâmide com aquecimento? Revise as cargas."))return;try{updateExercise(exIdx,{sets:egR243ApplyProtocol(ex,egR243BuiltinProtocols().find(p=>p.id==="serie_piramide"))});}catch(e){setStatusKind("danger");setStatusMsg(e.message);}},children:"Preset 12-10-8"}),
                           clipboardSets && Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => updateExercise(exIdx, { sets: JSON.parse(JSON.stringify(clipboardSets)) }), children: "Colar séries" }),
                           Z9.jsx("button", { type: "button", className: "eg-btn eg-btn-sm", onClick: () => duplicateExercise(exIdx), children: "Duplicar" }),
                           Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>{setReplaceExerciseIdx(exIdx);setCatalogOpen(true);requestAnimationFrame(()=>document.getElementById("eg-presc-catalog")?.scrollIntoView({block:"start"}));},children:"Substituir exercício"}),
@@ -1073,6 +1074,8 @@ function EgPrescricaoModule() {
                   }),
 
                   Z9.jsx(EgR242Media,{item:ex},ex.catalogId||ex.id),
+                  Z9.jsx(EgR244MapPanel,{exercise:ex}),
+                  Z9.jsx(EgR243ProtocolPanel,{exercise:ex,onApply:sets=>updateExercise(exIdx,{sets})}),
                   Z9.jsxs("div", {
                     className: "eg-builder-meta-grid",
                     style: { marginBottom: 10 },
@@ -1106,6 +1109,7 @@ function EgPrescricaoModule() {
                         }),
                         Z9.jsx("tbody", {
                           children: ex.sets.map((s, sIdx) => {
+                            const timed=egR244IsTimed(ex,s);
                             const tut = egProCalcTUT(s.cadence, s.reps);
                             return Z9.jsxs("tr", {
                               children: [
@@ -1121,7 +1125,7 @@ function EgPrescricaoModule() {
                                     })
                                   : Z9.jsxs(Z9.Fragment, {
                                       children: [
-                                        Z9.jsx("td", { "data-label":"Repetições / tempo", children: Z9.jsx("input", { className: "eg-input", style: { minHeight: 32, width: 68 }, type: egProExerciseSemantics(ex).isometric ? "number" : "text", min:egProExerciseSemantics(ex).isometric?1:undefined,max:egProExerciseSemantics(ex).isometric?86400:undefined,maxLength:egProExerciseSemantics(ex).isometric?undefined:9,pattern:egProExerciseSemantics(ex).isometric?undefined:"[0-9]{1,3}( *[-–] *[0-9]{1,3})?",inputMode:egProExerciseSemantics(ex).isometric?"numeric":"text", "aria-label": "Repetições ou tempo", value: egProExerciseSemantics(ex).isometric ? (s.durationSec || "") : (s.reps || ""), onChange: e => updateSet(exIdx, sIdx, egProExerciseSemantics(ex).isometric ? {durationSec:Number(e.target.value)||0} : { reps: e.target.value }) }) }),
+                                        Z9.jsx("td", { "data-label":"Repetições / tempo", children: Z9.jsxs("div",{className:"eg-r244-set-mode",children:[Z9.jsx(EgR244SetMode,{exercise:ex,set:s,onChange:patch=>updateSet(exIdx,sIdx,patch)}),Z9.jsx("input", { className: "eg-input", style: { minHeight: 32, width: 68 }, type: timed ? "number" : "text", min:timed?1:undefined,max:timed?86400:undefined,maxLength:timed?undefined:9,pattern:timed?undefined:"[0-9]{1,3}( *[-–] *[0-9]{1,3})?",inputMode:timed?"numeric":"text", "aria-label": "Repetições ou tempo", value: timed ? (s.durationSec || "") : (s.reps || ""), onChange: e => updateSet(exIdx, sIdx, timed ? {durationSec:Number(e.target.value)||0} : { reps: e.target.value }) })]}) }),
                                         Z9.jsx("td", { "data-label":"Carga",
                                           children: ex.unilateral
                                             ? Z9.jsxs("div", { style: { display: "flex", gap: 4 }, children: [
@@ -1208,6 +1212,7 @@ function EgPrescricaoModule() {
                 ]
               }),
 
+              Z9.jsx(EgR243MuscleSummary,{doc}),
               Z9.jsxs("div", {
                 children: [
                   Z9.jsx("h3", { style: { fontSize: "0.85rem", margin: "0 0 6px" }, children: `Versões da ficha (atual: v${doc.version || 1})` }),
@@ -1836,6 +1841,9 @@ function EgProgramasModule() {
                             style: { padding: 12, marginBottom: 10, borderRadius: 10, background: "var(--surface)", border: "1px solid var(--sep-op)" },
                             children: [
                               Z9.jsx(EgR242Media,{item:ex},ex.catalogId||ex.id),
+                              Z9.jsx(EgR244MapPanel,{exercise:ex}),
+                              Z9.jsx(EgR243ProtocolPanel,{exercise:ex,onApply:sets=>mutateEdit(p=>{p.days[editDayIdx].exercises[exIdx].sets=sets;return p;})}),
+                              (egR244CanMix(ex)||(ex.sets||[]).some(s=>s.trackingMode==="time"))&&Z9.jsxs("details",{className:"eg-r244-map-panel",children:[Z9.jsx("summary",{children:"Registro individual por série"}),...(ex.sets||[]).map((s,si)=>Z9.jsxs("div",{className:"eg-r244-set-mode",children:[Z9.jsx("span",{children:"Série "+(si+1)}),Z9.jsx(EgR244SetMode,{exercise:ex,set:s,onChange:patch=>mutateEdit(p=>{Object.assign(p.days[editDayIdx].exercises[exIdx].sets[si],patch);return p;})}),Z9.jsx("input",{className:"eg-input","aria-label":"Repetições ou tempo da série "+(si+1),type:s.trackingMode==="time"?"number":"text",min:1,max:86400,value:s.trackingMode==="time"?s.durationSec:s.reps,onChange:e=>mutateEdit(p=>{Object.assign(p.days[editDayIdx].exercises[exIdx].sets[si],s.trackingMode==="time"?{durationSec:Number(e.target.value)||0}:{reps:e.target.value});return p;})})]},si))]}),
                               Z9.jsxs("div", {
                                 className: "eg-pro-actions",
                                 style: { justifyContent: "space-between", marginBottom: 8 },
@@ -1861,7 +1869,7 @@ function EgProgramasModule() {
                                 children: [
                                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Grupo muscular" }), Z9.jsx("input", { className: "eg-input", value: ex.muscle || "", onChange: e => mutateEdit(p => { p.days[editDayIdx].exercises[exIdx].muscle = e.target.value; return p; }) })] }),
                                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Séries" }), Z9.jsx("input", { className: "eg-input", type: "number", min: 1, max: 15, value: sCount, onChange: e => mutateEdit(p => { const n = Math.max(1, Math.min(15, Number(e.target.value) || 1)); const targetEx = p.days[editDayIdx].exercises[exIdx]; const cur = targetEx.sets || []; while (cur.length < n) cur.push(cur.length?{...cur[cur.length-1]}:{ type:"trabalho",reps:firstReps,weightKg:firstKg,rir:targetEx.rir??2,rest:targetEx.restSec??90,cadence:targetEx.cadence||"2-0-2-0"}); targetEx.sets = cur.slice(0, n); return p; }) })] }),
-                                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: egProExerciseSemantics(ex).isometric ? "Duração (s)" : "Repetições" }), Z9.jsx("input", { className: "eg-input", value: egProExerciseSemantics(ex).isometric ? (ex.sets?.[0]?.durationSec || "") : firstReps, onChange: e => mutateEdit(p => { p.days[editDayIdx].exercises[exIdx].sets = (p.days[editDayIdx].exercises[exIdx].sets || []).map(s => ({ ...s, ...(egProExerciseSemantics(ex).isometric ? {durationSec:Number(e.target.value)||0} : {reps:e.target.value}) })); return p; }) })] }),
+                                  Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: egProExerciseSemantics(ex).isometric ? "Duração (s)" : "Repetições" }), Z9.jsx("input", { className: "eg-input", value: egProExerciseSemantics(ex).isometric ? (ex.sets?.[0]?.durationSec || "") : firstReps, onChange: e => mutateEdit(p => { p.days[editDayIdx].exercises[exIdx].sets = (p.days[editDayIdx].exercises[exIdx].sets || []).map(s => ({ ...s, ...(egProExerciseSemantics(ex).isometric ? {durationSec:Number(e.target.value)||0} : s.trackingMode==="time"?{}:{reps:e.target.value}) })); return p; }) })] }),
                                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Carga (kg)" }), Z9.jsx("input", { className: "eg-input", type: "number", min: 0, step: 0.5, value: firstKg, onChange: e => mutateEdit(p => { const w = Math.max(0, Number(e.target.value) || 0); p.days[editDayIdx].exercises[exIdx].sets = (p.days[editDayIdx].exercises[exIdx].sets || []).map(s => ({ ...s, weightKg: w })); return p; }) })] }),
                                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: "Descanso (s)" }), Z9.jsx("input", { className: "eg-input", type: "number", min: 0, max: 600, value: ex.restSec ?? 90, onChange: e => mutateEdit(p => { const t=p.days[editDayIdx].exercises[exIdx];t.restSec=Number(e.target.value)||0;t.sets=t.sets.map(s=>({...s,rest:t.restSec}));return p; }) })] }),
                                   Z9.jsxs("div", { className: "eg-field", children: [Z9.jsx("label", { children: tut ? `Cadência (TUT ${tut} s)` : "Cadência" }), Z9.jsx("input", { className: "eg-input", value: ex.cadence || "", placeholder: "3-1-2-0", onChange: e => mutateEdit(p => { const t=p.days[editDayIdx].exercises[exIdx];t.cadence=e.target.value;t.sets=t.sets.map(s=>({...s,cadence:t.cadence}));return p; }) })] }),

@@ -1,0 +1,41 @@
+{
+  "sha256": "b711fc426e9e407e89bdc14afdf361f3794d1f02ac06326904357189ec76aabe",
+  "steps": [
+    {
+      "name": "Restauração com falha em setItem preserva rascunho atual",
+      "observed": {
+        "error": "Quota QA Rollback concluído com sucesso: dados originais preservados.",
+        "hits": 1,
+        "same": true,
+        "pending": false,
+        "draft": "Rascunho atual QA"
+      }
+    },
+    {
+      "name": "Exportação recusa rascunho local corrompido",
+      "observed": {
+        "error": "Rascunho local divergente do diário. Reabra o aplicativo antes de exportar.",
+        "preserved": true
+      }
+    },
+    {
+      "name": "Exportação recusa ausência de rascunho confirmado no IndexedDB",
+      "observed": {
+        "error": "Rascunho local divergente do diário. Reabra o aplicativo antes de exportar.",
+        "stillDurable": true
+      }
+    },
+    {
+      "name": "Checkpoint inválido não é omitido nem apagado",
+      "observed": {
+        "preserved": true,
+        "integral": 1
+      }
+    },
+    {
+      "name": "Rascunho preservado após recarregar",
+      "observed": true
+    }
+  ],
+  "errors": []
+}

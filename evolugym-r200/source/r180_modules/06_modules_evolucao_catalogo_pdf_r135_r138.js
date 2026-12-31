@@ -153,7 +153,7 @@ function egProPdfSetText(ex, st, i, wUnit, dUnit, executed = false) {
   const sem = egProExerciseSemantics(ex);
   const primary = cardio
     ? egFmtDist(st.distanceKm ?? 0, dUnit) + " / " + (st.durationSec ?? 0) + " s" + " · média " + egProFmtSpeed(egProCardioSpeed(st.distanceKm,st.durationSec),dUnit)
-    : sem.isometric ? "Isometria " + (st.durationSec ?? "—") + " s · carga adicional " + weight
+    : egR244IsTimed(ex,st) ? (sem.isometric?"Isometria ":"Tempo ") + (st.durationSec ?? "—") + " s · carga " + weight
     : sem.assisted ? (st.reps || "—") + " reps · assistência " + weight
     : sem.bodyweight ? (st.reps || "—") + " reps · carga adicional " + weight
     : (st.reps || "—") + " × " + weight;
@@ -331,7 +331,7 @@ function egProOpenPdfReport(reportType, payload = {}) {
     const safeSlug = String(payload.student?.name || "consolidado").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
     const fileName = `EvoluGym-${typeof k !== "undefined" ? k : "0.1-R185"}-${reportType}-${safeSlug}.html`;
     // R216: arquivo binário e prévia interna independem de pop-up.
-    const nativePdf=(reportType==="aderencia"||reportType==="performance"||reportType==="historico"||(reportType==="ficha"&&payload.forceNative))?egProBuildNativePdf(reportType,payload):null;
+    const nativePdf=(reportType==="aderencia"||reportType==="performance"||reportType==="historico"||reportType==="evolucao"||reportType==="ficha")?egProBuildNativePdf(reportType,payload):null;
     if(nativePdf){
       if(payload.diagnostic===true)return {ok:true,mode:"diagnostic",nativePdf,pdfBytes:nativePdf.bytes.byteLength,pdfPages:nativePdf.pages};
       window.dispatchEvent(new CustomEvent("eg-pro-pdf-preview",{detail:{reportType,title:titles[reportType],html,fileName,nativePdf,nativePayload:reportType==="ficha"?payload:null,popupBlocked:false}}));
@@ -598,28 +598,89 @@ function EgProEvolutionPage({lockedStudentId=null,view="global",profileStudent=n
               Z9.jsx("thead",{children:Z9.jsxs("tr",{children:["Grupo","Diretas","Participação secundária"].map(x=>Z9.jsx("th",{children:x},x))})}),
               Z9.jsx("tbody",{children:[...new Set(["Peitoral","Costas","Ombros","Bíceps","Tríceps","Quadríceps","Posteriores de coxa","Glúteos","Panturrilhas","Abdômen",...Object.keys(actualMetrics.muscleSets),...Object.keys(actualMetrics.secondaryMuscleSets)])].map(name=>Z9.jsxs("tr",{children:[Z9.jsx("td",{children:name}),Z9.jsx("td",{children:actualMetrics.muscleSets[name]||0}),Z9.jsx("td",{children:actualMetrics.secondaryMuscleSets[name]||0})]},name))})]})
           ]}),
-          // Gráfico SVG interativo de distribuição muscular (R136)
+          // Gráfico SVG interativo de distribuição muscular (R136 + Acabamento Premium v2)
           muscleEntries.length > 0
             ? Z9.jsxs("div", {
+                className: "eg-chart-frame",
                 children: [
-                  Z9.jsx("h2", { style: { fontSize: "0.95rem", margin: "0 0 8px" }, children: "Distribuição muscular (séries de trabalho prescritas)" }),
-                  Z9.jsx("svg", {
-                    className: "eg-svg-chart",
-                    viewBox: `0 0 640 ${Math.max(120, muscleEntries.length * 32 + 16)}`,
-                    role: "img",
-                    "aria-label": "Gráfico de barras de séries de trabalho por grupo muscular",
-                    children: muscleEntries.map(([m, count], idx) => {
-                      const y = idx * 32 + 10;
-                      const barW = Math.max(12, Math.round((count / maxMuscle) * 390));
-                      return Z9.jsxs("g", {
-                        children: [
-                          Z9.jsx("text", { x: 4, y: y + 15, fill: "currentColor", fontSize: 12, fontWeight: 600, children: m }),
-                          Z9.jsx("rect", { x: 160, y: y + 2, width: barW, height: 18, rx: 5, fill: "var(--acc)" }),
-                          Z9.jsx("text", { x: 168 + barW, y: y + 15, fill: "currentColor", fontSize: 12, fontWeight: 700, children: `${count} séries` })
-                        ]
-                      }, m);
-                    })
-                  })
+                  Z9.jsxs("div", {
+                    className: "eg-chart-header",
+                    children: [
+                      Z9.jsx("h2", { children: "Distribuição muscular (séries de trabalho prescritas)" }),
+                      Z9.jsx("span", { className: "eg-badge eg-badge-neutral", children: `${muscleEntries.reduce((acc, [, c]) => acc + c, 0)} séries no total` })
+                    ]
+                  }),
+                  (() => {
+                    const rowH = 38;
+                    const topPad = 10;
+                    const chartH = muscleEntries.length * rowH + topPad;
+                    const svgH = chartH + 24;
+                    const trackX = 166;
+                    const trackW = 386;
+                    return Z9.jsxs("svg", {
+                      className: "eg-svg-chart",
+                      viewBox: `0 0 660 ${svgH}`,
+                      role: "img",
+                      "aria-label": "Gráfico de barras de séries de trabalho por grupo muscular",
+                      children: [
+                        Z9.jsxs("defs", {
+                          children: [
+                            Z9.jsxs("linearGradient", {
+                              id: "eg-muscle-bar-grad",
+                              x1: "0%", y1: "0%", x2: "100%", y2: "0%",
+                              children: [
+                                Z9.jsx("stop", { offset: "0%", stopColor: "var(--eg-chart-1, var(--acc))", stopOpacity: 0.84 }),
+                                Z9.jsx("stop", { offset: "100%", stopColor: "var(--chart, var(--acc))", stopOpacity: 1 })
+                              ]
+                            }),
+                            Z9.jsxs("linearGradient", {
+                              id: "eg-muscle-bar-shine",
+                              x1: "0%", y1: "0%", x2: "0%", y2: "100%",
+                              children: [
+                                Z9.jsx("stop", { offset: "0%", stopColor: "#ffffff", stopOpacity: 0.24 }),
+                                Z9.jsx("stop", { offset: "100%", stopColor: "#ffffff", stopOpacity: 0 })
+                              ]
+                            })
+                          ]
+                        }),
+                        ...[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                          const gx = trackX + Math.round(frac * trackW);
+                          const tickVal = Math.round(maxMuscle * frac);
+                          return Z9.jsxs("g", {
+                            children: [
+                              Z9.jsx("line", {
+                                x1: gx, y1: 4, x2: gx, y2: chartH - 2,
+                                stroke: "var(--eg-chart-grid, rgba(128,128,128,0.12))",
+                                strokeDasharray: frac === 0 ? undefined : "3 4",
+                                strokeWidth: 1
+                              }),
+                              (frac === 0 || frac === 0.5 || frac === 1) && Z9.jsx("text", {
+                                x: gx, y: chartH + 14,
+                                textAnchor: frac === 0 ? "start" : frac === 1 ? "end" : "middle",
+                                fill: "var(--label-2)", fontSize: 10, fontWeight: 600,
+                                style: { fontVariantNumeric: "tabular-nums" },
+                                children: frac === 1 ? `${tickVal} séries` : String(tickVal)
+                              })
+                            ]
+                          }, "grid-" + frac);
+                        }),
+                        ...muscleEntries.map(([m, count], idx) => {
+                          const y = topPad + idx * rowH;
+                          const barW = Math.max(16, Math.round((count / maxMuscle) * trackW));
+                          return Z9.jsxs("g", {
+                            children: [
+                              Z9.jsx("text", { x: 4, y: y + 16, fill: "var(--label)", fontSize: 12.5, fontWeight: 600, children: m }),
+                              Z9.jsx("rect", { x: trackX, y: y + 2, width: trackW, height: 20, rx: 10, fill: "var(--eg-chart-track, var(--surface-2))" }),
+                              Z9.jsx("rect", { x: trackX, y: y + 2, width: barW, height: 20, rx: 10, fill: "url(#eg-muscle-bar-grad)" }),
+                              Z9.jsx("rect", { x: trackX, y: y + 2, width: barW, height: 10, rx: 10, fill: "url(#eg-muscle-bar-shine)" }),
+                              Z9.jsx("rect", { x: 564, y: y + 1, width: 90, height: 22, rx: 11, fill: "var(--surface-2)", stroke: "var(--sep-op)", strokeWidth: 1 }),
+                              Z9.jsx("text", { x: 609, y: y + 16, textAnchor: "middle", fill: "var(--label)", fontSize: 11.5, fontWeight: 700, style: { fontVariantNumeric: "tabular-nums" }, children: `${count} ${count === 1 ? "série" : "séries"}` })
+                            ]
+                          }, m);
+                        })
+                      ]
+                    });
+                  })()
                 ]
               })
             : Z9.jsx("div", { className: "eg-empty", children: "Crie fichas no Construtor 3.0 ou registre sessões para visualizar o gráfico de distribuição muscular." })
@@ -893,6 +954,7 @@ function EgProCatalogPage() {
                       archiveCustomId===ex.id ? Z9.jsxs(Z9.Fragment,{children:[Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>archiveCustom(ex.id,true),children:"Confirmar arquivamento"}),Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setArchiveCustomId(null),children:"Cancelar"})]}) : Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setArchiveCustomId(ex.id),children:"Arquivar"})
                     ]}),
                     ex.commonErrors && Z9.jsx("p",{className:"eg-muted",children:"Erros comuns: "+ex.commonErrors}),
+                    Z9.jsx(EgR244MapPanel,{exercise:ex}),
                     Z9.jsx(EgR242Media,{item:ex},ex.id),
                     ex.media && Z9.jsxs("div",{children:[Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>setPreviewMediaId(previewMediaId===ex.id?null:ex.id),children:previewMediaId===ex.id?"Fechar mídia":"Mídia local"}),previewMediaId===ex.id&&Z9.jsx("img",{src:ex.media.data,alt:"Mídia local de "+ex.name,loading:"lazy",style:{maxWidth:"100%",maxHeight:250,objectFit:"contain"}})]}),
                     ex.guidance && Z9.jsx("p", {
@@ -990,6 +1052,11 @@ function EgProSettingsPage() {
       else try{await egProBackupHistorySave(plain,"manual");setStatusKind("ok");setStatus("Backup concluído e guardado no histórico.");}catch{setStatusKind("danger");setStatus("Backup enviado para download; não foi possível guardar uma cópia no histórico local.");}
     }catch(err){setStatusKind("danger");setStatus("Backup não gerado: "+err.message);}finally{setBackupBusy(false);}
   }
+  async function handleExportIncremental(){
+    if(backupBusy)return;setBackupBusy(true);
+    try{const text=await egR244BuildArchive(backupPassword);await egR244UnpackArchive(text,backupPassword);downloadPro(text,`EvoluGym-Pro-Incremental-${egProLocalDateIso()}${backupPassword?"-criptografado":""}.json`);setBackupPassword("");setStatusKind("ok");setStatus("Arquivo incremental validado e enviado para download. Guarde fora do navegador.");}
+    catch(e){setStatusKind("danger");setStatus("Backup incremental não gerado: "+e.message);}finally{setBackupBusy(false);}
+  }
   async function saveProDisk() {
     if(backupBusy)return;setBackupBusy(true);
     try {
@@ -1015,7 +1082,7 @@ function EgProSettingsPage() {
     if (!file) return;
     try {
       const raw = await file.text();
-      const text = await egProDecryptBackup(raw,backupPassword);
+      const text = await egR244UnpackArchive(raw,backupPassword);
       const preview = await egProPreviewBackup(text);
       setBackupPassword("");
       setPendingBackup({ text, preview, fileName: file.name });
@@ -1117,6 +1184,7 @@ function EgProSettingsPage() {
             className: "eg-pro-actions",
             children: [
               Z9.jsx("button", { type: "button", disabled:backupBusy,className: "eg-btn eg-btn-sm eg-btn-primary", onClick: handleExportPro, children: "Exportar backup completo" }),
+              Z9.jsx("button",{type:"button",disabled:backupBusy,className:"eg-btn eg-btn-sm",onClick:handleExportIncremental,children:"Exportar backup incremental"}),
               typeof window.showSaveFilePicker==="function" && Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:saveProDisk,children:"Salvar arquivo no disco"}),
               Z9.jsxs("label", {
                 className: "eg-btn eg-btn-sm",
@@ -1131,10 +1199,10 @@ function EgProSettingsPage() {
           }),
           Z9.jsxs("section",{className:"eg-card",children:[
             Z9.jsx("h3",{children:"Histórico de backups integrais"}),
-            Z9.jsx("p",{className:"eg-muted",children:"Até três cópias locais validadas. O backup automático usa a preferência em Dados e backup, quando o aplicativo está aberto. Exporte para outro dispositivo para proteger contra perda do navegador."}),
+            Z9.jsx("p",{className:"eg-muted",children:"Até três cópias locais validadas. O backup automático usa a preferência em Dados e backup, quando o aplicativo está aberto, após alterações confirmadas e na abertura diária. Exporte para outro dispositivo para proteger contra perda do navegador."}),
             autoError&&Z9.jsx("p",{role:"alert",children:autoError}),
             history.length===0?Z9.jsx("p",{children:"Nenhuma cópia integral no histórico."}):Z9.jsx("ul",{children:history.map(h=>Z9.jsxs("li",{"data-backup-id":h.id,children:[
-              Z9.jsx("span",{children:`${h.localDate} · ${h.kind==="automatico"?"Automático":"Manual"} · ${h.students} alunos · ${h.records} registros · ${Math.ceil(h.bytes/1024)} KB`}),
+              Z9.jsx("span",{children:`${h.localDate} · ${h.kind==="automatico"?"Automático":h.kind==="preventivo"?"Preventivo":"Manual"} · ${h.students} alunos · ${h.records} registros · ${Math.ceil(h.bytes/1024)} KB`}),
               Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>useHistory(h.id),children:"Baixar cópia"}),
               Z9.jsx("button",{type:"button",className:"eg-btn eg-btn-sm",onClick:()=>useHistory(h.id,true),children:"Restaurar cópia"})
             ]},h.id))})

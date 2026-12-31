@@ -106,7 +106,7 @@ function EgProDashboard() {
   function toggleKpi(id) {
     setVisibleKpis(prev => {
       const next = prev.includes(id) ? (prev.length > 1 ? prev.filter(x => x !== id) : prev) : [...prev, id];
-      localStorage.setItem("eg_pro_dash_kpis", JSON.stringify(next));
+      egProSafeStorageSet("eg_pro_dash_kpis", JSON.stringify(next));
       return next;
     });
   }
@@ -146,7 +146,7 @@ function EgProDashboard() {
       scope==="real"&&!loading&&!activeStudents.length&&showGuide&&Z9.jsxs("section",{className:"eg-card eg-first-use-guide",children:[
         Z9.jsx("h2",{children:"Comece em três passos"}),
         Z9.jsxs("ol",{children:[Z9.jsx("li",{children:Z9.jsx(hr,{to:"/personal-local",children:"Cadastrar aluno"})}),Z9.jsx("li",{children:Z9.jsx(hr,{to:"/prescricao",children:"Criar ou associar ficha"})}),Z9.jsx("li",{children:Z9.jsx(hr,{to:"/treinos",children:"Iniciar treinamento"})})]}),
-        Z9.jsx("button",{className:"eg-btn eg-btn-sm",onClick:()=>{localStorage.setItem("eg_pro_first_use_dismissed","1");setShowGuide(false);},children:"Dispensar orientação"})
+        Z9.jsx("button",{className:"eg-btn eg-btn-sm",onClick:()=>{egProSafeStorageSet("eg_pro_first_use_dismissed","1");setShowGuide(false);},children:"Dispensar orientação"})
       ]}),
       error && Z9.jsx("div", { role: "alert", className: "eg-alert eg-alert-danger", children: "Não foi possível consultar os alunos no armazenamento local." }),
 

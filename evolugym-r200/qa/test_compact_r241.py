@@ -24,7 +24,7 @@ class CompactTest(unittest.TestCase):
     def test_rejeita_corrompido(self):
         subprocess.run(['node','-e',DECODER+'''const a=require('assert');a.throws(()=>egR241DecodeJson('gAAA',4));a.throws(()=>egR241DecodeJson('AA==',1));a.throws(()=>egR241DecodeJson('',1));'''],check=True)
     def test_tamanho(self):
-        baseline=next((ROOT/'referencias').glob('*R165*html')).stat().st_size
+        baseline=(ROOT/'source/base_core_r165.html').stat().st_size  # Template versionado, presente no repositório.
         actual=(ROOT/'output/R241-CANDIDATA.html').stat().st_size
         self.assertLessEqual(actual,baseline*1.10)
         print('Bytes atuais:',actual,'limite:',int(baseline*1.10))

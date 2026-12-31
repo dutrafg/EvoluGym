@@ -1,0 +1,35 @@
+✔ regressão R190: número 3 e repetições 12/10/8 tornam-se séries distintas (1.567254ms)
+✔ identidade de aluno, ficha e exercício permanece estável (0.202952ms)
+✔ exercício legado sem ID recebe identificador determinístico (0.087891ms)
+✔ array canônico preserva métodos, unilateralidade e metadados (0.095873ms)
+✔ contagem antiga setsCount e faixa de reps (0.096123ms)
+✔ rejeita série malformada {"x":2} (0.408929ms)
+✔ rejeita série malformada -1 (0.105507ms)
+✔ rejeita série malformada 101 (0.068472ms)
+✔ rejeita série malformada 1.5 (0.091617ms)
+✔ rejeita série malformada "xyz" (0.240999ms)
+✔ rejeita série malformada [null] (0.102673ms)
+✔ rejeita série malformada null (0.056324ms)
+✔ rejeita sequência de repetições incompatível (0.061261ms)
+✔ PWA usa chave de sessão efetiva e guarda por falha de storage (4.966477ms)
+✔ histórico do modo aluno aplica isolamento de ID (0.510961ms)
+✔ diagnóstico não converte PASS sem observação em aprovação (0.391413ms)
+✔ branco não vira zero (0.668065ms)
+✔ número finito cujo arredondamento transborda é rejeitado (0.12077ms)
+✔ medidas comuns e decimais não mudam (0.103804ms)
+✔ nega valores e chaves inválidas (0.106889ms)
+✔ inventário de 6554 IDs, sem cruzamento com personalizados, nem path traversal (1.910746ms)
+✔ carregamento só ao solicitar; cache reutilizado sem rede e bytes intactos (6.695752ms)
+✔ erro HTTP ou HTML nunca entra no cache (1.359805ms)
+✔ reprodução online continua com quota indisponível (2.770556ms)
+✔ cache limitado a 48 entradas; sem crescimento indefinido (5.685026ms)
+✔ portátil não ativa mídia de origem remota (0.775275ms)
+✔ staging preserva bytes e só inclui a estrutura autorizada (2.720221ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 81.966517

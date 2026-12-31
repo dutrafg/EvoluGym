@@ -1,0 +1,220 @@
+{
+  "sha256": "b711fc426e9e407e89bdc14afdf361f3794d1f02ac06326904357189ec76aabe",
+  "steps": [
+    {
+      "name": "Motor de entrada, progressão e volume indireto",
+      "observed": {
+        "rejected": 5,
+        "volume": [
+          {
+            "muscle": "Peitoral",
+            "direct": 1,
+            "indirect": 0,
+            "weighted": 1
+          },
+          {
+            "muscle": "Tríceps",
+            "direct": 0,
+            "indirect": 1,
+            "weighted": 0.5
+          }
+        ],
+        "step": 2,
+        "next": 22,
+        "quick": {
+          "type": "trabalho",
+          "rest": 0,
+          "cadence": "",
+          "rir": 0,
+          "rpe": null,
+          "notes": "",
+          "weightKg": 0,
+          "reps": "8"
+        }
+      }
+    },
+    {
+      "name": "Preparação exclusiva",
+      "observed": [
+        "aquecimento",
+        "preparatoria"
+      ]
+    },
+    {
+      "name": "Modelo próprio incluído no backup validado",
+      "observed": "QA somente preparação"
+    },
+    {
+      "name": "Ficha sem aluno e sem séries efetivas salva no IndexedDB",
+      "observed": "ficha_759a1ff5-bf29-4c87-b435-78a77b655cee"
+    },
+    {
+      "name": "Top set e back-off",
+      "observed": [
+        "aquecimento",
+        "preparatoria",
+        "topset",
+        "backoff",
+        "backoff"
+      ]
+    },
+    {
+      "name": "Entrada rápida preserva 2 preparatórias e monta 3 efetivas",
+      "observed": true
+    },
+    {
+      "name": "Layout 360",
+      "observed": true
+    },
+    {
+      "name": "Layout 390",
+      "observed": true
+    },
+    {
+      "name": "Layout 768",
+      "observed": true
+    },
+    {
+      "name": "Layout 1366",
+      "observed": true
+    },
+    {
+      "name": "Rota /personal-local",
+      "observed": true
+    },
+    {
+      "name": "Rota /programas",
+      "observed": true
+    },
+    {
+      "name": "Rota /treinos",
+      "observed": true
+    },
+    {
+      "name": "Rota /evolucao",
+      "observed": true
+    },
+    {
+      "name": "Rota /biblioteca",
+      "observed": true
+    },
+    {
+      "name": "Rota /agenda",
+      "observed": true
+    },
+    {
+      "name": "Mapa muscular local com duas vistas e silhuetas",
+      "observed": true
+    },
+    {
+      "name": "Sessão mista real: repetições e 35 s, pausa zero",
+      "observed": [
+        {
+          "type": "preparatoria",
+          "done": true,
+          "rir": null,
+          "rpe": null,
+          "rest": 90,
+          "cadence": "3-1-1-0",
+          "reps": "10",
+          "weightKg": 20,
+          "volumeKg": 200,
+          "prescribed": {
+            "type": "preparatoria",
+            "reps": "10",
+            "weightKg": 20,
+            "pct1rm": "",
+            "rir": null,
+            "rpe": null,
+            "rest": 90,
+            "cadence": "3-1-1-0",
+            "durationSec": 0,
+            "distanceKm": 0,
+            "speedKmh": 0,
+            "weightLeftKg": 10,
+            "weightRightKg": 10,
+            "notes": "Preparatória sugerida (50% da carga de trabalho) — ajustar se necessário."
+          },
+          "setIndex": 1
+        },
+        {
+          "type": "trabalho",
+          "done": true,
+          "rir": null,
+          "rpe": null,
+          "rest": 0,
+          "cadence": "3-1-1-0",
+          "reps": "10",
+          "weightKg": 30,
+          "volumeKg": 300,
+          "prescribed": {
+            "type": "trabalho",
+            "rest": 0,
+            "cadence": "3-1-1-0",
+            "rir": 2,
+            "rpe": null,
+            "notes": "",
+            "weightKg": 30,
+            "reps": "10"
+          },
+          "setIndex": 2
+        },
+        {
+          "type": "trabalho",
+          "done": true,
+          "rir": null,
+          "rpe": null,
+          "rest": 0,
+          "cadence": "",
+          "trackingMode": "time",
+          "reps": "",
+          "weightKg": 30,
+          "durationSec": 35,
+          "volumeKg": 0,
+          "prescribed": {
+            "type": "trabalho",
+            "rest": 0,
+            "cadence": "",
+            "rir": 2,
+            "rpe": null,
+            "notes": "",
+            "weightKg": 30,
+            "reps": "",
+            "trackingMode": "time",
+            "durationSec": 35
+          },
+          "setIndex": 3
+        }
+      ]
+    },
+    {
+      "name": "Checkpoint automático após conclusão com sessão persistida",
+      "observed": true
+    },
+    {
+      "name": "PDF de aderência binário gerado pela interface",
+      "observed": 14308
+    },
+    {
+      "name": "PDF Evolução",
+      "observed": 11205
+    },
+    {
+      "name": "PDF Histórico",
+      "observed": 4988
+    },
+    {
+      "name": "PDF Ficha",
+      "observed": 5172
+    },
+    {
+      "name": "Backup incremental restaurado; arquivos incompleto/adulterado rejeitados",
+      "observed": 1
+    },
+    {
+      "name": "Backup criptografado restaurado; senha errada rejeitada",
+      "observed": true
+    }
+  ],
+  "pageErrors": []
+}

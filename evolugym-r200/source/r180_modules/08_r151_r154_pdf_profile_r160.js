@@ -202,7 +202,7 @@ function egProSeriesHistoryRows(sessions){
         rows.push({studentId:String(session.studentId),sessionId:String(session.id),date:session.date,division:session.dayLabel||"",exerciseId:id,name,
           series:st.setIndex||i+1,type:st.type||"trabalho",reps:num(st.reps),weightKg:cardio?null:num(st.weightKg),
           leftKg:num(st.weightLeftKg),rightKg:num(st.weightRightKg),durationSec:num(st.durationSec),distanceKm:cardio?num(st.distanceKm):null,
-          rir:num(st.rir),rpe:num(st.rpe),rest:num(st.rest),volumeKg:cardio||sem.isometric||sem.assisted?null:num(st.volumeKg),
+          rir:num(st.rir),rpe:num(st.rpe),rest:num(st.rest),volumeKg:cardio||egR244IsTimed(ex,st)||sem.assisted?null:num(st.volumeKg),
           plannedWeightKg:num(st.prescribed?.weightKg),plannedReps:st.prescribed?.reps??null,method:ex.method||""});
       }
     }
@@ -314,6 +314,7 @@ function egProComputeEvolutionMetrics(sessions = [], options = {}) {
       let bestReps = 0;
       let best1RM = 0, bestDurationSec = 0, bestAssistance = Infinity;
       for (const st of sets) {
+        if(st.trackingMode==="time"&&!sem.isometric)continue;
         const w = ex.unilateral && st.weightLeftKg != null && st.weightRightKg != null ? Math.max(Number(st.weightLeftKg), Number(st.weightRightKg)) : Number(st.weightKg ?? st.w ?? 0);
         const r = Number(st.reps ?? st.r ?? 0);
         if(st.source==="legacy-import"){

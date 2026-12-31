@@ -825,6 +825,7 @@ function U6(e) {
   t.oneRmFormula = EG_1RM_FORMULAS.includes(e?.oneRmFormula) ? e.oneRmFormula : K6.oneRmFormula;
   t.volumeCriteria = EG_VOL_CRITERIA.includes(e?.volumeCriteria) ? e.volumeCriteria : K6.volumeCriteria;
   t.favoriteStats = Array.isArray(e?.favoriteStats) ? [...new Set(e.favoriteStats.filter(x => EG_ALL_FAV_STATS.includes(x)))] : [...K6.favoriteStats];
+  if(typeof egR243NormalizeProtocols==="function") t.seriesProtocols=egR243NormalizeProtocols(e?.seriesProtocols);
   return t;
 }
 function W6(e) {
@@ -1233,7 +1234,7 @@ function CEe() {
         },
         {
           id: `backup`, icon: `database`, tone: `teal`, title: `Dados e backup`,
-          summary: `${cfg.autoBackup ? `Automático diário ativo` : `Backup manual`} · Restauração e mídias locais`,
+          summary: `${cfg.autoBackup ? `Automático por alterações ativo` : `Backup manual`} · Restauração e mídias locais`,
           keywords: `dados backup manual automatico historico exportacao restauracao midias locais integridade armazenamento espaco`
         },
         {
@@ -2188,7 +2189,7 @@ function CEe() {
                   type: `checkbox`, checked: cfg.autoBackup,
                   onChange: ev => quickApply({ autoBackup: ev.target.checked })
                 }),
-                `Criar cópia local automática diária ao abrir o aplicativo`
+                `Criar cópia local automática diária e após alterações salvas`
               ]
             }),
             usedMb !== null && (0, Z9.jsxs)(`p`, {

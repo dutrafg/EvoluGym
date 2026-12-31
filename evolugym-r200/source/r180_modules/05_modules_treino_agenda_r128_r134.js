@@ -65,15 +65,17 @@ function egProExecutionSet(ex, prescribed = {}, edit = {}, done = false) {
     rir: validNum(edit.rir, 0, 10, "RIR", false, true),
     rpe: validNum(edit.rpe, 1, 10, "RPE", false, true),
     rest: Number(prescribed.rest ?? 90),
-    cadence: prescribed.cadence || ""
+    cadence: prescribed.cadence || "",
+    ...(prescribed.trackingMode?{trackingMode:prescribed.trackingMode}:{})
   };
   if (cardio) {
     const durationSec=validNum(edit.durationSec ?? prescribed.durationSec,1,86400,"Duração (s)",true);
     const distanceKm=validNum(edit.distanceKm ?? prescribed.distanceKm ?? 0,0,1000,"Distância");
     return {...common,weightKg:0,reps:"",durationSec,distanceKm,speedKmh:egProCardioSpeed(distanceKm,durationSec),volumeKg:0};
   }
-  if (sem.isometric) {
+  if (egR244IsTimed(ex,prescribed)) {
     const durationSec = validNum(edit.durationSec ?? prescribed.durationSec, 1, 86400, "Duração isométrica (s)", true);
+    if(ex.unilateral){const left=validNum(edit.weightLeftKg??prescribed.weightLeftKg??prescribed.weightKg??0,0,1000,"Carga esquerda"),right=validNum(edit.weightRightKg??prescribed.weightRightKg??prescribed.weightKg??0,0,1000,"Carga direita");return {...common,reps:"",weightLeftKg:left,weightRightKg:right,weightKg:(left+right)/2,durationSec,volumeKg:0};}
     const weightKg = validNum(edit.weightKg ?? prescribed.weightKg ?? 0, 0, 1000, "Carga adicional");
     return {...common, reps:"", weightKg:weightKg ?? 0, durationSec, volumeKg:0};
   }
@@ -145,6 +147,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
   const [progressionSession,setProgressionSession]=X9.useState(null);
   const [progressionModel,setProgressionModel]=X9.useState(cfg.progressionModel||"double");
   const [progressionIncrement,setProgressionIncrement]=X9.useState(String(cfg.loadIncrement||2.5));
+  const [progressionByEquipment,setProgressionByEquipment]=X9.useState(false);
   const [progressionPercent,setProgressionPercent]=X9.useState("75");
   const [progressionSelected,setProgressionSelected]=X9.useState([]);
   const [progressionBusy,setProgressionBusy]=X9.useState(false);
@@ -348,7 +351,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
 
 
   const latestProgressionSession=recentSessions.find(x=>x.studentId===activePresc?.studentId&&x.prescriptionId===activePresc?.id&&x.dayIdx===safeDayIdx&&Number(x.prescriptionVersion)===Number(activePresc?.version||1));
-  const progressionOptions={model:progressionModel,incrementKg:Number(progressionIncrement)/(wUnit==="lb"?2.20462:1),percent:Number(progressionPercent),formula:cfg.oneRmFormula};
+  const progressionOptions={model:progressionModel,incrementKg:Number(progressionIncrement)/(wUnit==="lb"?2.20462:1),percent:Number(progressionPercent),formula:cfg.oneRmFormula,byEquipment:progressionByEquipment};
   const progressionSuggestions=progressionSession?egProProgressionSuggestions(activePresc,progressionSession,progressionOptions):[];
   function openProgression(){
     if(!latestProgressionSession||egProLoadActiveSessionDraft()?.startedAt)return;
@@ -498,16 +501,16 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
 
   /** Preenche dados de execução, nunca a ficha, apenas com solicitação explícita. */
   function historicalSetPatch(ex,set,si) {
-    const old=lastExercise?.exercise?.sets?.find((st,i)=>st.done&&Number(st.setIndex??i+1)===si+1&&(st.type||"trabalho")===(set.type||"trabalho"));
+    const old=lastExercise?.exercise?.sets?.find((st,i)=>st.done&&Number(st.setIndex??i+1)===si+1&&(st.type||"trabalho")===(set.type||"trabalho")&&egR244IsTimed(ex,st)===egR244IsTimed(ex,set));
     if(!old)return null;
     const n=(v,min,max,integer=false)=>v!==null&&v!==undefined&&String(v).trim()!==""&&Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max&&(!integer||Number.isInteger(Number(v)));
     const sem=egProExerciseSemantics(ex),patch={};
     if(ex.block==="cardiovascular"||ex.mode==="cardio"){
       if(!n(old.durationSec,1,86400,true)||!n(old.distanceKm,0,1000))return null;
       patch.durationSec=Number(old.durationSec);patch.distanceKm=Number(old.distanceKm);
-    }else if(sem.isometric){
+    }else if(egR244IsTimed(ex,set)){
       if(!n(old.durationSec,1,86400,true)||!n(old.weightKg,0,1000))return null;
-      patch.durationSec=Number(old.durationSec);patch.weightKg=Number(old.weightKg);
+      patch.durationSec=Number(old.durationSec);patch.weightKg=Number(old.weightKg);if(ex.unilateral){if(!n(old.weightLeftKg,0,1000)||!n(old.weightRightKg,0,1000))return null;patch.weightLeftKg=Number(old.weightLeftKg);patch.weightRightKg=Number(old.weightRightKg);}
     }else{
       if(ex.unilateral){
         if(!n(old.weightLeftKg,0,1000)||!n(old.weightRightKg,0,1000))return null;
@@ -776,6 +779,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
               Z9.jsxs("label",{className:"eg-field",children:[`Incremento (${wUnit})`,Z9.jsx("input",{className:"eg-input",type:"number",min:.1,max:25,step:.25,value:progressionIncrement,onChange:e=>{setProgressionIncrement(e.target.value);setProgressionSelected([]);}})]}),
               ["training_max","percent_1rm"].includes(progressionModel)&&Z9.jsxs("label",{className:"eg-field",children:["Percentual da referência",Z9.jsx("input",{className:"eg-input",type:"number",min:30,max:90,value:progressionPercent,onChange:e=>{setProgressionPercent(e.target.value);setProgressionSelected([]);}})]})
             ]}),
+            Z9.jsxs("label",{className:"eg-field",children:[Z9.jsx("input",{type:"checkbox",checked:progressionByEquipment,onChange:e=>{setProgressionByEquipment(e.target.checked);setProgressionSelected([]);}})," Sugerir incrementos por equipamento (revisar disponibilidade real)"]}),
             progressionSuggestions.length?progressionSuggestions.map(item=>Z9.jsxs("article",{className:"eg-card","data-progression-exercise":item.exerciseId,children:[
               Z9.jsxs("label",{children:[Z9.jsx("input",{type:"checkbox",checked:progressionSelected.includes(item.exerciseId),onChange:e=>setProgressionSelected(v=>e.target.checked?[...v,item.exerciseId]:v.filter(x=>x!==item.exerciseId))})," "+item.name]}),
               Z9.jsx("p",{children:item.reason}),
@@ -851,6 +855,7 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                                   Z9.jsx("span", { className: `eg-badge ${done ? "eg-badge-ok" : "eg-badge-neutral"}`, children: done ? "✓ Feita" : "Pendente" })
                                 ]
                               }),
+                              Z9.jsx(EgR243SeriesPlan,{set:s}),
                               Z9.jsxs("div", {
                                 style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 },
                                 children: [
@@ -858,9 +863,9 @@ function EgProTrainingPage({ studentMode = false, lockedStudentId = null, locked
                                       input("Duração (s)", "durationSec", edit.durationSec ?? s.durationSec ?? "", { type: "number", min: 1, max: 86400 }),
                                       input(`Distância (${dUnit})`, "distanceDisplay", displayDistance(edit.distanceKm ?? s.distanceKm ?? 0), { type: "number", min: 0, step: "0.01" }),
                                       Z9.jsx("small",{className:"eg-muted","data-eg-cardio-speed":speed??"",children:"Velocidade média: "+egProFmtSpeed(speed,dUnit)})
-                                    ] : sem.isometric ? [
-                                      input("Duração isométrica (s)", "durationSec", edit.durationSec ?? (s.durationSec || ""), {type:"number",min:1,max:86400}),
-                                      input(`Carga adicional (${wUnit})`, "weightDisplay", weightDisp, {type:"number",min:0,step:"0.5"})
+                                    ] : egR244IsTimed(currentActual,s) ? [
+                                      input(sem.isometric?"Duração isométrica (s)":"Duração da série (s)", "durationSec", edit.durationSec ?? (s.durationSec || ""), {type:"number",min:1,max:86400}),
+                                      ...(currentActual.unilateral?[input(`Carga esquerda (${wUnit})`,"leftDisplay",displayWeight(edit.weightLeftKg??s.weightLeftKg??s.weightKg??0),{type:"number",min:0,step:"0.5"}),input(`Carga direita (${wUnit})`,"rightDisplay",displayWeight(edit.weightRightKg??s.weightRightKg??s.weightKg??0),{type:"number",min:0,step:"0.5"})]:[input(`Carga adicional (${wUnit})`, "weightDisplay", weightDisp, {type:"number",min:0,step:"0.5"})])
                                     ] : [
                                       ...(currentActual.unilateral ? [
                                         input(`Carga esquerda (${wUnit})`, "leftDisplay", displayWeight(edit.weightLeftKg ?? s.weightLeftKg ?? s.weightKg ?? (sem.bodyweight?0:null)), { type: "number", min: 0, step: "0.5" }),

@@ -945,3 +945,826 @@ textarea.eg-input {
 
 /* R242: mídia sob demanda, sem deslocar botões de treino */
 .eg-r242-media{min-width:0;max-width:100%;align-self:flex-start;margin:4px 0}.eg-r242-media-panel{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%;padding:8px 0}.eg-r242-media-visual{width:min(180px,100%);height:auto;aspect-ratio:1;object-fit:contain;border-radius:8px;background:var(--bg-el)}
+
+/* R243 — controles compactos de prescrição do Trainer, mantendo tokens Professional. */
+.eg-r243-protocols{margin:8px 0 12px;padding:8px 10px;border:1px solid var(--sep-op);border-radius:10px;background:var(--bg-el)}
+.eg-r243-protocols summary{cursor:pointer;font-weight:650;min-height:36px;align-content:center}
+.eg-r243-protocol-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin:8px 0}
+.eg-r243-protocol-fields .eg-btn{min-height:44px}
+.eg-r243-protocol-fields .eg-field{min-width:0}
+.eg-r243-set-plan{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px;color:var(--label-2);font-size:.75rem}
+.eg-r243-set-plan span{border:1px solid var(--sep-op);border-radius:6px;padding:4px 7px}
+.eg-r243-set-plan small{width:100%;overflow-wrap:anywhere}
+.eg-r243-day-letter{display:none}
+@media(max-width:600px){
+ .eg-r243-divisions .eg-tab-btn{min-width:44px;min-height:44px;padding:8px 10px}
+ .eg-r243-divisions .eg-r243-day-letter{display:inline}
+ .eg-r243-divisions .eg-r243-day-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .eg-r243-protocol-fields{grid-template-columns:minmax(0,1fr)}
+ .eg-r243-protocol-fields .eg-btn{width:100%}
+}
+
+.eg-r243-muscles>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--sep-op);font-size:.78rem}.eg-r243-muscles small{grid-column:1/-1;color:var(--label-2)}
+.eg-r244-map-panel{margin-block:8px;padding:8px;border:1px solid var(--border,#30363a);border-radius:8px}
+.eg-r244-map-panel summary{cursor:pointer;font-weight:600}
+.eg-r244-body-map{display:grid;grid-template-columns:1fr 1fr;max-width:350px;margin:10px auto;gap:10px;text-align:center}
+.eg-r244-body-map svg{width:100%;height:220px;display:block}
+.eg-r244-set-mode{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.eg-r244-mode{min-width:78px;max-width:112px;padding:4px;min-height:32px}
+/* ==========================================================================
+   R244-UI — Acabamento Visual Premium, Profundidade, Texturas e Temas OpenGym
+   Elevação em camadas, luz especular, texturas sutis, contraste WCAG AA e
+   consistência visual completa entre os temas Escuro/Claro e 6 paletas.
+   ========================================================================== */
+
+:root {
+  --eg-radius-sm: 8px;
+  --eg-radius-md: 12px;
+  --eg-radius-lg: 16px;
+  --eg-radius-xl: 20px;
+  --eg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --eg-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Superfícies, texturas e profundidade (Tema Escuro — Carbono Atlético) */
+  --eg-bevel-top: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --eg-bevel-subtle: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --eg-inset-field: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+  --eg-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.16);
+  --eg-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.18);
+  --eg-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.42), 0 4px 12px rgba(0, 0, 0, 0.24);
+  --eg-shadow-acc: 0 6px 20px color-mix(in srgb, var(--acc) 26%, transparent), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --eg-surface-grad: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 34%, var(--surface)) 0%, var(--surface) 100%);
+  --eg-surface-nested: linear-gradient(180deg, color-mix(in srgb, var(--surface) 55%, var(--bg-el)) 0%, var(--bg-el) 100%);
+  --eg-canvas-glow: radial-gradient(900px 520px at 88% -8%, color-mix(in srgb, var(--acc) 9%, transparent) 0%, transparent 65%),
+                    radial-gradient(680px 440px at 8% 100%, color-mix(in srgb, var(--acc) 5%, transparent) 0%, transparent 70%);
+  --eg-canvas-texture: radial-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  --eg-border-crisp: color-mix(in srgb, var(--sep) 62%, var(--sep-op));
+  --eg-border-hover: color-mix(in srgb, var(--acc) 40%, var(--sep));
+
+  /* Gráficos e Mapa Muscular reativos ao tema */
+  --eg-chart-1: var(--acc);
+  --eg-chart-2: #38bdf8;
+  --eg-chart-grid: rgba(255, 255, 255, 0.08);
+  --eg-chart-track: color-mix(in srgb, var(--surface-2) 78%, var(--bg));
+  --eg-body-primary: var(--acc);
+  --eg-body-secondary: color-mix(in srgb, var(--acc) 48%, var(--surface-2));
+  --eg-body-silhouette: #3d4650;
+  --eg-btn-primary-top: color-mix(in srgb, var(--acc) 88%, #ffffff);
+  --eg-btn-primary-bot: var(--acc);
+}
+
+/* Tema Claro — Porcelana Editorial de Alto Contraste */
+:root[data-eg-theme="light"] {
+  --eg-bevel-top: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --eg-bevel-subtle: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --eg-inset-field: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+  --eg-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --eg-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --eg-shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --eg-shadow-acc: 0 6px 18px color-mix(in srgb, var(--eg-btn-primary-top) 28%, transparent), 0 1px 2px rgba(15, 23, 42, 0.12);
+  --eg-surface-grad: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--surface-2) 32%, #ffffff) 100%);
+  --eg-surface-nested: linear-gradient(180deg, color-mix(in srgb, var(--bg-el) 85%, #ffffff) 0%, var(--bg-el) 100%);
+  --eg-canvas-glow: radial-gradient(860px 480px at 88% -6%, color-mix(in srgb, var(--acc) 10%, transparent) 0%, transparent 65%),
+                    radial-gradient(640px 400px at 10% 100%, color-mix(in srgb, var(--acc) 6%, transparent) 0%, transparent 70%);
+  --eg-canvas-texture: radial-gradient(rgba(15, 23, 42, 0.032) 1px, transparent 1px);
+  --eg-border-crisp: color-mix(in srgb, var(--sep) 52%, var(--sep-op));
+  --eg-border-hover: color-mix(in srgb, var(--acc) 48%, var(--sep));
+
+  --eg-chart-1: var(--acc-ink);
+  --eg-chart-2: #0284c7;
+  --eg-chart-grid: rgba(15, 23, 42, 0.08);
+  --eg-chart-track: color-mix(in srgb, var(--surface-2) 86%, var(--sep-op));
+  --eg-body-primary: var(--eg-btn-primary-top);
+  --eg-body-secondary: color-mix(in srgb, var(--acc) 55%, #ffffff);
+  --eg-body-silhouette: #c4cdd5;
+
+  /* Padrão Light (Lima) — WCAG AA >= 4.99:1 */
+  --eg-btn-primary-top: #4d7c0f;
+  --eg-btn-primary-bot: #3f6212;
+}
+
+/* Harmonização calibrada das 6 paletas no Tema Claro (WCAG AA garantido) */
+:root[data-eg-theme="light"][data-eg-accent="lime"]   { --eg-btn-primary-top: #4d7c0f; --eg-btn-primary-bot: #3f6212; }
+:root[data-eg-theme="light"][data-eg-accent="teal"]   { --eg-btn-primary-top: #0f766e; --eg-btn-primary-bot: #115e59; }
+:root[data-eg-theme="light"][data-eg-accent="blue"]   { --eg-btn-primary-top: #2563eb; --eg-btn-primary-bot: #1d4ed8; }
+:root[data-eg-theme="light"][data-eg-accent="indigo"] { --eg-btn-primary-top: #4f46e5; --eg-btn-primary-bot: #4338ca; }
+:root[data-eg-theme="light"][data-eg-accent="amber"]  { --eg-btn-primary-top: #b45309; --eg-btn-primary-bot: #92400e; }
+:root[data-eg-theme="light"][data-eg-accent="rose"]   { --eg-btn-primary-top: #be123c; --eg-btn-primary-bot: #9f1239; }
+
+/* Canvas com atmosfera sutil e micro-textura tátil */
+.eg-pro-app {
+  background-color: var(--bg);
+  background-image: var(--eg-canvas-glow), var(--eg-canvas-texture);
+  background-size: 100% 100%, 22px 22px;
+  background-attachment: fixed, scroll;
+}
+
+/* Sidebar refinada com indicador luminoso de rota ativa */
+.eg-pro-sidebar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, var(--surface-2)) 0%, var(--surface) 100%);
+  border-right: 1px solid var(--eg-border-crisp);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.14);
+}
+:root[data-eg-theme="light"] .eg-pro-sidebar {
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.04);
+}
+.eg-pro-sidebar-head {
+  border-bottom: 1px solid var(--sep-op);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 5%, transparent) 0%, transparent 100%);
+}
+.eg-pro-logo {
+  font-size: 1.12rem;
+  letter-spacing: -0.025em;
+}
+.eg-pro-logo small {
+  border: 1px solid var(--sep-op);
+  box-shadow: var(--eg-bevel-subtle);
+  letter-spacing: 0.01em;
+}
+.eg-pro-nav-link {
+  position: relative;
+  border: 1px solid transparent;
+  transition: background var(--eg-transition), color var(--eg-transition), border-color var(--eg-transition), transform var(--eg-transition), box-shadow var(--eg-transition);
+}
+.eg-pro-nav-link:hover {
+  background: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  color: var(--label);
+  border-color: var(--sep-op);
+}
+.eg-pro-nav-link[aria-current="page"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 18%, transparent) 0%, color-mix(in srgb, var(--acc) 8%, transparent) 100%);
+  color: var(--acc-ink);
+  border-color: color-mix(in srgb, var(--acc) 36%, transparent);
+  box-shadow: var(--eg-bevel-subtle), 0 4px 14px color-mix(in srgb, var(--acc) 10%, transparent);
+}
+.eg-pro-nav-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--acc);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--acc) 65%, transparent);
+}
+:root[data-eg-theme="light"] .eg-pro-nav-link[aria-current="page"]::before {
+  background: var(--eg-btn-primary-top);
+  box-shadow: none;
+}
+.eg-pro-nav-kbd {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg-el) 70%, transparent);
+  border: 1px solid var(--sep-op);
+  font-size: 0.65rem;
+}
+
+/* Topbar translúcida com vidro fosco e borda especular */
+.eg-pro-topbar {
+  background: color-mix(in srgb, var(--nav-bg) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border-bottom: 1px solid var(--eg-border-crisp);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+:root[data-eg-theme="light"] .eg-pro-topbar {
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+}
+.eg-pro-topbar-title {
+  letter-spacing: -0.015em;
+}
+
+/* Barra inferior Mobile com vidro fosco e destaque ativo */
+.eg-pro-bottomnav {
+  background: color-mix(in srgb, var(--nav-bg) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border-top: 1px solid var(--eg-border-crisp);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18);
+}
+:root[data-eg-theme="light"] .eg-pro-bottomnav {
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+}
+.eg-pro-bottom-item {
+  transition: background var(--eg-transition), color var(--eg-transition), transform var(--eg-transition);
+}
+.eg-pro-bottom-item[aria-current="page"],
+.eg-pro-bottom-item[aria-expanded="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 18%, transparent) 0%, color-mix(in srgb, var(--acc) 9%, transparent) 100%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acc) 35%, transparent);
+}
+
+/* Cabeçalhos de página com ritmo tipográfico editorial */
+.eg-pro-header h1 {
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.eg-pro-header p {
+  line-height: 1.45;
+}
+
+/* Cartões com elevação em camadas, gradiente de superfície e bisel especular */
+.eg-card {
+  background: var(--eg-surface-grad);
+  border: 1px solid var(--eg-border-crisp);
+  border-radius: var(--eg-radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--eg-bevel-top), var(--eg-shadow-sm);
+  transition: border-color var(--eg-transition), box-shadow var(--eg-transition);
+}
+.eg-card .eg-card,
+.eg-card details.eg-card {
+  background: var(--eg-surface-nested);
+  border-color: var(--sep-op);
+  box-shadow: var(--eg-bevel-subtle);
+  border-radius: var(--eg-radius-md);
+}
+.eg-card-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--sep-op) 75%, transparent);
+  margin-bottom: 14px;
+}
+.eg-card-head h2,
+.eg-card-head h3 {
+  letter-spacing: -0.015em;
+}
+
+/* KPI Cards — Acabamento premium, equilíbrio de grade e hierarquia numérica */
+.eg-kpi-grid {
+  gap: 14px;
+}
+@media (min-width: 1024px) {
+  .eg-kpi-grid:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1680px) {
+  .eg-kpi-grid:has(> :nth-child(6)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.eg-kpi-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--eg-surface-grad);
+  border: 1px solid var(--eg-border-crisp);
+  border-radius: var(--eg-radius-lg);
+  padding: 16px 18px;
+  gap: 6px;
+  box-shadow: var(--eg-bevel-top), var(--eg-shadow-sm);
+  transition: transform var(--eg-transition), border-color var(--eg-transition), box-shadow var(--eg-transition);
+}
+.eg-kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--acc) 55%, transparent) 50%, transparent 100%);
+  opacity: 0.65;
+  transition: opacity var(--eg-transition), left var(--eg-transition), right var(--eg-transition);
+}
+.eg-kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--eg-border-hover);
+  box-shadow: var(--eg-bevel-top), var(--eg-shadow-md);
+}
+.eg-kpi-card:hover::before {
+  opacity: 1;
+  left: 0;
+  right: 0;
+}
+.eg-kpi-card .eg-kpi-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  color: var(--label-2);
+  font-weight: 700;
+}
+.eg-kpi-card .eg-kpi-value {
+  font-size: clamp(1.32rem, 1.9vw, 1.72rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--label);
+}
+.eg-kpi-card .eg-kpi-sub {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+/* Botões com resposta tátil, profundidade e contraste WCAG AA */
+.eg-btn {
+  border-radius: var(--eg-radius-control, var(--radius-control));
+  border: 1px solid var(--eg-border-crisp);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 60%, var(--bg-el)) 0%, var(--bg-el) 100%);
+  box-shadow: var(--eg-bevel-subtle), 0 1px 2px rgba(0, 0, 0, 0.14);
+  transition: transform var(--eg-transition), background var(--eg-transition), border-color var(--eg-transition), box-shadow var(--eg-transition), color var(--eg-transition);
+}
+:root[data-eg-theme="light"] .eg-btn {
+  background: linear-gradient(180deg, #ffffff 0%, var(--bg-el) 100%);
+  box-shadow: var(--eg-bevel-top), 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+.eg-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--eg-border-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--eg-bevel-top), var(--eg-shadow-sm);
+}
+.eg-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+.eg-btn-primary {
+  background: linear-gradient(180deg, var(--eg-btn-primary-top) 0%, var(--eg-btn-primary-bot) 100%);
+  color: var(--on-acc);
+  border-color: color-mix(in srgb, var(--acc) 80%, #000);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--eg-shadow-acc);
+  font-weight: 700;
+}
+.eg-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--eg-btn-primary-top) 94%, #fff) 0%, var(--eg-btn-primary-bot) 100%);
+  border-color: var(--acc);
+  filter: brightness(1.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 24px color-mix(in srgb, var(--acc) 36%, transparent);
+}
+:root[data-eg-theme="light"] .eg-btn-primary,
+:root[data-eg-theme="light"] .eg-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--eg-btn-primary-top) 0%, var(--eg-btn-primary-bot) 100%);
+  border-color: var(--eg-btn-primary-bot);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), var(--eg-shadow-acc);
+}
+:root[data-eg-theme="light"] .eg-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+.eg-btn-danger {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--eg-danger) 16%, transparent) 0%, var(--eg-danger-bg) 100%);
+  border-color: color-mix(in srgb, var(--eg-danger) 48%, transparent);
+}
+.eg-btn-danger:hover:not(:disabled) {
+  border-color: var(--eg-danger);
+  background: color-mix(in srgb, var(--eg-danger) 22%, transparent);
+}
+
+/* Abas segmentadas com estado ativo claro */
+.eg-tablist {
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.eg-tab-btn {
+  border: 1px solid var(--sep-op);
+  background: var(--bg-el);
+  box-shadow: var(--eg-bevel-subtle);
+  transition: background var(--eg-transition), color var(--eg-transition), border-color var(--eg-transition), box-shadow var(--eg-transition);
+}
+.eg-tab-btn:hover {
+  border-color: var(--eg-border-hover);
+  color: var(--label);
+}
+.eg-tab-btn[aria-selected="true"],
+.eg-tab-btn[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 20%, transparent) 0%, var(--acc-soft) 100%);
+  color: var(--acc-ink);
+  border-color: color-mix(in srgb, var(--acc) 48%, transparent);
+  box-shadow: var(--eg-bevel-subtle), 0 3px 10px color-mix(in srgb, var(--acc) 14%, transparent);
+}
+
+/* Inputs, Selects e Textareas com profundidade interna e foco suave */
+.eg-input,
+.eg-select,
+.eg-textarea {
+  border: 1px solid var(--eg-border-crisp);
+  background: var(--bg-el);
+  box-shadow: var(--eg-inset-field);
+  transition: border-color var(--eg-transition), box-shadow var(--eg-transition), background var(--eg-transition);
+}
+.eg-input:hover,
+.eg-select:hover,
+.eg-textarea:hover {
+  border-color: color-mix(in srgb, var(--label-2) 45%, var(--sep));
+}
+.eg-input:focus,
+.eg-select:focus,
+.eg-textarea:focus {
+  border-color: var(--acc);
+  box-shadow: var(--eg-inset-field), 0 0 0 3px var(--acc-soft);
+}
+
+/* Badges semânticos refinados (bordas translúcidas, leitura limpa) */
+.eg-badge {
+  padding: 3px 10px;
+  letter-spacing: 0.01em;
+  box-shadow: var(--eg-bevel-subtle);
+}
+.eg-badge-ok { border-color: color-mix(in srgb, var(--eg-ok) 36%, transparent); }
+.eg-badge-warn { border-color: color-mix(in srgb, var(--eg-warn) 36%, transparent); }
+.eg-badge-danger { border-color: color-mix(in srgb, var(--eg-danger) 36%, transparent); }
+.eg-badge-info { border-color: color-mix(in srgb, var(--eg-info) 36%, transparent); }
+.eg-badge-neutral { border-color: var(--sep-op); }
+
+/* Tabelas limpas com cabeçalho destacado e realce de linha */
+.eg-table-wrap {
+  border-radius: var(--eg-radius-md);
+  border: 1px solid var(--sep-op);
+  background: color-mix(in srgb, var(--bg-el) 60%, transparent);
+}
+.eg-table th {
+  background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+  padding: 11px 12px;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--eg-border-crisp);
+}
+.eg-table td {
+  padding: 11px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.eg-table tbody tr {
+  transition: background var(--eg-transition);
+}
+.eg-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--acc) 5%, transparent);
+}
+.eg-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Painéis expansíveis (<details>) com acabamento coeso */
+details.eg-card > summary,
+.eg-r243-protocols > summary,
+.eg-r244-map-panel > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--label);
+  border-radius: var(--eg-radius-sm);
+  padding: 4px 6px;
+  transition: color var(--eg-transition), background var(--eg-transition);
+}
+details.eg-card > summary:hover,
+.eg-r243-protocols > summary:hover,
+.eg-r244-map-panel > summary:hover {
+  color: var(--acc-ink);
+  background: color-mix(in srgb, var(--acc) 7%, transparent);
+}
+details.eg-card[open],
+.eg-r243-protocols[open],
+.eg-r244-map-panel[open] {
+  border-color: color-mix(in srgb, var(--acc) 32%, var(--sep-op));
+}
+
+/* Estados vazios e alertas com textura e equilíbrio */
+.eg-empty {
+  padding: 28px 20px;
+  border: 1px dashed var(--eg-border-crisp);
+  border-radius: var(--eg-radius-md);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--acc) 6%, transparent) 0%, var(--bg-el) 75%);
+  line-height: 1.5;
+}
+.eg-alert {
+  border-radius: var(--eg-radius-md);
+  box-shadow: var(--eg-bevel-subtle);
+}
+
+/* Cartões de execução Focus */
+.eg-focus-set-card {
+  background: var(--eg-surface-nested);
+  border: 1px solid var(--eg-border-crisp);
+  border-radius: var(--eg-radius-md);
+  padding: 12px 14px;
+  box-shadow: var(--eg-bevel-subtle);
+  transition: border-color var(--eg-transition), background var(--eg-transition), box-shadow var(--eg-transition);
+}
+.eg-focus-set-card.is-done {
+  border-color: color-mix(in srgb, var(--eg-ok) 65%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--eg-ok) 15%, var(--surface)) 0%, var(--eg-ok-bg) 100%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--eg-ok) 30%, transparent);
+}
+
+/* Gráficos SVG e Painéis de Performance */
+.eg-chart-frame,
+.eg-perf-chart {
+  background: var(--eg-surface-nested);
+  border: 1px solid var(--sep-op);
+  border-radius: var(--eg-radius-md);
+  padding: 16px 18px;
+  margin: 14px 0;
+  box-shadow: var(--eg-bevel-subtle);
+}
+.eg-perf-chart h3,
+.eg-chart-frame h2 {
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 10px;
+}
+.eg-perf-chart svg {
+  max-height: 210px;
+  overflow: visible;
+}
+.eg-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--label-2);
+}
+.eg-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.eg-chart-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.eg-perf-kpis {
+  gap: 10px;
+}
+.eg-perf-kpis > div {
+  background: var(--eg-surface-nested);
+  border: 1px solid var(--sep-op);
+  border-radius: var(--eg-radius-sm);
+  padding: 10px 12px;
+  box-shadow: var(--eg-bevel-subtle);
+}
+.eg-perf-kpis dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+.eg-perf-kpis dd {
+  font-size: 1.12rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mapa Muscular R244 — Moldura anatômica premium e reativa ao tema */
+.eg-r244-map-panel {
+  margin-block: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--eg-border-crisp);
+  border-radius: var(--eg-radius-md);
+  background: var(--eg-surface-nested);
+  box-shadow: var(--eg-bevel-subtle);
+}
+.eg-r244-body-map {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 380px;
+  margin: 12px auto;
+  gap: 14px;
+  text-align: center;
+}
+.eg-r244-body-view {
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--acc) 7%, transparent) 0%, var(--surface) 75%);
+  border: 1px solid var(--sep-op);
+  border-radius: var(--eg-radius-md);
+  padding: 10px 8px 8px;
+  box-shadow: var(--eg-bevel-subtle);
+}
+.eg-r244-body-view small {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--label-2);
+  background: var(--surface-2);
+  border: 1px solid var(--sep-op);
+}
+.eg-r244-body-map svg {
+  width: 100%;
+  height: 224px;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
+}
+:root[data-eg-theme="light"] .eg-r244-body-map svg {
+  filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.08));
+}
+
+/* Guia de primeiros passos — Destaque acolhedor */
+.eg-first-use-guide {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 7%, var(--surface)) 0%, var(--surface) 58%);
+  border-color: color-mix(in srgb, var(--acc) 28%, var(--eg-border-crisp));
+}
+.eg-first-use-guide li > a {
+  color: var(--acc-ink);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--acc) 40%, transparent);
+  transition: border-color var(--eg-transition), opacity var(--eg-transition);
+}
+.eg-first-use-guide li > a:hover {
+  border-bottom-color: var(--acc-ink);
+  opacity: 0.9;
+}
+
+/* Harmonização da tela de Configurações (cartões nativos do núcleo OpenGym) */
+.eg-pro-content .card,
+.eg-pro-content .settings-group,
+.eg-pro-content .set-group {
+  box-shadow: var(--eg-bevel-top), var(--eg-shadow-sm);
+  border-color: var(--eg-border-crisp);
+}
+
+/* Barra de escopo real/demonstrativo */
+.eg-scope-bar {
+  background: color-mix(in srgb, var(--surface) 92%, var(--surface-2));
+  border-bottom: 1px solid var(--eg-border-crisp);
+}
+
+/* ==========================================================================
+   R244-UI v2 — Refinamento Fino: Alinhamento, Disciplina de Luz e Consistência
+   ========================================================================== */
+
+/* Disciplina de brilho no botão primário: arquitetural, sem halo neon difuso */
+:root {
+  --eg-shadow-acc: 0 2px 10px color-mix(in srgb, var(--acc) 20%, transparent), 0 1px 2px rgba(0, 0, 0, 0.34);
+  accent-color: var(--acc);
+}
+:root[data-eg-theme="light"] {
+  --eg-border-crisp: rgba(15, 23, 42, 0.09);
+  --eg-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --eg-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 12px 28px rgba(15, 23, 42, 0.05);
+  --eg-shadow-acc: 0 2px 10px color-mix(in srgb, var(--eg-btn-primary-top) 24%, transparent), 0 1px 2px rgba(15, 23, 42, 0.12);
+  accent-color: var(--eg-btn-primary-top);
+}
+.eg-btn-primary:hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 4px 14px color-mix(in srgb, var(--acc) 28%, transparent);
+}
+
+/* Barras de rolagem discretas e integradas ao tema */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--sep) 72%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--sep) 70%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--label-2) 65%, transparent);
+  background-clip: content-box;
+}
+
+/* Cartões de execução Focus: alinhamento de base impecável e micro-pílulas */
+.eg-focus-set-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 8px;
+  padding: 14px;
+}
+.eg-focus-set-card > .eg-btn:last-child,
+.eg-focus-set-card > button:last-child {
+  margin-top: auto;
+  width: 100%;
+}
+.eg-r243-set-plan {
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+.eg-r243-set-plan span {
+  background: color-mix(in srgb, var(--surface-2) 72%, var(--bg-el));
+  border: 1px solid var(--sep-op);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabela de Alunos: ações horizontais compactas e alinhadas no desktop */
+@media (min-width: 768px) {
+  .eg-students-list .eg-table th:last-child {
+    text-align: right;
+  }
+  .eg-students-list td[data-label="Ações"] .eg-pro-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+  .eg-students-list td[data-label="Ações"] .eg-btn {
+    min-height: 36px;
+    padding: 6px 14px;
+    width: auto;
+  }
+}
+
+/* Sub-abas em barra segmentada coesa (não compete com o CTA principal) */
+.eg-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--eg-radius-md);
+  background: var(--bg-el);
+  border: 1px solid var(--sep-op);
+  box-shadow: var(--eg-inset-field);
+  margin: 0 0 18px;
+  max-width: 100%;
+}
+.eg-subtabs .eg-btn,
+.eg-subtabs .eg-tab-btn {
+  min-height: 34px;
+  padding: 5px 14px;
+  border-radius: var(--eg-radius-sm);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.84rem;
+}
+.eg-subtabs .eg-btn-primary,
+.eg-subtabs .eg-tab-btn[aria-selected="true"],
+.eg-subtabs .eg-tab-btn[aria-pressed="true"] {
+  background: var(--surface-2);
+  color: var(--acc-ink);
+  border: 1px solid color-mix(in srgb, var(--acc) 38%, var(--sep-op));
+  box-shadow: var(--eg-bevel-subtle), 0 1px 4px rgba(0, 0, 0, 0.14);
+  filter: none;
+}
+:root[data-eg-theme="light"] .eg-subtabs .eg-btn-primary,
+:root[data-eg-theme="light"] .eg-subtabs .eg-tab-btn[aria-selected="true"],
+:root[data-eg-theme="light"] .eg-subtabs .eg-tab-btn[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--eg-btn-primary-top);
+  border-color: color-mix(in srgb, var(--eg-btn-primary-top) 32%, var(--sep-op));
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* Cabeçalho de gráfico com contador total alinhado */
+.eg-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.eg-chart-header h2,
+.eg-chart-header h3 {
+  margin: 0;
+}
+
+/* Cartões do Catálogo de Exercícios: elevação tátil e espaçamento consistente */
+.eg-grid-3 > .eg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform var(--eg-transition), border-color var(--eg-transition), box-shadow var(--eg-transition);
+}
+.eg-grid-3 > .eg-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--eg-border-hover);
+  box-shadow: var(--eg-bevel-top), var(--eg-shadow-md);
+}
+
+/* Pílulas de cor de destaque na tela de Aparência e início */
+.eg-pro-content button[aria-pressed] {
+  transition: transform var(--eg-transition), border-color var(--eg-transition), box-shadow var(--eg-transition), background var(--eg-transition);
+}
+.eg-pro-content button[aria-pressed]:hover {
+  transform: translateY(-1px);
+}
+
+/* Impressão A4 unificada: remove texturas, gradientes e sombras decorativas */
+@media print {
+  .eg-pro-app,
+  .eg-card,
+  .eg-kpi-card,
+  .eg-chart-frame,
+  .eg-perf-chart,
+  .eg-r244-body-view,
+  .eg-subtabs,
+  .eg-focus-set-card,
+  .eg-r243-set-plan span {
+    background: #ffffff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+  .eg-kpi-card::before { display: none !important; }
+}

@@ -1,0 +1,62 @@
+{
+  "sha256": "b711fc426e9e407e89bdc14afdf361f3794d1f02ac06326904357189ec76aabe",
+  "pwaHash": "83a3348e31dbfb70d992cc2bca17cfe36595e631fce5c779fa3ea79fc0237e94",
+  "steps": [
+    {
+      "name": "Diagnóstico quick",
+      "observed": {
+        "PASS": 27,
+        "FAIL": 0,
+        "WARN": 0,
+        "BLOCKED": 0,
+        "MANUAL": 0,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "name": "Diagnóstico full",
+      "observed": {
+        "PASS": 122,
+        "FAIL": 0,
+        "WARN": 0,
+        "BLOCKED": 0,
+        "MANUAL": 8,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "name": "Diagnóstico audit",
+      "observed": {
+        "PASS": 126,
+        "FAIL": 0,
+        "WARN": 0,
+        "BLOCKED": 0,
+        "MANUAL": 8,
+        "SKIPPED": 0
+      }
+    },
+    {
+      "name": "Worker R245 em espera",
+      "observed": true
+    },
+    {
+      "name": "Atualização bloqueada durante atendimento",
+      "observed": true
+    },
+    {
+      "name": "Sessão preservada na atualização real",
+      "observed": [
+        "evolugym-r245-v1"
+      ]
+    },
+    {
+      "name": "PWA abre offline com aluno preservado",
+      "observed": true
+    }
+  ],
+  "errors": [],
+  "baseRevision": "0.1-R242",
+  "baseHtmlSha256": "dbc154c95dc5e85660ce587320914ae3329fc165e6287a00bac22f9f67f02956",
+  "baseSwSha256": "d2bbe11b680d1b11bd3bba96cad4be33b53148c94b20f22c9602dcb4dbe85982",
+  "baseCommit": "9186bdf1d7369aa5c5a0326552585d2cc3911311"
+}
